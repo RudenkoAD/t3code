@@ -54,6 +54,7 @@ import {
   type DesktopWslState,
   type EnvironmentId,
   type FilesystemBrowseResult,
+  resolveProjectProfile,
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type Project,
@@ -140,6 +141,8 @@ import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
+import { useProjectProfileView } from "./ProjectProfileSelector";
+import { profileViewIncludesMembers } from "../projectProfileView";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
 import {
@@ -511,6 +514,8 @@ function OpenCommandPaletteDialog(props: {
   const [workspaceFolderPending, setWorkspaceFolderPending] = useState(false);
   const [workspaceFolderError, setWorkspaceFolderError] = useState<string | null>(null);
   const workspaceFolderSubmitting = useRef(false);
+  const [projectProfileView] = useProjectProfileView();
+  const projectProfile = projectProfileView === "all" ? "personal" : projectProfileView;
   const createProject = useAtomCommand(projectEnvironment.create, {
     reportFailure: false,
   });
@@ -542,6 +547,7 @@ function OpenCommandPaletteDialog(props: {
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
+  const serverConfigs = useServerConfigs();
   const referenceThreadRef =
     pathname === "/pull-requests"
       ? environments.some((environment) => environment.serverConfig !== null)
@@ -552,7 +558,7 @@ function OpenCommandPaletteDialog(props: {
         : null;
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(referenceThreadRef);
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
-  const activeThreadServerConfig = useServerConfigs().get(
+  const activeThreadServerConfig = serverConfigs.get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
   const canShareActiveThreadWithGuest = useAtomValue(
@@ -691,6 +697,15 @@ function OpenCommandPaletteDialog(props: {
   const [isRemoteProjectCloning, setIsRemoteProjectCloning] = useState(false);
   const { environmentLabelById, projectEnvironmentLocationById } = useEnvironmentLookups();
   const projectGroups = useSortedProjectGroups(environmentLabelById);
+  const profileEligibleProjectGroups = pickableProjectGroups(projectGroups).filter((group) =>
+    profileViewIncludesMembers(
+      projectProfileView,
+      group.memberProjects.map((member) => {
+        const settings = serverConfigs.get(member.environmentId)?.settings;
+        return settings ? resolveProjectProfile(settings, member.id) : "personal";
+      }),
+    ),
+  );
   const contextualProjectRef = resolveThreadActionProjectRef({
     activeDraftThread,
     activeThread: activeThread ?? undefined,
@@ -698,7 +713,7 @@ function OpenCommandPaletteDialog(props: {
     handleNewThread,
   });
   const projectPickerEntries = buildSidebarProjectPickerEntries({
-    groups: pickableProjectGroups(projectGroups),
+    groups: profileEligibleProjectGroups,
     preferredProjectRef: contextualProjectRef,
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
@@ -847,7 +862,8 @@ function OpenCommandPaletteDialog(props: {
   const currentProjectEnvironmentId =
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
-  const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
+  const scratchTargetEnvironmentId =
+    projectProfileView === "all" ? scratchEnvironmentId(currentProjectEnvironmentId) : null;
   const supportsTriage = (environmentId: EnvironmentId | null) =>
     environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
       ?.environment.capabilities.triage === true;
@@ -1464,7 +1480,7 @@ function OpenCommandPaletteDialog(props: {
   if (projects.length > 0) {
     const activeProjectTitle =
       projectPickerEntries.find((entry) => entry.isPreferred)?.group.displayName ??
-      currentProject?.title ??
+      (projectProfileView === "all" ? (currentProject?.title ?? null) : null) ??
       null;
 
     if (activeProjectTitle) {
@@ -2091,6 +2107,7 @@ function OpenCommandPaletteDialog(props: {
       readonly rawCwd: string;
       readonly platform: string;
       readonly currentProjectCwd: string | null;
+      readonly profile?: "work" | "personal";
     },
     closeProjectView = captureProjectViewClose(),
   ) => {
@@ -2204,6 +2221,7 @@ function OpenCommandPaletteDialog(props: {
         workspaceRoot: cwd,
         createWorkspaceRootIfMissing: true,
         defaultModelSelection: null,
+        profile: input.profile ?? projectProfile,
       },
     });
     if (createResult._tag === "Failure") {
@@ -2287,6 +2305,7 @@ function OpenCommandPaletteDialog(props: {
         rawCwd,
         platform: browseEnvironmentPlatform,
         currentProjectCwd: currentProjectCwdForBrowse,
+        profile: projectProfile,
       },
       closeProjectView,
     );
@@ -2323,6 +2342,7 @@ function OpenCommandPaletteDialog(props: {
         {
           environmentId: newProjectFlow.environmentId,
           name: newProjectName,
+          profile: projectProfile,
           publishTo: newProjectPublishes ? newProjectPublishTarget : null,
         },
         (projectRef, project) => openSyncedProject(projectRef, project, projectOpen),
@@ -2513,6 +2533,7 @@ function OpenCommandPaletteDialog(props: {
         createdAt: new Date().toISOString(),
         remoteUrl: addProjectCloneFlow.remoteUrl,
         destinationPath,
+        profile: projectProfile,
       },
     });
     setIsRemoteProjectCloning(false);
@@ -3216,6 +3237,7 @@ function OpenCommandPaletteDialog(props: {
           rawCwd: selection.linuxPath,
           platform: "Linux",
           currentProjectCwd: null,
+          profile: projectProfile,
         },
         closeProjectView,
       );

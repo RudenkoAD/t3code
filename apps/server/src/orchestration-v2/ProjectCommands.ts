@@ -5,6 +5,7 @@ import {
   type ModelSelection,
   type ProjectIconOverride,
   ProjectId,
+  type ProjectProfile,
   type ProjectScript,
   type ProjectTrackedFolder,
   SCRIPT_RUN_COMMAND_PATTERN,
@@ -18,6 +19,7 @@ import type { UnsequencedProjectEvent } from "../persistence/OrchestrationEventS
 import type { ProjectRow } from "./ProjectStore.ts";
 
 export interface ProjectCreateCommand {
+  readonly profile?: ProjectProfile;
   readonly type: "project.create";
   readonly commandId: CommandId;
   readonly projectId: ProjectId;

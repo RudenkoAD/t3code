@@ -9,6 +9,7 @@ import type {
   EnvironmentId,
   ProjectCloneSnapshot,
   ProjectId,
+  ProjectProfile,
   ScopedProjectRef,
 } from "@t3tools/contracts";
 import { msg, plural, part, type Msg } from "gt-react";
@@ -41,6 +42,7 @@ export interface AddProjectToMachineInput {
   readonly subdirectory: string;
   readonly target: { readonly environmentId: EnvironmentId; readonly label: string };
   readonly projectId: ProjectId;
+  readonly profile: ProjectProfile;
   readonly title: string;
   readonly remoteUrl: string;
   readonly destinationPath: string;
@@ -152,6 +154,7 @@ export async function addProjectToMachine(
         createdAt: new Date().toISOString(),
         remoteUrl: input.remoteUrl,
         destinationPath: input.destinationPath,
+        profile: input.profile,
       },
     },
     { label: "Add project to machine", reportFailure: false },

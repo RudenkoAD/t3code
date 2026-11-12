@@ -5,6 +5,7 @@ import type {
   ProjectScript,
   ResolvedKeybindingsConfig,
   ThreadId,
+  VcsDriverKind,
 } from "@t3tools/contracts";
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -78,6 +79,7 @@ interface ThreadDetailsPanelProps extends Pick<
   isGitRepo: boolean;
   /** False when no worktree can come from this folder, so it offers no workspace modes. */
   offersWorkspaceModes: boolean;
+  vcsKind?: VcsDriverKind;
   envLocked: boolean;
   availableEnvironments: readonly EnvironmentOption[];
   autoEnvironmentLabel?: string | undefined;
@@ -134,6 +136,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     !isScratchProject(project, serverConfig.scratchWorkspaceRoot);
   const branchToolbarProps = {
     showGitControls: folderIsRepo,
+    ...(props.vcsKind ? { vcsKind: props.vcsKind } : {}),
     environmentId: props.environmentId,
     threadId: props.threadId,
     projectId: props.projectId,

@@ -4228,6 +4228,9 @@ export default function ChatView(props: ChatViewProps) {
                                   isServerThread={isServerThread}
                                   showGitControls={workspaceModesOffered}
                                   showBranchControls={isGitRepo}
+                                  {...(gitStatusQuery.data?.vcsKind
+                                    ? { vcsKind: gitStatusQuery.data.vcsKind }
+                                    : {})}
                                   {...(routeKind === "draft" && draftId ? { draftId } : {})}
                                   onEnvModeChange={onEnvModeChangeStable}
                                   startFromOrigin={startFromOrigin}
@@ -4352,6 +4355,9 @@ export default function ChatView(props: ChatViewProps) {
                   workspaceMutationId={workspaceRevision.revision}
                   isGitRepo={isGitRepo}
                   offersWorkspaceModes={workspaceModesOffered}
+                  {...(gitStatusQuery.data?.vcsKind
+                    ? { vcsKind: gitStatusQuery.data.vcsKind }
+                    : {})}
                   envLocked={envLocked}
                   availableEnvironments={logicalProjectEnvironments}
                   autoEnvironmentLabel={autoEnvironmentLabel}

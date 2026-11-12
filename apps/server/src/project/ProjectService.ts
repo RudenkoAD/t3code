@@ -435,13 +435,33 @@ export const make = Effect.gen(function* () {
         now,
       });
       if (Result.isSuccess(planned)) {
-        const { receipt, committed } = yield* eventSink.commitProjectCommand({
+        const persist = eventSink.commitProjectCommand({
           commandId: command.commandId,
           projectId,
           commandType: command.type,
           acceptedAt: now,
           event: planned.success,
         });
+        const profile = command.type === "project.create" ? command.profile : undefined;
+        if (profile === undefined) {
+          const { receipt, committed } = yield* persist;
+          if (committed && onCommitted !== undefined) yield* onCommitted;
+          return { receipt };
+        }
+        const { receipt, committed } = yield* Effect.acquireUseRelease(
+          Effect.gen(function* () {
+            const previous = (yield* serverSettings.getSettings).projectProfiles[projectId];
+            yield* serverSettings.updateSettings({ projectProfiles: { [projectId]: profile } });
+            return previous;
+          }),
+          () => Effect.uninterruptible(persist),
+          (previous, exit) =>
+            Exit.isSuccess(exit) && exit.value.committed
+              ? Effect.void
+              : serverSettings
+                  .updateSettings({ projectProfiles: { [projectId]: previous ?? null } })
+                  .pipe(Effect.ignoreCause({ log: true })),
+        );
         if (committed && onCommitted !== undefined) yield* onCommitted;
         return { receipt };
       }
@@ -611,6 +631,7 @@ export const make = Effect.gen(function* () {
           commandId: input.commandId,
           projectId: input.projectId,
           title: input.title,
+          ...(input.profile === undefined ? {} : { profile: input.profile }),
           workspaceRoot,
           ...(input.defaultModelSelection === undefined
             ? {}
@@ -838,6 +859,7 @@ export const make = Effect.gen(function* () {
           projectSettingsOverrides: {
             [projectId]: deletedProjectOverridePatch(projectSettingsOverrides[projectId]),
           },
+          projectProfiles: { [projectId]: null },
         }),
       ),
       Effect.asVoid,
