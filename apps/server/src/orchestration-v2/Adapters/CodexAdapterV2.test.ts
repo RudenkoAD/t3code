@@ -6053,6 +6053,219 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     ),
   );
 
+  it.effect("refreshes only the native Codex thread when project MCP policy changes", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const scenario = "codex-project-mcp-policy-refresh";
+        const nativeThreadId = `native-${scenario}-thread`;
+        const targetAppThreadId = ThreadId.make(`thread-${scenario}`);
+        const unrelatedThreadId = "unrelated-native-thread";
+        const unrelatedAppThreadId = "unrelated-app-thread";
+        const endpoint = "http://127.0.0.1:43123/mcp";
+        const authorizationHeader = "Bearer test-token";
+        const threadConfig = (
+          appThreadId: string,
+          denied: boolean,
+          includeT3: boolean,
+        ): Record<string, unknown> => ({
+          ...CodexAdapterV2.CODEX_THREAD_CONFIG,
+          [T3_THREAD_ENV_KEY]: appThreadId,
+          [`mcp_servers.blocked.env.${PortScanner.AGENT_THREAD_ENV}`]: appThreadId,
+          ...(denied ? { "mcp_servers.blocked.enabled": false } : {}),
+          ...(includeT3
+            ? {
+                "mcp_servers.t3-code": {
+                  url: endpoint,
+                  tool_timeout_sec: 3_900,
+                  http_headers: { Authorization: authorizationHeader },
+                  disabled_tools: ["t3_thread_wait", "delegate_task"],
+                },
+                "mcp_servers.t3-code-direct": {
+                  url: endpoint,
+                  tool_timeout_sec: 3_900,
+                  http_headers: { Authorization: authorizationHeader },
+                  enabled_tools: ["t3_thread_wait", "delegate_task"],
+                  omit_tools_from: ["code_mode", "deferred"],
+                },
+              }
+            : {}),
+        });
+        const threadStart = (
+          appThreadId: string,
+          nativeId: string,
+          id: number,
+          config: Record<string, unknown>,
+        ): Array<CodexReplay.CodexAppServerReplayEntry> => {
+          const entries = codexReplayPreamble({
+            nativeThreadId: nativeId,
+            nativeTurnId: "unused-turn",
+            prompt: "unused-prompt",
+          })
+            .slice(3, 5)
+            .map((entry) => withReplayRequestId(entry, id));
+          const request = entries[0];
+          if (request?.type !== "expect_outbound") throw new Error("Expected thread/start");
+          entries[0] = {
+            ...request,
+            frame: {
+              ...request.frame,
+              params: {
+                cwd: CODEX_TEST_RUNTIME_POLICY.cwd,
+                threadSource: "user",
+                config,
+              },
+            },
+          };
+          return entries;
+        };
+        const configRead = (
+          id: number,
+          mcpServers: Record<string, unknown>,
+        ): Array<CodexReplay.CodexAppServerReplayEntry> => [
+          {
+            type: "expect_outbound",
+            label: `config/read-${id}`,
+            frame: {
+              id,
+              method: "config/read",
+              params: { cwd: CODEX_TEST_RUNTIME_POLICY.cwd, includeLayers: false },
+            },
+          },
+          {
+            type: "emit_inbound",
+            label: `config/read-${id}`,
+            frame: { id, result: { config: { mcp_servers: mcpServers }, origins: {} } },
+          },
+        ];
+        const sessions = yield* McpProviderSessions.McpProviderSessions;
+        const session = {
+          environmentId: EnvironmentId.make(`environment-${scenario}`),
+          threadId: targetAppThreadId,
+          providerSessionId: `provider-session-${scenario}`,
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          endpoint,
+          authorizationHeader,
+          browserToolsAvailable: true,
+          nativeToolPolicy: { deniedMcpServers: ["blocked"], deniedSkills: [] },
+        };
+        yield* sessions.set(session);
+        const blockedServer = { blocked: { command: "blocked-server", args: [] } };
+        const preamble = codexReplayPreamble({
+          nativeThreadId,
+          nativeTurnId: "unused-turn",
+          prompt: "unused-prompt",
+        });
+        const requests: Array<{ readonly method: string; readonly params: unknown }> = [];
+        const transcript = makeCodexReplayTranscript({
+          scenario,
+          entries: [
+            ...preamble.slice(0, 3),
+            ...configRead(2, blockedServer),
+            ...threadStart(
+              String(targetAppThreadId),
+              nativeThreadId,
+              3,
+              threadConfig(String(targetAppThreadId), true, true),
+            ),
+            ...configRead(4, blockedServer),
+            ...threadStart(
+              unrelatedAppThreadId,
+              unrelatedThreadId,
+              5,
+              threadConfig(unrelatedAppThreadId, false, false),
+            ),
+            ...configRead(6, blockedServer),
+            {
+              type: "expect_outbound",
+              label: "unsubscribe after policy change",
+              frame: {
+                id: 7,
+                method: "thread/unsubscribe",
+                params: { threadId: nativeThreadId },
+              },
+            },
+            {
+              type: "emit_inbound",
+              label: "unsubscribe after policy change",
+              frame: { id: 7, result: { status: "unsubscribed" } },
+            },
+            {
+              type: "emit_inbound",
+              label: "native thread closed",
+              frame: { method: "thread/closed", params: { threadId: nativeThreadId } },
+            },
+            {
+              type: "expect_outbound",
+              label: "resume after policy change",
+              frame: {
+                id: 8,
+                method: "thread/resume",
+                params: {
+                  threadId: nativeThreadId,
+                  excludeTurns: true,
+                  cwd: CODEX_TEST_RUNTIME_POLICY.cwd,
+                  config: threadConfig(String(targetAppThreadId), false, true),
+                },
+              },
+            },
+            {
+              type: "emit_inbound",
+              label: "resume after policy change",
+              frame: {
+                id: 8,
+                result: { thread: { id: nativeThreadId, updatedAt: 1782622450 } },
+              },
+            },
+          ],
+        });
+        const harness = yield* makeCodexReplayHarness(transcript, undefined, (method, params) =>
+          Effect.sync(() => requests.push({ method, params })),
+        );
+        const unrelatedProviderThread = yield* harness.runtime.ensureThread({
+          threadId: ThreadId.make(unrelatedAppThreadId),
+          modelSelection: CODEX_TEST_MODEL_SELECTION,
+          runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+        });
+        yield* sessions.set({
+          ...session,
+          nativeToolPolicy: { deniedMcpServers: [], deniedSkills: [] },
+        });
+        yield* harness.runtime.resumeThread({
+          providerThread: harness.providerThread,
+          runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+        });
+
+        assert.deepEqual(
+          requests
+            .filter(({ method }) => method === "thread/unsubscribe")
+            .map(({ params }) => params),
+          [{ threadId: nativeThreadId }],
+        );
+        assert.deepEqual(
+          requests.filter(({ method }) => method === "thread/resume").map(({ params }) => params),
+          [
+            {
+              threadId: nativeThreadId,
+              excludeTurns: true,
+              cwd: CODEX_TEST_RUNTIME_POLICY.cwd,
+              config: threadConfig(String(targetAppThreadId), false, true),
+            },
+          ],
+        );
+        assert.equal(unrelatedProviderThread.nativeThreadRef?.nativeId, unrelatedThreadId);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
+    ),
+  );
+
   // regression: #15389 archived native Codex sessions resume via thread/unarchive
   it.effect.each(
     (
@@ -6763,7 +6976,11 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           Effect.provide(
             ProviderReplayHarness.layerWithRegistry(
               { name: "codex-capacity-retry", runtimePolicyOverride: { cwd } },
-              CodexAdapterV2Testkit.layer({ transcript: localTranscript, driver }),
+              CodexAdapterV2Testkit.layer({
+                transcript: localTranscript,
+                driver,
+                additionalInstanceIds: [ProviderInstanceId.make("t3profile_personal_codex")],
+              }),
               { runEffectWorker: false },
             ),
           ),
@@ -9295,6 +9512,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             CodexAdapterV2Testkit.layer({
               transcript: localTranscript,
               driver: replayDriver,
+              additionalInstanceIds: [ProviderInstanceId.make("t3profile_personal_codex")],
             }),
             { runEffectWorker: false },
           ),
@@ -9395,6 +9613,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             { name: "codex-background-stop-untracked", runtimePolicyOverride: { cwd } },
             CodexAdapterV2Testkit.layer({
               transcript: withConfigReads(localTranscript, "Background stop untracked"),
+              additionalInstanceIds: [ProviderInstanceId.make("t3profile_personal_codex")],
             }),
             { runEffectWorker: false },
           ),

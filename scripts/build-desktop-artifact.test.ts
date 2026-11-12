@@ -1905,6 +1905,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
             verbose: Option.none(),
             mockUpdates: Option.none(),
             mockUpdateServerPort: Option.none(),
+            localFork: Option.none(),
             wslRuntime: Option.none(),
           }),
         );
@@ -1929,6 +1930,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         verbose: Option.some(false),
         mockUpdates: Option.some(false),
         mockUpdateServerPort: Option.none(),
+        localFork: Option.none(),
         wslRuntime: Option.none(),
       }).pipe(
         Effect.provide(

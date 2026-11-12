@@ -2775,7 +2775,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         failedRun.startedAt === null &&
         failedRun.workspacePreparation?.type === "worktree" &&
         projection.thread.worktreePath === null;
-      const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
       const instanceDisabled = instanceDisabledForProject(
         settings,
         projection.thread.projectId,

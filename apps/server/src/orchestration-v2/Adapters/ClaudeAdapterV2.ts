@@ -2629,6 +2629,11 @@ export function makeClaudeQueryOptions(input: {
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
   readonly agentFeedback?: AgentFeedbackMode;
+  /** Project/profile native MCP and skill denials resolved for this thread. */
+  readonly nativeToolPolicy?: {
+    readonly deniedMcpServers: ReadonlyArray<string>;
+    readonly deniedSkills: ReadonlyArray<string>;
+  };
   /** The thread's T3 MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly tools?: ClaudeAgentSdkQueryTools;
@@ -2733,6 +2738,43 @@ export function makeClaudeQueryOptions(input: {
               : { ENABLE_TOOL_SEARCH: input.toolSearchOverride }),
           },
         } as ClaudeSdkSettings);
+  const nativePolicy = input.nativeToolPolicy;
+  const effectivePolicySkills =
+    nativePolicy?.deniedSkills.filter(isSafeClaudeSkillPolicyName) ?? [];
+  const disallowedTools = Array.from(
+    new Set([
+      ...(input.disallowedTools ?? []),
+      ...effectivePolicySkills.map((name) => `Skill(${name})`),
+    ]),
+  );
+  const policyBaseSettings =
+    typeof effectiveQuerySettings === "object" && effectiveQuerySettings !== null
+      ? effectiveQuerySettings
+      : undefined;
+  const policySettings =
+    nativePolicy !== undefined &&
+    (nativePolicy.deniedMcpServers.length > 0 || nativePolicy.deniedSkills.length > 0) &&
+    (effectiveQuerySettings === undefined || typeof effectiveQuerySettings === "object")
+      ? ({
+          ...policyBaseSettings,
+          ...(nativePolicy.deniedMcpServers.length === 0
+            ? {}
+            : {
+                deniedMcpServers: [
+                  ...(policyBaseSettings?.deniedMcpServers ?? []),
+                  ...nativePolicy.deniedMcpServers.map((serverName) => ({ serverName })),
+                ],
+              }),
+          ...(effectivePolicySkills.length === 0
+            ? {}
+            : {
+                skillOverrides: {
+                  ...policyBaseSettings?.skillOverrides,
+                  ...Object.fromEntries(effectivePolicySkills.map((name) => [name, "off"])),
+                },
+              }),
+        } as ClaudeSdkSettings)
+      : effectiveQuerySettings;
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
   const agentFeedback = input.mcpServers === undefined ? "off" : (input.agentFeedback ?? "off");
   const options: ClaudeAgentSdkQueryOptions = {
@@ -2755,7 +2797,7 @@ export function makeClaudeQueryOptions(input: {
     ...threadIdentity,
     ...(input.resumeSessionAt === undefined ? {} : { resumeSessionAt: input.resumeSessionAt }),
     ...(input.allowedTools === undefined ? {} : { allowedTools: [...input.allowedTools] }),
-    ...(input.disallowedTools === undefined ? {} : { disallowedTools: [...input.disallowedTools] }),
+    ...(disallowedTools.length === 0 ? {} : { disallowedTools }),
     ...(input.canUseTool === undefined ? {} : { canUseTool: input.canUseTool }),
     ...(input.allowDangerouslySkipPermissions === true
       ? { allowDangerouslySkipPermissions: true }
@@ -2764,16 +2806,16 @@ export function makeClaudeQueryOptions(input: {
       ? {
           thinking: { type: "adaptive" as const, display: "summarized" as const },
           settings:
-            typeof effectiveQuerySettings === "string"
-              ? effectiveQuerySettings
+            typeof policySettings === "string"
+              ? policySettings
               : {
-                  ...effectiveQuerySettings,
+                  ...policySettings,
                   showThinkingSummaries: true,
                 },
         }
-      : effectiveQuerySettings === undefined
+      : policySettings === undefined
         ? {}
-        : { settings: effectiveQuerySettings }),
+        : { settings: policySettings }),
     ...(input.onUserDialog === undefined ? {} : { onUserDialog: input.onUserDialog }),
     ...(input.onElicitation === undefined ? {} : { onElicitation: input.onElicitation }),
     ...(input.supportedDialogKinds === undefined
@@ -4267,6 +4309,10 @@ export function claudeEffectiveQueryPolicyKey(
   },
   // Folders are fixed when a query starts, so a changed list needs a new one.
   workspace?: ProviderAdapter.ProviderAdapterV2RuntimePolicy["workspace"],
+  nativeToolPolicy?: {
+    readonly deniedMcpServers: ReadonlyArray<string>;
+    readonly deniedSkills: ReadonlyArray<string>;
+  },
 ): string {
   return JSON.stringify({
     workspace,
@@ -4279,6 +4325,7 @@ export function claudeEffectiveQueryPolicyKey(
     mcpServers: mcpOverrides.mcpServers,
     // Skill switches load at process start, so a change reopens the query.
     sdkSettings: mcpOverrides.sdkSettings,
+    nativeToolPolicy,
   });
 }
 
@@ -4295,6 +4342,10 @@ interface ClaudeToolClassification {
 
 function normalizedClaudeToolName(toolName: string): string {
   return toolName.toLowerCase().replaceAll(/[\s_-]/g, "");
+}
+
+function isSafeClaudeSkillPolicyName(name: string): boolean {
+  return /^[a-zA-Z0-9][a-zA-Z0-9._-]*(?::[a-zA-Z0-9][a-zA-Z0-9._-]*)?$/.test(name);
 }
 
 const CLAUDE_KNOWN_TOOL_CLASSIFICATIONS: Record<
@@ -6573,23 +6624,31 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
     return "";
   });
 
-  const userInvocableSkills = (cwd: string | null) =>
-    discoverClaudeSkills(
-      adapterOptions.settings,
-      cwd ?? undefined,
-      adapterOptions.environment,
-    ).pipe(
-      Effect.map(
-        (skills) =>
-          new Map(
-            skills
-              .filter((skill) => skill.enabled && skill.userInvocable !== false)
-              .map((skill) => [skill.name, skill]),
-          ),
-      ),
-      Effect.provideService(FileSystem.FileSystem, fileSystem),
-      Effect.provideService(Path.Path, path),
-    );
+  const userInvocableSkills = Effect.fn("ClaudeAdapterV2.userInvocableSkills")(
+    function* (cwd: string | null, threadId: ThreadId) {
+      const mcpSession = yield* mcpSessions.read(threadId);
+      const denied = new Set(mcpSession?.nativeToolPolicy?.deniedSkills ?? []);
+      return yield* discoverClaudeSkills(
+        adapterOptions.settings,
+        cwd ?? undefined,
+        adapterOptions.environment,
+      ).pipe(
+        Effect.map(
+          (skills) =>
+            new Map(
+              skills
+                .filter(
+                  (skill) =>
+                    skill.enabled && skill.userInvocable !== false && !denied.has(skill.name),
+                )
+                .map((skill) => [skill.name, skill]),
+            ),
+        ),
+      );
+    },
+    Effect.provideService(FileSystem.FileSystem, fileSystem),
+    Effect.provideService(Path.Path, path),
+  );
 
   // Outlives sessions: idle release reopens one every few minutes. A connected server is forgotten,
   // so losing its sign-in later is announced again.
@@ -14355,6 +14414,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             queryPolicy,
             mcpOverrides,
             turnInput.runtimePolicy.workspace,
+            mcpSession?.nativeToolPolicy,
           );
           const resumeSessionAt = yield* getNativeConversationHeadId(turnInput.providerThread);
           const existing = yield* Ref.get(queryContext);
@@ -14580,6 +14640,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ...(mcpOverrides.mcpServers === undefined
               ? {}
               : { mcpServers: mcpOverrides.mcpServers }),
+            ...(mcpSession?.nativeToolPolicy === undefined
+              ? {}
+              : { nativeToolPolicy: mcpSession.nativeToolPolicy }),
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
             permissionMode: queryPolicy.permissionMode,
             ...(queryPolicy.allowDangerouslySkipPermissions === undefined
@@ -14930,7 +14993,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               [
                 promptUuid === null
                   ? Effect.undefined
-                  : userInvocableSkills(turnInput.runtimePolicy.cwd),
+                  : userInvocableSkills(turnInput.runtimePolicy.cwd, turnInput.threadId),
                 queryPolicyForTurn(turnInput),
               ],
               { concurrency: "unbounded" },
@@ -15543,7 +15606,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               attachmentsDir,
               fileSystem,
               pdfReservation,
-              skills: yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd),
+              skills: yield* userInvocableSkills(
+                currentTurn.input.runtimePolicy.cwd,
+                currentTurn.input.threadId,
+              ),
             }).pipe(
               Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
               Effect.provideService(Path.Path, path),

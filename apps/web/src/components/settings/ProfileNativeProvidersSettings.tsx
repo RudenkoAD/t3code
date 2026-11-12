@@ -16,7 +16,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
-import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+import { namedClipboardTarget, writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { toastManager } from "../ui/toast";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
@@ -86,7 +86,7 @@ export function ProfileNativeProvidersSettings({
   };
 
   const copySetup = (value: string, target: string) => {
-    void writeTextToClipboard(value, target).then(
+    void writeTextToClipboard(value, namedClipboardTarget(target)).then(
       () => toastManager.add({ type: "success", title: `${target} copied` }),
       () => toastManager.add({ type: "error", title: `Could not copy ${target}` }),
     );

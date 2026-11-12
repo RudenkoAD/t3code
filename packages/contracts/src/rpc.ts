@@ -63,6 +63,11 @@ import {
   TrimmedNonEmptyString,
   TurnItemId,
 } from "./baseSchemas.ts";
+import {
+  ProjectToolsInventoryError,
+  ProjectToolsInventoryInput,
+  ProjectToolsInventoryResult,
+} from "./projectToolsInventory.ts";
 import { SecretSourceCheckResult } from "./settingsSecretValue.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
@@ -615,6 +620,7 @@ export const WS_METHODS = {
   serverGetConfig: "server.getConfig",
   profileMcpInventory: "profile.mcpInventory",
   profileSetMcpServerEnabled: "profile.setMcpServerEnabled",
+  projectToolsInventory: "project.toolsInventory",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
   toolsList: "tools.list",
@@ -816,6 +822,12 @@ const WsProfileSetMcpServerEnabledRpc = Rpc.make(WS_METHODS.profileSetMcpServerE
   payload: ProfileSetMcpServerEnabledInput,
   success: ProfileMcpInventoryResult,
   error: Schema.Union([ProfileMcpServerToggleError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectToolsInventoryRpc = Rpc.make(WS_METHODS.projectToolsInventory, {
+  payload: ProjectToolsInventoryInput,
+  success: ProjectToolsInventoryResult,
+  error: Schema.Union([ProjectToolsInventoryError, EnvironmentAuthorizationError]),
 });
 
 export const WsServerRefreshProvidersRpc = Rpc.make(WS_METHODS.serverRefreshProviders, {
@@ -2653,6 +2665,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetConfigRpc,
   WsProfileMcpInventoryRpc,
   WsProfileSetMcpServerEnabledRpc,
+  WsProjectToolsInventoryRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
   WsServerUpdateProviderRpc,

@@ -261,7 +261,17 @@ function ModelPickerProviderNotices({
               <InlineButton
                 onClick={() => {
                   onRequestClose?.();
-                  void navigate({ to: "/settings/providers" });
+                  void navigate({
+                    to: "/settings/providers",
+                    search: (current) => {
+                      const { environmentId, ...rest } = current;
+                      return {
+                        ...rest,
+                        ...(environmentId !== undefined ? { environmentId } : {}),
+                        instanceId: current.instanceId,
+                      };
+                    },
+                  });
                 }}
               >
                 <T>Provider settings</T>

@@ -2213,6 +2213,7 @@ function OpenCommandPaletteDialog(props: {
     }
     using projectOpen = captureProjectOpen();
     const projectId = newProjectId();
+    const profile = input.profile ?? projectProfile;
     const createResult = await createProject({
       environmentId: input.environmentId,
       input: {
@@ -2221,7 +2222,7 @@ function OpenCommandPaletteDialog(props: {
         workspaceRoot: cwd,
         createWorkspaceRootIfMissing: true,
         defaultModelSelection: null,
-        ...((input.profile ?? projectProfile) ? { profile: input.profile ?? projectProfile } : {}),
+        ...(profile !== undefined ? { profile } : {}),
       },
     });
     if (createResult._tag === "Failure") {

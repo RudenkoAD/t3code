@@ -301,7 +301,11 @@ export const make = Effect.gen(function* () {
     Effect.fail(unsupported("ArcVcsDriver.initRepository"));
 
   const checkpoints: VcsDriver.VcsCheckpointOps = {
-    captureCheckpoint: () => Effect.void,
+    // Arc owns branch history outside Git refs, so this driver has no checkpoint refs to copy.
+    resolveCleanHead: () => Effect.succeed(null),
+    captureCheckpoint: () => Effect.succeed(null),
+    captureHeadCheckpoint: () => Effect.void,
+    copyCheckpointRef: () => Effect.succeed(false),
     hasCheckpointRef: () => Effect.succeed(false),
     restoreCheckpoint: () => Effect.succeed(false),
     diffCheckpoints: () => Effect.succeed(""),

@@ -3406,7 +3406,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           event.preventDefault();
                           event.stopPropagation();
                           const rect = event.currentTarget.getBoundingClientRect();
-                          handleProjectFolderContextMenu(project, { x: rect.left, y: rect.bottom });
+                          handleProjectFolderContextMenu(
+                            project,
+                            { x: rect.left, y: rect.bottom },
+                            "keyboard",
+                          );
                         }
                       }}
                       onChange={(event) =>
@@ -3447,10 +3451,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               if (!project) return;
                               event.preventDefault();
                               event.stopPropagation();
-                              handleProjectFolderContextMenu(project, {
-                                x: event.clientX,
-                                y: event.clientY,
-                              });
+                              handleProjectFolderContextMenu(
+                                project,
+                                { x: event.clientX, y: event.clientY },
+                                "mouse",
+                              );
                             }}
                           >
                             <ProjectScopeRowIcon isSelected={isSelected}>

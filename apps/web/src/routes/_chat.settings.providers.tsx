@@ -34,8 +34,13 @@ function SettingsProvidersRoute() {
     void navigate({
       to: "/settings/providers",
       search: (current) => {
-        const { profile: _previousProfile, ...rest } = current;
-        return profile === undefined ? rest : { ...rest, profile };
+        const { profile: _previousProfile, environmentId, ...rest } = current;
+        return {
+          ...rest,
+          ...(environmentId !== undefined ? { environmentId } : {}),
+          instanceId: current.instanceId,
+          ...(profile !== undefined ? { profile } : {}),
+        };
       },
       replace: true,
       hash: "",
