@@ -79,7 +79,9 @@ function SettingsProvidersRoute() {
           <div className="p-3 pt-0">
             <div className="mb-3">
               <ProfileNativeProvidersSettings
+                key={`${environment?.environmentId ?? "none"}-${selectedProfile}`}
                 profile={selectedProfile}
+                {...(environment ? { environmentId: environment.environmentId } : {})}
                 {...(profileHomeDirectory ? { profileHomeDirectory } : {})}
               />
             </div>

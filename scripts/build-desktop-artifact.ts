@@ -2829,7 +2829,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
   localFork = false,
-)
+) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
@@ -3758,7 +3758,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       }),
   });
 
-  const sourceVersion = options.version ?? resolveTaggedSourceVersion(repoRoot, serverPackageJson.version);
+  const sourceVersion =
+    options.version ?? resolveTaggedSourceVersion(repoRoot, serverPackageJson.version);
   const appVersion = options.localFork
     ? isDesktopLocalForkVersion(sourceVersion)
       ? sourceVersion
@@ -4312,7 +4313,9 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
   localFork: Flag.Boolean("local-fork").pipe(
-    Flag.withDescription("Build a distinct local fork with updates disabled (env: T3CODE_DESKTOP_LOCAL_FORK)."),
+    Flag.withDescription(
+      "Build a distinct local fork with updates disabled (env: T3CODE_DESKTOP_LOCAL_FORK).",
+    ),
     Flag.optional,
   ),
   mockUpdates: Flag.Boolean("mock-updates").pipe(

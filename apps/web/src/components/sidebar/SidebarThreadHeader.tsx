@@ -121,7 +121,7 @@ export function SidebarThreadHeader({
                     {newThreadInProjectShortcutLabel
                       ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
                       : gt`New thread in current project: Shift+click`}
-
+                  </span>
                 </span>
               ) : (
                 newThreadLabel
