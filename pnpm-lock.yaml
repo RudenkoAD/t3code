@@ -1018,6 +1018,9 @@ importers:
       stream-json:
         specifier: 3.7.0
         version: 3.7.0
+      toml-eslint-parser:
+        specifier: ^1.0.3
+        version: 1.0.3
       transcribe-cpp:
         specifier: 0.4.1
         version: 0.4.1

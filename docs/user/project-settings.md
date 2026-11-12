@@ -6,7 +6,17 @@ T3 Code separates **device preferences** (saved locally per browser/device, like
 
 When adding a folder from **All profiles**, T3 assigns an Arc checkout to **Work** and other folders to **Personal**. Select **Work** or **Personal** first to choose the profile yourself. Existing projects keep their assignment, with **Personal** as the default for earlier versions. Use a project's context menu to move all its chats between profiles.
 
-Open **Settings → Providers** and choose **Work tools** or **Personal tools**. Each profile has its own Codex and Claude Code configuration directory on the machine running T3. These are the two providers available in profile-scoped chats. **Configured MCP servers → Refresh** shows the server names in both providers' configuration files on the selected machine. Each provider also shows a sign-in command for its profile directory. To configure a user-level MCP server from a terminal, use the directory of the profile that should have access to it. For example, with the default desktop data location:
+Open **Settings → Providers** and choose **Work tools** or **Personal tools**. Each profile
+has its own Codex and Claude Code configuration directory on the machine running T3.
+These are the two providers available in profile-scoped chats.
+Under **Configured MCP servers**, switch an existing server on or off for Codex or Claude Code.
+Turning it back on restores its saved configuration. Restart the T3 server (quit and reopen
+the desktop app on a local Mac) to apply changes to active provider sessions.
+Use **Refresh** after editing a provider's file from the terminal. Each provider also has
+a sign-in command for its profile directory.
+
+To add a user-level MCP server, run the provider's command in a terminal with the
+corresponding profile directory. For example, with the default desktop data location:
 
 ```sh
 CODEX_HOME="$HOME/.t3/userdata/profiles/work/codex" codex mcp add my-server -- /path/to/server
