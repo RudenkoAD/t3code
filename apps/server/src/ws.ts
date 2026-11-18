@@ -119,7 +119,6 @@ import {
   PersistChatAttachmentsError,
   RpcClientId,
   EnvironmentAuthorizationError,
-  type ProjectId,
   ProviderInstanceId,
   ProjectToolsInventoryError,
   type ProjectToolsInventoryInput,
