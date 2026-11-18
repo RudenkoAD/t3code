@@ -27,7 +27,7 @@ To enable updates from GitHub Releases in `RudenkoAD/t3code`, add `--signed`
 to the macOS fork build above. Sign each release with the same trusted
 `T3 Code Local Fork` code-signing identity in the user keychain. Install the
 first signed DMG manually. Publish subsequent builds as the repository's latest
-regular release, attaching the DMG, ZIP, blockmaps, and `latest-mac.yml`.
+regular release under `local-fork-v<version>`, attaching the DMG, ZIP, blockmaps, and `latest-mac.yml`. Keep the generated `T3-Code-<version>-local-fork-arm64.dmg` asset name so the app menu can verify the download using GitHub’s size and SHA-256 digest.
 Keep the private key in the keychain.
 
 Verify the affected user flow in the packaged app before handing it over. Source

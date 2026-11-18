@@ -69,6 +69,8 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 
 ## Desktop artifacts
 
+For signed personal fork updates, see [Local desktop fork](./03_release.md#local-desktop-fork).
+
 Unsigned local builds write to `release/`:
 
 ```sh

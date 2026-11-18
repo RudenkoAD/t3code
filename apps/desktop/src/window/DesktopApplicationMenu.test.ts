@@ -22,6 +22,7 @@ import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { createInitialDesktopUpdateState } from "../updates/updateMachine.ts";
+import * as LocalForkUpdates from "../updates/LocalForkUpdates.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 
 const environmentInput = {
@@ -62,6 +63,7 @@ const layerElectronApp = Layer.succeed(ElectronApp.ElectronApp, {
 
 interface MenuServices {
   readonly checkResult?: DesktopUpdateCheckResult;
+  readonly disabledReason?: Option.Option<string>;
   readonly shownMessageBox?: Deferred.Deferred<Electron.MessageBoxOptions>;
 }
 
@@ -76,14 +78,14 @@ const layerElectronDialog = ({ shownMessageBox }: MenuServices) =>
     showErrorBox: () => Effect.void,
   } satisfies ElectronDialog.ElectronDialog["Service"]);
 
-const layerDesktopUpdates = ({ checkResult }: MenuServices) =>
+const layerDesktopUpdates = ({ checkResult, disabledReason = Option.none() }: MenuServices) =>
   Layer.succeed(DesktopUpdates.DesktopUpdates, {
     getState: Effect.die("unexpected getState"),
     isActionActive: Effect.succeed(false),
     isInstallActive: Effect.succeed(false),
     subscribe: Effect.die("unexpected subscribe"),
     emitState: Effect.void,
-    disabledReason: Effect.succeedNone,
+    disabledReason: Effect.succeed(disabledReason),
     configure: Effect.void,
     setChannel: () => Effect.die("unexpected setChannel"),
     check: () => (checkResult ? Effect.succeed(checkResult) : Effect.die("unexpected check")),
@@ -91,6 +93,15 @@ const layerDesktopUpdates = ({ checkResult }: MenuServices) =>
     install: Effect.die("unexpected install"),
     installPrepared: () => Effect.die("unexpected installPrepared"),
   } satisfies DesktopUpdates.DesktopUpdates["Service"]);
+
+const layerLocalForkUpdates = (
+  check: LocalForkUpdates.LocalForkUpdates["Service"]["check"] = () =>
+    Effect.die("unexpected local fork update check"),
+) =>
+  Layer.succeed(LocalForkUpdates.LocalForkUpdates, {
+    check,
+    download: () => Effect.die("unexpected local fork update download"),
+  } satisfies LocalForkUpdates.LocalForkUpdates["Service"]);
 
 const layerDesktopWindow = (selectedAction: Deferred.Deferred<string>) =>
   Layer.succeed(DesktopWindow.DesktopWindow, {
@@ -133,6 +144,7 @@ const configureMenu = (
   applicationMenuTemplate: Deferred.Deferred<readonly Electron.MenuItemConstructorOptions[]>,
   environment: Partial<DesktopEnvironment.MakeDesktopEnvironmentInput> = {},
   services: MenuServices = {},
+  localForkUpdatesLayer = layerLocalForkUpdates(),
 ) =>
   Effect.gen(function* () {
     const menu = yield* DesktopApplicationMenu.DesktopApplicationMenu;
@@ -148,6 +160,7 @@ const configureMenu = (
         ),
         Layer.provideMerge(layerDesktopWindow(selectedAction)),
         Layer.provideMerge(layerDesktopUpdates(services)),
+        Layer.provideMerge(localForkUpdatesLayer),
         Layer.provideMerge(layerElectronDialog(services)),
         Layer.provideMerge(layerElectronApp),
         Layer.provideMerge(
@@ -246,6 +259,45 @@ describe("DesktopApplicationMenu", () => {
         assert.equal(focused.pasteAndMatchStyle.mock.calls.length, 0);
         assert.isFalse(yield* Deferred.isDone(selectedAction));
       }),
+  );
+
+  it.effect("routes packaged macOS local fork updates through the injected fork service", () =>
+    Effect.gen(function* () {
+      const selectedAction = yield* Deferred.make<string>();
+      const applicationMenuTemplate =
+        yield* Deferred.make<readonly Electron.MenuItemConstructorOptions[]>();
+      const checked = yield* Deferred.make<void>();
+      const localForkUpdatesLayer = layerLocalForkUpdates(() =>
+        Deferred.succeed(checked, undefined).pipe(
+          Effect.as({ status: "up-to-date", currentVersion: "1.2.3", latestVersion: "1.2.3" }),
+        ),
+      );
+
+      yield* configureMenu(
+        selectedAction,
+        applicationMenuTemplate,
+        { platform: "darwin", isPackaged: true, appVersion: "1.2.3-local-fork" },
+        {
+          disabledReason: Option.some(
+            "Automatic updates are not available because no update feed is configured.",
+          ),
+        },
+        localForkUpdatesLayer,
+      );
+
+      const template = yield* Deferred.await(applicationMenuTemplate);
+      const appMenu = template.find((item) => item.label === "T3 Code (Fork)");
+      if (!Array.isArray(appMenu?.submenu)) {
+        throw new Error("Expected the macOS app menu submenu.");
+      }
+      const checkForUpdates = appMenu.submenu.find((item) => item.label === "Check for Updates...");
+      if (typeof checkForUpdates?.click !== "function") {
+        throw new Error("Expected a Check for Updates menu action.");
+      }
+
+      checkForUpdates.click({} as Electron.MenuItem, undefined, {} as KeyboardEvent);
+      yield* Deferred.await(checked);
+    }),
   );
 
   it.effect("pastes natively and synchronously for the macOS accelerator", () =>
