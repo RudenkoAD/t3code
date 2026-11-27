@@ -197,6 +197,7 @@ export function PullRequestPrimaryAction({
   pendingAutoMergeLabel,
   selectedMergeMethod,
   selectedMergeMethodLabel,
+  autoMergeOnly = false,
   statePresentation,
   pendingAction,
   perform,
@@ -210,6 +211,7 @@ export function PullRequestPrimaryAction({
   pendingAutoMergeLabel: string;
   selectedMergeMethod: PullRequestMergeMethod;
   selectedMergeMethodLabel: string;
+  autoMergeOnly?: boolean;
   statePresentation: ReturnType<typeof resolvePullRequestState> | null;
   pendingAction: PullRequestAction | null;
   perform: PerformPullRequestAction;
@@ -270,7 +272,11 @@ export function PullRequestPrimaryAction({
                   {...(mergeBlockedReason === null
                     ? inlineConfirm.props(
                         "enable-auto-merge",
-                        () => void perform("enable-auto-merge", selectedMergeMethod),
+                        () =>
+                          void perform(
+                            "enable-auto-merge",
+                            autoMergeOnly ? undefined : selectedMergeMethod,
+                          ),
                       )
                     : {})}
                   aria-label={

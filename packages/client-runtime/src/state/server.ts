@@ -1,5 +1,7 @@
 import {
   type EnvironmentId,
+  type NirvanaRun,
+  isNirvanaRunTerminal,
   type ProviderInstanceId,
   type ServerConfig,
   type ServerConfigStreamEvent,
@@ -1347,6 +1349,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-task:webhook-delivery",
       tag: WS_METHODS.scheduledTasksGetWebhookDelivery,
     }),
+    nirvanaRuns: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:nirvana:runs",
+      tag: WS_METHODS.nirvanaRunsSubscribe,
+    }),
+    updateNirvanaRun: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:nirvana:update",
+      tag: WS_METHODS.nirvanaRunsUpdate,
+    }),
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
@@ -1640,4 +1650,13 @@ export function createServerEnvironmentAtoms<R, E>(
       },
     }),
   };
+}
+
+export function nirvanaRunControl(run: NirvanaRun) {
+  if (run.hidden) return { action: "restore", label: "Restore" } as const;
+  if (run.status === "succeeded") return { action: "hide", label: "Hide" } as const;
+  if (isNirvanaRunTerminal(run.status)) return null;
+  return run.watching
+    ? ({ action: "stop", label: "Stop watching" } as const)
+    : ({ action: "watch", label: "Watch" } as const);
 }

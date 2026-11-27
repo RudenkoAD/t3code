@@ -6751,6 +6751,14 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               AND json_extract(t.payload_json, '$.pinnedAt') IS NULL
               AND json_extract(t.payload_json, '$.autoSettleDisabledAt') IS NULL
               AND NOT EXISTS (
+                SELECT 1 FROM nirvana_run_subscriptions n
+                WHERE n.thread_id = t.thread_id AND n.watching = 1
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM nirvana_run_wake_outbox w
+                WHERE w.thread_id = t.thread_id AND w.delivered_at IS NULL
+              )
+              AND NOT EXISTS (
                 SELECT 1 FROM orchestration_v2_projection_runs active
                 WHERE active.thread_id = t.thread_id
                   AND active.status IN ('preparing', 'starting', 'running', 'waiting')

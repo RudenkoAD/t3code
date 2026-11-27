@@ -69,6 +69,7 @@ export const PullRequestAction = Schema.Literals([
   "disable-auto-merge",
   "revert",
   "approve-workflows",
+  "disable-optional-checks",
 ]);
 export type PullRequestAction = typeof PullRequestAction.Type;
 
@@ -604,6 +605,7 @@ export const PullRequestReportStateInput = Schema.Struct({
 export type PullRequestReportStateInput = typeof PullRequestReportStateInput.Type;
 
 export const PullRequestDetail = Schema.Struct({
+  reviewIterationId: Schema.optional(PositiveInt),
   provider: SourceControlProviderKind,
   capabilities: PullRequestCapabilities,
   viewerPermissions: PullRequestViewerPermissions,
@@ -849,6 +851,7 @@ export type PullRequestReviewCommentDraft = typeof PullRequestReviewCommentDraft
 
 export const PullRequestSubmitReviewInput = Schema.Struct({
   ...PullRequestRef.fields,
+  reviewIterationId: Schema.optional(PositiveInt),
   verdict: PullRequestReviewVerdict,
   body: Schema.String.check(Schema.isMaxLength(65_536)),
   comments: Schema.Array(PullRequestReviewCommentDraft),

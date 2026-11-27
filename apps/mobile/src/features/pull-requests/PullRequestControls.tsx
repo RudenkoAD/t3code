@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { PullRequestDetail } from "@t3tools/contracts";
 import type { MenuAction } from "@react-native-menu/menu";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -13,9 +14,14 @@ import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { Toolbar } from "../../components/ui/Toolbar";
 import { Menu } from "../../components/ui/Menu";
+import * as Dialog from "../../components/ui/Dialog";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { useAtomRefresh } from "@effect/atom-react";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { composerPullRequests } from "../../state/pull-requests";
 
 import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
-import { type PullRequestParams } from "./usePullRequestDiff";
+import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff";
 import { usePullRequestPermissions } from "./usePullRequestPermissions";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { usePullRequestReviewDraft } from "./usePullRequestReviewDraft";
@@ -119,6 +125,11 @@ export function PullRequestActionToolbar(props: {
   const nativeMetrics = useNativeLayoutMetrics();
   const verticalControls = nativeMetrics !== null && nativeMetrics.verticalBarEdge !== "none";
   const permissions = usePullRequestPermissions(props.params, props.pr);
+  const target = pullRequestTarget(props.params);
+  const submitReview = useAtomCommand(composerPullRequests.submitReview, { reportFailure: false });
+  const refreshDetail = useAtomRefresh(composerPullRequests.detail(target));
+  const refreshActivity = useAtomRefresh(composerPullRequests.activity(target));
+  const [shipping, setShipping] = useState(false);
   const agent = usePullRequestAgentActions(props.params, props.pr, props.filePath);
   const canReview = permissions.verdicts.length > 0;
   const pendingReview = canReview && draft.comments.length > 0;
@@ -137,7 +148,53 @@ export function PullRequestActionToolbar(props: {
   const threadMenuItems = agent.threadActions("ask");
   const openFiles =
     props.onOpenFiles ?? (() => navigation.navigate("PullRequestFiles", props.params));
-  if (!props.pr) return null;
+  const pr = props.pr;
+  if (!pr) return null;
+  const canShip =
+    pr.provider === "arcanum" &&
+    pr.state === "open" &&
+    pr.reviewIterationId !== undefined &&
+    permissions.verdicts.includes("approve");
+  const ship = async () => {
+    if (!canShip || shipping) return;
+    setShipping(true);
+    const response = await submitReview({
+      ...target,
+      input: {
+        ...target.input,
+        ...(pr.provider === "arcanum" && pr.reviewIterationId !== undefined
+          ? { reviewIterationId: pr.reviewIterationId }
+          : {}),
+        verdict: "approve",
+        body: "",
+        comments: [],
+      },
+    });
+    setShipping(false);
+    if (response._tag === "Failure") {
+      const cause = squashAtomCommandFailure(response);
+      Dialog.alert(
+        "Could not ship this review",
+        cause instanceof Error ? cause.message : "Try again.",
+      );
+      return;
+    }
+    refreshDetail();
+    refreshActivity();
+  };
+  const shipControl = canShip ? (
+    <Toolbar.Button
+      identifier="arcanum-ship-review"
+      label={shipping ? "Shipping…" : "Ship"}
+      accessibilityLabel={shipping ? "Shipping review" : "Ship review"}
+      variant="prominent"
+      icon="checkmark"
+      tintColor={colors["--color-prominent-action"]}
+      disabled={shipping}
+      onPress={() => void ship()}
+      separateBackground
+    />
+  ) : null;
   const primaryDisabled = pendingReview ? false : agent.disabled;
   const showPrimary = pendingReview || canOpenThread;
   if (Platform.OS === "android") {
@@ -186,6 +243,17 @@ export function PullRequestActionToolbar(props: {
                 ) : (
                   primary
                 )}
+              </View>
+            ) : null}
+            {canShip ? (
+              <View className="shrink">
+                <Button
+                  label={shipping ? "Shipping…" : "Ship"}
+                  tone="secondary"
+                  size="compact"
+                  disabled={shipping}
+                  onPress={() => void ship()}
+                />
               </View>
             ) : null}
             <IconButton icon="file.diff" accessibilityLabel="Changed files" onPress={openFiles} />
@@ -275,6 +343,7 @@ export function PullRequestActionToolbar(props: {
       <Toolbar placement="bottom">
         {filesControl}
         {agentControl}
+        {shipControl}
         {primaryControl}
       </Toolbar>
     );
@@ -283,6 +352,7 @@ export function PullRequestActionToolbar(props: {
       {agentControl}
       <Toolbar.Spacer flexible />
       {primaryControl}
+      {shipControl}
       <Toolbar.Spacer flexible />
       {filesControl}
     </Toolbar>

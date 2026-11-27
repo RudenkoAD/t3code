@@ -1,5 +1,18 @@
-import type { EnvironmentId, ThreadContextRecord } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInteractionMode,
+  ThreadContextRecord,
+} from "@t3tools/contracts";
 import { collectInlineContextIds } from "../../lib/composerContextReferences";
+
+/** Interaction modes are only meaningful for Codex; keep a draft's plan choice off other providers. */
+export function interactionModeForProvider(
+  provider: ProviderDriverKind | null,
+  mode: ProviderInteractionMode,
+): ProviderInteractionMode {
+  return provider === "codex" ? mode : "default";
+}
 
 /** Attached threads the prompt still links to; replacing linked text leaves stale records. */
 export function referencedThreadContexts(draft: {

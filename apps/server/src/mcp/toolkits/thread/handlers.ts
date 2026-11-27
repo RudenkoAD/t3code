@@ -1,3 +1,4 @@
+import * as NirvanaRuns from "../../../nirvana/NirvanaRunSubscriptionService.ts";
 import {
   type CommandId,
   type RuntimeRequestId,
@@ -91,6 +92,34 @@ const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A,
 ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
 
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
+  t3_nirvana_runs: McpToolAccess.either(
+    (input) => input.action === "list",
+    McpToolAccess.reads(() =>
+      Effect.gen(function* () {
+        const threadId = (yield* readThread(undefined, [])).projection.thread.id;
+        const service = yield* NirvanaRuns.NirvanaRunSubscriptionService;
+        return { runs: yield* service.list({ threadId }).pipe(Effect.mapError(unavailable)) };
+      }),
+    ),
+    McpToolAccess.writesThreads(
+      () => [undefined],
+      (input) =>
+        Effect.gen(function* () {
+          const threadId = (yield* readThread(undefined, [])).projection.thread.id;
+          const service = yield* NirvanaRuns.NirvanaRunSubscriptionService;
+          const runId = yield* required(input.runId, "runId");
+          const actions = {
+            hide: service.hide,
+            restore: service.restore,
+            stop: service.stopWatching,
+            watch: service.resumeWatching,
+          };
+          if (input.action !== "list")
+            yield* actions[input.action]({ threadId, runId }).pipe(Effect.mapError(unavailable));
+          return { runs: yield* service.list({ threadId }).pipe(Effect.mapError(unavailable)) };
+        }),
+    ),
+  ),
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;

@@ -1,5 +1,8 @@
 import { useAtomMount } from "@effect/atom-react";
-import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import {
+  asLaunchingThread,
+  isThreadWaitingForPullRequest,
+} from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -749,7 +752,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         }
       : status === "waiting"
         ? {
-            label: "Waiting",
+            label: isThreadWaitingForPullRequest(thread) ? "Waiting for PR" : "Waiting",
             icon: "waiting" as const,
             className: "text-muted-foreground",
           }

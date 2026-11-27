@@ -9,6 +9,28 @@ remain stable and nightly. To ship 0.1.0 Beta, use `channel=stable` and
 `version=0.1.0`. Removing the Beta label later is a branding change independent of
 the version.
 
+## Local desktop fork
+
+For each local desktop release, commit the complete working tree on the fork
+branch before packaging. Review `git status --short`, stage all changes with
+`git add -A`, and review `git diff --cached --stat`. Include the version in the
+commit title, for example `chore(release): local desktop 0.1.22`.
+Build from that clean commit so the next release starts from the sources that
+shipped. Keep DMGs and ZIPs in the ignored `release-fork/` directory.
+
+For a macOS arm64 release, run the following from that worktree with the intended
+version. The build command creates its own temporary packaging directory.
+
+```sh
+node scripts/build-desktop-artifact.ts --platform mac --target dmg --arch arm64 \
+  --local-fork --build-version "$version" --output-dir "release-fork/$version"
+```
+
+Verify the affected user flow in the packaged app before handing it over. Source
+tests and a valid DMG checksum alone cannot tell you which features were packaged.
+Check that `git status --porcelain` is empty and record the commit hash with the
+artifact when handing over the release.
+
 ## What the workflow does
 
 - Workflow: `.github/workflows/release.yml`

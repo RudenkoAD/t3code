@@ -13,7 +13,12 @@ import { PullRequestGlyph } from "./pullRequestGlyphs";
 
 type ActionDetail = Pick<
   PullRequestDetail,
-  "state" | "isDraft" | "mergeability" | "autoMergeEnabled" | "workflowApprovalsRequired"
+  | "provider"
+  | "state"
+  | "isDraft"
+  | "mergeability"
+  | "autoMergeEnabled"
+  | "workflowApprovalsRequired"
 > & {
   readonly capabilities: Pick<
     PullRequestDetail["capabilities"],
@@ -62,6 +67,8 @@ export function pullRequestActionLabel(
       return "Delete branch";
     case "approve-workflows":
       return "Approve workflows";
+    case "disable-optional-checks":
+      return "Deselect optional checks";
   }
 }
 
@@ -77,6 +84,7 @@ export const PR_ACTION_ICONS = {
   revert: "arrow.uturn.backward",
   "delete-branch": "trash",
   "approve-workflows": "checkmark",
+  "disable-optional-checks": "minus",
 } as const satisfies Record<PullRequestAction, AppSymbolName>;
 
 export function allowedMergeMethods(pr: ActionDetail) {
@@ -109,7 +117,11 @@ export function canPerformPullRequestAction(pr: ActionDetail, action: PullReques
     case "merge":
       return !pr.isDraft && pr.mergeability !== "conflicting" && allowedMergeMethods(pr).length > 0;
     case "enable-auto-merge":
-      return !pr.isDraft && pr.autoMergeEnabled === false && allowedMergeMethods(pr).length > 0;
+      return (
+        !pr.isDraft &&
+        pr.autoMergeEnabled === false &&
+        (pr.provider === "arcanum" || allowedMergeMethods(pr).length > 0)
+      );
     case "disable-auto-merge":
       return pr.autoMergeEnabled === true;
     default:

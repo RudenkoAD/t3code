@@ -23,6 +23,8 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
+import * as Result from "effect/Result";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as EventSink from "./EventSink.ts";
@@ -36,9 +38,11 @@ import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import { makeNirvanaWakeCommand } from "../nirvana/NirvanaRunReactor.ts";
+import * as NirvanaRuns from "../nirvana/NirvanaRunSubscriptionService.ts";
 
 const driver = ProviderDriverKind.make("codex");
-const instanceId = ProviderInstanceId.make("codex");
+const instanceId = ProviderInstanceId.make("t3profile_personal_codex");
 const modelSelection = { instanceId, model: "test-model" };
 
 it.effect.each(
@@ -660,6 +664,87 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
   });
   return { cwd, events, started, steered, interrupted, layer, startFirstTurn };
 });
+
+it.effect("dispatches a retried Nirvana wake once as a queued monitor message", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { started, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
+        "nirvana-wake-retry",
+        false,
+        false,
+      );
+      const nirvanaLayer = NirvanaRuns.layer.pipe(
+        Layer.provideMerge(SqlitePersistence.layerMemory),
+        Layer.provideMerge(SecureRandom.layerWebCrypto),
+      );
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const runs = yield* NirvanaRuns.NirvanaRunSubscriptionService;
+        const threadId = yield* startFirstTurn;
+        yield* runs.register({
+          threadId,
+          runId: "run-nirvana-1",
+          launchId: "launch-nirvana-1",
+          canonicalUrl: "https://nirvana.test/process/run-nirvana-1",
+        });
+        const deliveredEventIds: Array<string> = [];
+        const readStatus = () => Effect.succeed({ status: "succeeded" as const });
+        const firstPoll = yield* Effect.result(
+          runs.poll({
+            readStatus,
+            wake: (event) =>
+              Effect.gen(function* () {
+                deliveredEventIds.push(event.eventId);
+                yield* orchestrator.dispatch(makeNirvanaWakeCommand(event)).pipe(Effect.orDie);
+                return yield* new NirvanaRuns.NirvanaRunPollError({
+                  message: "simulated crash before marking the outbox row delivered",
+                  cause: new Error("delivery acknowledgement interrupted"),
+                });
+              }),
+          }),
+        );
+        assert.isTrue(Result.isFailure(firstPoll));
+        yield* worker.drain();
+        // The durable outbox retries the same event; Orchestrator replays its command receipt.
+        yield* runs.poll({
+          readStatus,
+          wake: (event) =>
+            Effect.sync(() => {
+              deliveredEventIds.push(event.eventId);
+            }).pipe(
+              Effect.andThen(orchestrator.dispatch(makeNirvanaWakeCommand(event))),
+              Effect.asVoid,
+              Effect.mapError(
+                (cause) =>
+                  new NirvanaRuns.NirvanaRunPollError({
+                    message: "Could not deliver the retried Nirvana result",
+                    cause,
+                  }),
+              ),
+            ),
+        });
+        yield* worker.drain();
+
+        const projection = yield* orchestrator.getThreadProjection(threadId);
+        assert.lengthOf(deliveredEventIds, 2);
+        assert.equal(deliveredEventIds[0], deliveredEventIds[1]);
+        const messageId = MessageId.make(`message:nirvana:${deliveredEventIds[0]}`);
+        const messages = projection.messages.filter((message) => message.id === messageId);
+        const queuedRuns = projection.runs.filter((run) => run.status === "queued");
+        assert.lengthOf(started, 1);
+        assert.lengthOf(messages, 1);
+        assert.lengthOf(queuedRuns, 1);
+        assert.equal(queuedRuns[0]?.userMessageId, messageId);
+        assert.deepEqual(messages[0]?.notification, {
+          source: { kind: "monitor" },
+          outcome: "completed",
+          summary: "Nirvana run run-nirvana-1: succeeded",
+        });
+      }).pipe(Effect.provide(Layer.merge(layer, nirvanaLayer)));
+    }),
+  ),
+);
 
 it.effect.each([
   { notice: "delegated task question", goal: null, steers: true },

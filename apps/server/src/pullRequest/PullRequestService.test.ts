@@ -1,6 +1,9 @@
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as ArcanumDriver from "@t3tools/source-control-arcanum/server/driver";
+import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import { assert, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
@@ -28,6 +31,7 @@ import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as PullRequestFilesViewed from "../persistence/PullRequestFilesViewed.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
+import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import type { SourceControlProvider } from "@t3tools/source-control-core/server/SourceControlProvider";
 import { isSshRemoteUrl } from "@t3tools/shared/sourceControl";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
@@ -422,6 +426,43 @@ it.effect("lists GitHub Enterprise PRs for a stored unknown repository after hos
       result.entries.map(({ host, number }) => [host, number]),
       [["code.example.test", 42]],
     );
+  }),
+);
+
+it.effect("lists Arcanum under its web host for a root Arcadia remote", () =>
+  Effect.gen(function* () {
+    const remoteUrl = "https://a.yandex-team.ru/arc_vcs";
+    const current = project({
+      id: "arcanum",
+      title: "Arcadia",
+      workspaceRoot: "/arcadia",
+      repository: "arc_vcs",
+      provider: "arcanum",
+      host: "https:",
+      remoteUrl,
+    });
+    const identity = current.repositoryIdentity!;
+    const service = yield* makeService({
+      projects: [
+        {
+          ...current,
+          repositoryIdentity: {
+            ...identity,
+            canonicalKey: sourceControlDefinitions.repositoryKeyFromRemote(remoteUrl),
+          },
+        },
+      ],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("arcanum"), {
+          getViewer: () => Effect.succeed("reviewer"),
+        }),
+      ],
+    });
+
+    const result = yield* service.list({ state: "open" });
+
+    assert.deepStrictEqual(result.viewers, { "a.yandex-team.ru": "reviewer" });
+    assert.strictEqual(result.providers[0]?.host, "a.yandex-team.ru");
   }),
 );
 
@@ -2158,6 +2199,41 @@ it.effect("prefers a matching checkout over a non-repository project's directory
 );
 
 // regression: #17167 refresh linked PRs without a checkout
+it.effect("watches an Arcanum review from a project without a repository identity", () =>
+  Effect.gen(function* () {
+    const driverInstance = yield* ArcanumDriver.driver.make.pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          TestSourceControlHost.layer(),
+          NodeServices.layer,
+          NodeCrypto.layer,
+          FetchHttpClient.layer,
+          SourceControlRateLimit.layer,
+        ),
+      ),
+      Effect.scoped,
+    );
+    const arcanum = driverInstance.pullRequests;
+    if (arcanum === null) throw new Error("Expected the Arcanum pull request provider");
+    const service = yield* makeService({
+      projects: [project({ id: "p1", title: "arcadia", workspaceRoot: "/w" })],
+      providers: [
+        {
+          ...arcanum,
+          getChangeRequestWatchFingerprint: () => Effect.succeed({ status: "open", remarks: "r1" }),
+        },
+      ],
+    });
+    const fingerprint = yield* service.watchFingerprint({
+      projectId: "p1" as ProjectId,
+      host: "a.yandex-team.ru",
+      repository: "arc_vcs",
+      number: 42,
+    });
+    assert.deepStrictEqual(fingerprint, { status: "open", remarks: "r1" });
+  }),
+);
+
 it.effect("requires an explicit host for a non-repository project's linked PR", () =>
   Effect.gen(function* () {
     const service = yield* makeService({

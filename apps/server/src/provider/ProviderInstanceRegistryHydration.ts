@@ -17,6 +17,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
@@ -29,6 +30,7 @@ import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMuta
 import * as ProviderOrchestrationAdapterInfrastructure from "./ProviderOrchestrationAdapterInfrastructure.ts";
 import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
 import * as ProviderHostLive from "./ProviderHostLive.ts";
+import * as NirvanaRuns from "../nirvana/NirvanaRunSubscriptionService.ts";
 import type * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import type * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as ServerConfig from "../config.ts";
@@ -204,6 +206,9 @@ export const layer: Layer.Layer<
       initialSettings === undefined
         ? ({} as ProviderInstanceConfigMap)
         : deriveProviderInstanceConfigMap(initialSettings);
+    const nirvanaRunSubscriptions = yield* Effect.serviceOption(
+      NirvanaRuns.NirvanaRunSubscriptionService,
+    );
 
     // Drivers launch from the host environment, minus launch overrides a policy ignores.
     const hostEnvironment = ManagedProviders.providerHostEnvironment(
@@ -223,6 +228,12 @@ export const layer: Layer.Layer<
       Layer.provide(ProviderHostLive.layer),
       Layer.provide(Layer.succeed(HostProcess.Environment, hostEnvironment)),
       Layer.provide(SecretResolver.layer),
+      Layer.provideMerge(
+        Option.match(nirvanaRunSubscriptions, {
+          onNone: () => Layer.empty,
+          onSome: (service) => Layer.succeed(NirvanaRuns.NirvanaRunSubscriptionService, service),
+        }),
+      ),
     );
 
     return layerSettingsWatcher(settingsChanges, initialSettings).pipe(

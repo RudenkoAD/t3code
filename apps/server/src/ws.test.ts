@@ -1,3 +1,4 @@
+import * as NirvanaRuns from "./nirvana/NirvanaRunSubscriptionService.ts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -772,6 +773,7 @@ it.effect("shell snapshots omit idle children and older settled threads only on 
 
 // Build the production RPC layer; unrelated capabilities fail if this test calls them.
 const layerUnusedConfigRpcServices = Layer.mergeAll(
+  Layer.mock(NirvanaRuns.NirvanaRunSubscriptionService)({}),
   Layer.mock(DocumentText.DocumentText)({}),
   Layer.mock(ServerSecretStore.ServerSecretStore)({}),
   Layer.mock(WorkspacePaths.WorkspacePaths)({}),
@@ -1006,6 +1008,7 @@ it.effect.each([
             yield* ServerBrowser.ServerBrowser,
             () => Effect.void,
             { secretReferences: true },
+            { start: () => Effect.die("unused"), stop: () => Effect.void },
           ).pipe(Layer.provide(configRpcServices)),
         ),
       );
@@ -1251,6 +1254,7 @@ it.effect("on-demand clients get provider config without workspace snapshots", (
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          { start: () => Effect.die("unused"), stop: () => Effect.void },
         ).pipe(Layer.provide(configRpcServices)),
       ),
     );
@@ -1498,6 +1502,7 @@ it.effect("a missing thread worktree gets its project's skills in the cwd snapsh
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          { start: () => Effect.die("unused"), stop: () => Effect.void },
         ).pipe(Layer.provide(services)),
       ),
     );
@@ -1585,6 +1590,7 @@ it.effect("a publish whose push fails still refreshes the new remote", () =>
           yield* ServerBrowser.ServerBrowser,
           () => Effect.void,
           { secretReferences: true },
+          { start: () => Effect.die("unused"), stop: () => Effect.void },
         ).pipe(
           Layer.provide(services),
           Layer.merge(RpcAuthorization.layer([AuthSourceControlWriteScope])),

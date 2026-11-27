@@ -262,6 +262,7 @@ function actionArgs(
     case "reopen":
       return ["--status", "active"];
     case "revert":
+    case "disable-optional-checks":
     case "approve-workflows":
     case "delete-branch":
       throw new Error(`Azure DevOps pull request action ${action} is unsupported`);

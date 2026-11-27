@@ -1,3 +1,4 @@
+import { resolveComposerLocalModeCommand } from "@t3tools/shared/composerTrigger";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
@@ -25,6 +26,7 @@ import type {
   EnvironmentId,
   ModelSelection,
   ProjectId,
+  ProviderInteractionMode,
   PreviewAnnotationPayload,
   ThreadContextRecord,
   EnvironmentContextRecord,
@@ -136,6 +138,7 @@ import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
 import { ComposerSpeechButton, ComposerSpeechRecordingPill } from "./ComposerSpeechButton";
+import { CodexRealtimeButton } from "./CodexRealtimeButton";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
@@ -341,6 +344,9 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  hasCodexProviderThread?: boolean;
+  interactionMode?: ProviderInteractionMode;
+  onInteractionModeChange?: (mode: ProviderInteractionMode) => void;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -1891,6 +1897,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return;
     }
     if (item.type === "slash-command") {
+      if (item.command === "plan" || item.command === "default") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+        });
+        if (applied) {
+          props.onInteractionModeChange?.(item.command);
+          setComposerHighlightedItemId(null);
+        }
+        return;
+      }
       if (item.command === "model") {
         const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
           expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
@@ -2144,6 +2160,25 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         description: "Send again once its chip resolves.",
       });
       return false;
+    }
+    const localModeCommand = resolveComposerLocalModeCommand(promptRef.current, selectedProvider);
+    if (
+      localModeCommand !== null &&
+      !activePendingProgress &&
+      composerImagesRef.current.length === 0 &&
+      composerFilesRef.current.length === 0 &&
+      composerTerminalContextsRef.current.length === 0
+    ) {
+      const snapshot = readComposerSnapshot();
+      if (
+        applyPromptReplacement(0, snapshot.value.length, "", {
+          expectedText: snapshot.value,
+        })
+      ) {
+        props.onInteractionModeChange?.(localModeCommand);
+        event?.preventDefault();
+        return false;
+      }
     }
     const submission = submitComposerDraft({
       prompt: promptRef.current,
@@ -3578,6 +3613,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
+                {selectedProvider === "codex" && props.interactionMode === "plan" ? (
+                  <span
+                    aria-label="Codex plan mode"
+                    className="me-2 max-w-9 shrink-0 truncate text-xs text-muted-foreground sm:max-w-none"
+                    data-testid="composer-interaction-mode"
+                  >
+                    Plan
+                  </span>
+                ) : null}
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
                 <div
                   data-chat-composer-actions="right"
@@ -3639,6 +3683,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
                   >
+                    {activeThreadId &&
+                    props.hasCodexProviderThread === true &&
+                    selectedProvider === "codex" ? (
+                      <CodexRealtimeButton
+                        key={`${environmentId}:${activeThreadId}`}
+                        environmentId={environmentId}
+                        threadId={activeThreadId}
+                        disabled={
+                          !canOperateThread ||
+                          environmentUnavailable !== null ||
+                          speechInput.state.phase !== "idle"
+                        }
+                      />
+                    ) : null}
                     {speechInput.available ? (
                       <>
                         <ComposerSpeechRecordingPill

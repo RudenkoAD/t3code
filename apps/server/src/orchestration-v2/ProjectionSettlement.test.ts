@@ -18,6 +18,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -362,6 +363,17 @@ it.effect(
         (yield* store.getThread(ThreadId.make("missing")).pipe(Effect.flip))._tag,
         "ProjectionStoreThreadNotFoundError",
       );
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`INSERT INTO nirvana_run_subscriptions (thread_id, run_id, updated_at)
+        VALUES (${completed}, 'graph', ${DateTime.formatIso(old)})`;
+      assert.isEmpty(yield* store.getSettlementCandidates(completed));
+      yield* sql`UPDATE nirvana_run_subscriptions SET watching = 0 WHERE thread_id = ${completed}`;
+      yield* sql`INSERT INTO nirvana_run_wake_outbox (event_id, thread_id, run_id, status, created_at)
+        VALUES ('graph-result', ${completed}, 'graph', 'succeeded', ${DateTime.formatIso(now)})`;
+      assert.isEmpty(yield* store.getSettlementCandidates(completed));
+      yield* sql`UPDATE nirvana_run_wake_outbox SET delivered_at = ${DateTime.formatIso(now)}
+        WHERE event_id = 'graph-result'`;
+      assert.lengthOf(yield* store.getSettlementCandidates(completed), 1);
     }).pipe(Effect.provide(layerSql)),
 );
 

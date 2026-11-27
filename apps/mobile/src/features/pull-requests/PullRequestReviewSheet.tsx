@@ -92,7 +92,18 @@ export function PullRequestReviewSheet({
   });
   const stale = store.draft.comments.some((comment) => comment.headSha !== result.data?.headSha);
   const [requestedVerdict, setRequestedVerdict] = useState<PullRequestReviewVerdict>("comment");
-  const offered = VERDICTS.filter((option) => permissions.verdicts.includes(option.value));
+  const approveLabel = result.data?.provider === "arcanum" ? "Ship" : "Approve";
+  const offered = VERDICTS.filter(
+    (option) =>
+      permissions.verdicts.includes(option.value) &&
+      (result.data?.provider !== "arcanum" ||
+        option.value !== "approve" ||
+        result.data.reviewIterationId !== undefined),
+  ).map((option) =>
+    option.value === "approve" && approveLabel !== "Approve"
+      ? { ...option, title: approveLabel }
+      : option,
+  );
   const verdict = offered.find((option) => option.value === requestedVerdict) ?? offered[0];
   const reviewing = params.mode === "review";
   const canSubmitComments = !store.draft.comments.length || permissions.canInlineComment;
@@ -123,6 +134,10 @@ export function PullRequestReviewSheet({
               ...target,
               input: {
                 ...target.input,
+                ...(result.data?.provider === "arcanum" &&
+                result.data.reviewIterationId !== undefined
+                  ? { reviewIterationId: result.data.reviewIterationId }
+                  : {}),
                 verdict: verdict.value,
                 body,
                 comments: submitted.comments.map(
@@ -151,7 +166,7 @@ export function PullRequestReviewSheet({
               ? "Submitting…"
               : reviewing
                 ? verdict?.value === "approve"
-                  ? "Approve"
+                  ? approveLabel
                   : verdict?.value === "request-changes"
                     ? "Request changes"
                     : "Submit review"

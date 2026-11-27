@@ -111,6 +111,7 @@ export function buildComposerSlashCommandItems(input: {
   /** T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live. */
   readonly offersFreshSession?: boolean;
   readonly offersSideChat?: boolean;
+  readonly offersCodexInteractionModes?: boolean;
   readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
 }): ComposerCommandItem[] {
   const query = input.query.toLowerCase();
@@ -129,6 +130,18 @@ export function buildComposerSlashCommandItems(input: {
   // Providers expand commands only at the start of a message. T3 commands
   // change local state and do not have this restriction, except `/clear`.
   if (!input.atMessageStart) return items;
+  if (input.offersCodexInteractionModes) {
+    for (const command of ["plan", "default"] as const) {
+      if (!command.includes(query)) continue;
+      items.push({
+        id: `cmd:${command}`,
+        type: "slash-command",
+        command,
+        label: `/${command}`,
+        description: `Switch to ${command} mode`,
+      });
+    }
+  }
   if (input.offersSideChat) {
     for (const [command, description] of [
       ["side", "Ask a side question in a new side chat"],
@@ -155,6 +168,11 @@ export function buildComposerSlashCommandItems(input: {
   }
   for (const command of input.selectedProviderStatus?.slashCommands ?? []) {
     if (!command.name.toLowerCase().includes(query)) continue;
+    if (
+      input.offersCodexInteractionModes &&
+      (command.name.toLowerCase() === "plan" || command.name.toLowerCase() === "default")
+    )
+      continue;
     if (command.name === "clear" && input.offersFreshSession) continue;
     if (command.name === "compact" && !input.hasCompactableConversation) continue;
     if (command.name === USAGE_LIMITS_COMMAND.name && input.offersUsageLimits && !input.hasThread) {
@@ -265,6 +283,8 @@ export function useComposerCommandMenu({
   modelProviders,
   onFreshSession,
   offersSideChat = false,
+  offersCodexInteractionModes = false,
+  onInteractionModeChange,
 }: {
   readonly draftMessage: string;
   readonly ownerKey: string | null;
@@ -290,6 +310,8 @@ export function useComposerCommandMenu({
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
   readonly onFreshSession?: () => void;
   readonly offersSideChat?: boolean;
+  readonly offersCodexInteractionModes?: boolean;
+  readonly onInteractionModeChange?: (mode: "plan" | "default") => void;
 }) {
   const [localSelection, setLocalSelection] = useState(() => ({
     ownerKey,
@@ -395,6 +417,7 @@ export function useComposerCommandMenu({
         offersUsageLimits,
         offersFreshSession: onFreshSession !== undefined,
         offersSideChat,
+        offersCodexInteractionModes,
         selectedProviderStatus: selectedProviderStatus
           ? {
               ...selectedProviderStatus,
@@ -637,6 +660,17 @@ export function useComposerCommandMenu({
       setSelection({ start: cleared.cursor, end: cleared.cursor });
       onChangeDraftMessage(cleared.text);
       onFreshSession();
+      return;
+    }
+    if (
+      item.type === "slash-command" &&
+      (item.command === "plan" || item.command === "default") &&
+      onInteractionModeChange
+    ) {
+      const cleared = replaceTextRange(draftMessage, trigger.rangeStart, trigger.rangeEnd, "");
+      setSelection({ start: cleared.cursor, end: cleared.cursor });
+      onChangeDraftMessage(cleared.text);
+      onInteractionModeChange(item.command);
       return;
     }
     if (

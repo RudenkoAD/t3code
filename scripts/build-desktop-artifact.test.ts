@@ -21,6 +21,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
+  assertLocalForkBuildSource,
   buildDesktopBundles,
   copyDesktopBuildArtifacts,
   DesktopBuildManifestRestoreError,
@@ -545,6 +546,21 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         ),
       ),
     ),
+  );
+
+  it.effect("requires fresh local fork bundles from a Git worktree root", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const snapshot = yield* fs.makeTempDirectoryScoped();
+      const worktree = NodePath.resolve(import.meta.dirname, "..");
+      yield* assertLocalForkBuildSource(worktree, false);
+      for (const directory of [snapshot, import.meta.dirname]) {
+        const error = yield* Effect.flip(assertLocalForkBuildSource(directory, false));
+        assert.include(error.message, "Git worktree");
+      }
+      const stale = yield* Effect.flip(assertLocalForkBuildSource(worktree, true));
+      assert.include(stale.message, "must compile");
+    }),
   );
 
   it.effect("gives local fork builds a distinct product name and no update feed", () =>

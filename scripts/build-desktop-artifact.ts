@@ -1804,6 +1804,31 @@ export class DesktopBuildAlreadyRunningError extends Schema.TaggedError<DesktopB
   }
 }
 
+export const assertLocalForkBuildSource = Effect.fn("assertLocalForkBuildSource")(function* (
+  repoRoot: string,
+  skipBuild: boolean,
+) {
+  if (skipBuild) {
+    return yield* Effect.fail(
+      new Error("Local fork releases must compile the current sources. Disable skip-build."),
+    );
+  }
+  const fs = yield* FileSystem.FileSystem;
+  const result = yield* spawnAndCollectOutput(
+    ChildProcess.make("git", ["rev-parse", "--show-toplevel"], { cwd: repoRoot }),
+  );
+  if (
+    result.exitCode !== 0 ||
+    (yield* fs.realPath(result.stdout.trim())) !== (yield* fs.realPath(repoRoot))
+  ) {
+    return yield* Effect.fail(
+      new Error(
+        "Build the local fork from the root of the Git worktree containing the intended changes. Exported source snapshots can omit unstaged files.",
+      ),
+    );
+  }
+});
+
 const withDesktopBuildLock = Effect.fn("withDesktopBuildLock")(function* <A, E, R>(
   repoRoot: string,
   build: Effect.Effect<A, E, R>,
@@ -2860,7 +2885,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         NSCameraUsageDescription:
           "T3 Code lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents use the microphone.",
+          "T3 Code uses your microphone for dictation, live voice conversations, and commands you run.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -4115,6 +4140,7 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
   options: ResolvedBuildOptions,
 ) {
   const repoRoot = yield* RepoRoot;
+  if (options.localFork) yield* assertLocalForkBuildSource(repoRoot, options.skipBuild);
   return yield* withDesktopBuildLock(repoRoot, buildDesktopArtifactUnlocked(options));
 });
 

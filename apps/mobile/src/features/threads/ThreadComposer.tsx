@@ -1,3 +1,4 @@
+import { resolveComposerLocalModeCommand } from "@t3tools/shared/composerTrigger";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
@@ -59,9 +60,11 @@ import {
   getComposerDraftSnapshot,
   composerDraftsAtom,
   setComposerDraftText,
+  updateComposerDraftSettings,
   composerContextImportsAtom,
   countComposerDraftAttachmentsAfterSelection,
   useComposerDraft,
+  useComposerDraftSettings,
 } from "../../state/use-composer-drafts";
 import { appAtomRegistry } from "../../state/atom-registry";
 import type { ComposerDocumentAttachment } from "../../lib/composerContext";
@@ -516,6 +519,10 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     });
   };
   const { onSendMessage, onChangeDraftMessage, onShowUsageLimits } = props;
+  const composerModeDraft = useComposerDraftSettings(composerDraftKey);
+  const showsPlanMode =
+    selectedProviderStatus?.driver === "codex" &&
+    (composerModeDraft.interactionMode ?? props.selectedThread.interactionMode) === "plan";
   const usageLimitsOffered =
     selectedProviderStatus !== null &&
     hasProviderUsageLimits(
@@ -570,6 +577,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     modelProviders: props.serverConfig?.providers,
     ...(props.onFreshSession === undefined ? {} : { onFreshSession: props.onFreshSession }),
     offersSideChat: props.offersSideChat === true,
+    offersCodexInteractionModes: selectedProviderStatus?.driver === "codex",
+    onInteractionModeChange: (mode) =>
+      updateComposerDraftSettings(composerDraftKey, { interactionMode: mode }),
   });
   const voiceInput = useVoiceInputController({
     ownerKey: composerDraftKey,
@@ -684,6 +694,22 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     inFlightThreadIdsRef.current.add(threadKey);
     await inputRef.current?.flushPendingInput();
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
+    const modeCommand = resolveComposerLocalModeCommand(
+      draftAtSend.text,
+      selectedProviderStatus?.driver,
+    );
+    if (
+      modeCommand !== null &&
+      draftAtSend.attachments.length === 0 &&
+      (draftAtSend.context?.records.length ?? 0) === 0
+    ) {
+      updateComposerDraftSettings(composerDraftKey, {
+        interactionMode: modeCommand,
+      });
+      onChangeDraftMessage("");
+      inFlightThreadIdsRef.current.delete(threadKey);
+      return;
+    }
     const stillSendable = () => {
       const draft = getComposerDraftSnapshot(composerDraftKey);
       return (
@@ -1093,6 +1119,11 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 }
               >
                 {modelControl}
+                {showsPlanMode ? (
+                  <Text className="text-foreground-muted px-1.5 text-2xs font-t3-semibold">
+                    Plan
+                  </Text>
+                ) : null}
                 <ComposerDictationStartAction
                   size={usesLargeControls ? "large" : "regular"}
                   state={voiceInput.state}

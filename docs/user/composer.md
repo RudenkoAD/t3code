@@ -90,6 +90,12 @@ other action for a single message. From a hardware keyboard, `Cmd+Return`
 (`Ctrl+Shift+Return`) when Return inserts a new line. The button only offers
 Steer when the running agent supports it.
 
+## Watch Nirvana graph runs
+
+When a work-profile Codex or Claude chat starts a graph through Nirvana MCP, the run appears above the composer. T3 checks the Nirvana API directly while the chat is closed. When Nirvana reports a graph failure or a final result, T3 wakes the originating chat. If the chat is busy, the result waits for the current turn to finish. Automatic block retries do not wake the chat.
+
+Open the run to inspect it in Nirvana. **Stop watching** pauses updates for that execution and **Watch** resumes them. Watched runs keep a chat from settling automatically. Manually settling or archiving the chat stops monitoring. After a successful run, **Hide** removes it from the list. Use **Show hidden Nirvana runs** and **Restore** to bring it back.
+
 ## Queue messages offline on mobile
 
 Mobile keeps local copies of draft attachments, so you can preview them and queue
@@ -288,6 +294,9 @@ Provider commands must start the message to run. T3 Code commands such as
 
 Send `/compact` in an existing conversation to reduce context usage when the
 provider supports it.
+
+With Codex, enter `/plan` on its own to use Plan Mode for your next messages.
+Enter `/default` when you’re ready to ask Codex to implement the plan.
 
 Send `/clear` on its own, or pick it from the slash menu, to start a fresh session
 in the same thread. Your next message goes to a new provider session that doesn't see the

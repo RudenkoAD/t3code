@@ -76,6 +76,7 @@ import { resolveProviderCompatibility } from "../../provider/providerCompatibili
 import * as CodexAdapterV2 from "./CodexAdapterV2.ts";
 import { withCodexReplayChildMetadata } from "./CodexAdapterV2.testkit.ts";
 import * as CodexAdapterV2Testkit from "./CodexAdapterV2.testkit.ts";
+import * as NirvanaRunSubscription from "../../nirvana/NirvanaRunSubscriptionService.ts";
 
 const replayTranscriptJson = Schema.fromJsonString(CodexReplay.CodexAppServerReplayTranscript);
 const encodeReplayTranscriptJson = Schema.encodeEffect(replayTranscriptJson);
@@ -1239,6 +1240,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     beforeEmitInbound?: CodexReplay.CodexAppServerReplayDriver["beforeEmitInbound"],
     onUsageLimits?: CodexAdapterV2.CodexAdapterV2Options["onUsageLimits"],
     promptSuggestions: Effect.Effect<boolean> = Effect.succeed(false),
+    instanceId: ProviderInstanceId = CodexAdapterV2.CODEX_DEFAULT_INSTANCE_ID,
   ) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -1292,7 +1294,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           ),
       };
       const adapter = yield* CodexAdapterV2.makeCodexAdapterV2({
-        instanceId: CodexAdapterV2.CODEX_DEFAULT_INSTANCE_ID,
+        instanceId,
         settings: DEFAULT_CODEX_SETTINGS,
         environment: {},
         clientFactory,
@@ -1374,6 +1376,236 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         awaitTerminal: (count: number) => changes.until(() => terminalEvents().length >= count),
       };
     });
+
+  it.effect(
+    "adopts unsolicited realtime turns and replays buffered items through the normal turn",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const nativeThreadId = "realtime-voice-thread";
+          const nativeTurnId = "realtime-voice-turn";
+          const releaseAdoption = yield* Deferred.make<void>();
+          const callbackStarted = yield* Deferred.make<void>();
+          const commandItem = {
+            type: "commandExecution",
+            id: "voice-command",
+            command: "echo voice",
+            cwd: "/workspace",
+            processId: "voice-process",
+            source: "unifiedExecStartup",
+            status: "inProgress",
+            commandActions: [{ type: "unknown", command: "echo voice" }],
+            aggregatedOutput: null,
+            exitCode: null,
+            durationMs: null,
+          };
+          const harness = yield* makeCodexReplayHarness(
+            makeCodexReplayTranscript({
+              scenario: "realtime-voice-turn",
+              entries: [
+                ...codexReplayPreamble({
+                  nativeThreadId,
+                  nativeTurnId: "unused",
+                  prompt: "unused",
+                }).slice(0, 5),
+                {
+                  type: "expect_outbound",
+                  label: "thread/realtime/start",
+                  frame: {
+                    id: 3,
+                    method: "thread/realtime/start",
+                    params: {
+                      threadId: nativeThreadId,
+                      transport: { type: "webrtc", sdp: "offer-sdp" },
+                      version: "v3",
+                      outputModality: "audio",
+                      includeStartupContext: true,
+                      flushTranscriptTailOnSessionEnd: true,
+                    },
+                  },
+                },
+                { type: "emit_inbound", frame: { id: 3, result: {} } },
+                {
+                  type: "emit_inbound",
+                  label: "thread/realtime/itemAdded/stale-handoff",
+                  frame: {
+                    method: "thread/realtime/itemAdded",
+                    params: {
+                      threadId: nativeThreadId,
+                      item: {
+                        type: "handoff_request",
+                        input_transcript: "Old transcript",
+                        handoff_id: "voice-handoff-1",
+                        item_id: "voice-item-1",
+                      },
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "thread/realtime/itemAdded/latest-handoff",
+                  frame: {
+                    method: "thread/realtime/itemAdded",
+                    params: {
+                      threadId: nativeThreadId,
+                      item: {
+                        type: "handoff_request",
+                        input_transcript: "Run a command.",
+                        handoff_id: "voice-handoff-2",
+                        item_id: "voice-item-2",
+                      },
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "thread/realtime/sdp",
+                  frame: {
+                    method: "thread/realtime/sdp",
+                    params: { threadId: nativeThreadId, sdp: "answer-sdp" },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "turn/started/voice",
+                  frame: {
+                    method: "turn/started",
+                    params: {
+                      threadId: nativeThreadId,
+                      turn: {
+                        ...makeCodexReplayTurn({ id: nativeTurnId, status: "inProgress" }),
+                        items: [],
+                      },
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "item/started/voice-command",
+                  frame: {
+                    method: "item/started",
+                    params: {
+                      threadId: nativeThreadId,
+                      turnId: nativeTurnId,
+                      startedAtMs: 1782622441000,
+                      item: commandItem,
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "item/completed/voice-command",
+                  frame: {
+                    method: "item/completed",
+                    params: {
+                      threadId: nativeThreadId,
+                      turnId: nativeTurnId,
+                      completedAtMs: 1782622442000,
+                      item: {
+                        ...commandItem,
+                        status: "completed",
+                        aggregatedOutput: "voice output\n",
+                        exitCode: 0,
+                        durationMs: 10,
+                      },
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "turn/completed/voice",
+                  frame: {
+                    method: "turn/completed",
+                    params: {
+                      threadId: nativeThreadId,
+                      turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
+                    },
+                  },
+                },
+                {
+                  type: "expect_outbound",
+                  label: "thread/realtime/stop",
+                  frame: {
+                    id: 4,
+                    method: "thread/realtime/stop",
+                    params: { threadId: nativeThreadId },
+                  },
+                },
+                { type: "emit_inbound", frame: { id: 4, result: {} } },
+              ],
+            }),
+            undefined,
+            undefined,
+            undefined,
+            (entry) =>
+              entry.label === "item/completed/voice-command"
+                ? Deferred.succeed(releaseAdoption, undefined).pipe(
+                    Effect.andThen(Deferred.await(callbackStarted)),
+                  )
+                : Effect.void,
+          );
+
+          const voiceProviderThread = { ...harness.providerThread, status: "active" as const };
+          const input = makeCodexTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: voiceProviderThread,
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("attempt-realtime-voice"),
+            text: "Run a command.",
+          });
+          const result = yield* harness.runtime.startRealtime!({
+            providerThread: voiceProviderThread,
+            modelSelection: CODEX_TEST_MODEL_SELECTION,
+            runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+            callId: "voice-call-1",
+            offer: "offer-sdp",
+            onTurnStarted: ({ nativeTurnId: startedNativeTurnId, text }) =>
+              Effect.gen(function* () {
+                assert.equal(text, "Run a command.");
+                yield* Deferred.succeed(callbackStarted, undefined);
+                yield* Deferred.await(releaseAdoption);
+                yield* harness.runtime.adoptVoiceTurn!(input, startedNativeTurnId);
+              }),
+          });
+
+          assert.deepEqual(result, { answer: "answer-sdp" });
+          yield* Deferred.await(callbackStarted);
+          yield* harness.awaitTerminal(1);
+          const command = harness.events.findLast(
+            (event) =>
+              event.type === "turn_item.updated" &&
+              event.turnItem.type === "command_execution" &&
+              event.turnItem.input === "echo voice" &&
+              event.turnItem.status === "completed",
+          );
+          assert.isDefined(command);
+          if (
+            command?.type === "turn_item.updated" &&
+            command.turnItem.type === "command_execution"
+          ) {
+            assert.equal(command.turnItem.output, "voice output\n");
+          }
+          assert.equal(harness.terminalEvents()[0]?.status, "completed");
+          yield* harness.runtime.stopRealtime!({
+            providerThread: harness.providerThread,
+            callId: "stale-voice-call",
+          });
+          yield* harness.runtime.stopRealtime!({
+            providerThread: harness.providerThread,
+            callId: "voice-call-1",
+          });
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              IdAllocator.layer,
+              McpProviderSessions.layer,
+              NodeServices.layer,
+              NodeCrypto.layer,
+            ),
+          ),
+        ),
+      ),
+  );
 
   it.effect("keeps native image views available to the clients", () =>
     Effect.gen(function* () {
@@ -6822,6 +7054,162 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         },
       },
     ],
+  });
+
+  const NIRVANA_SCENARIO = "codex-work-nirvana-launch-capture";
+  const NIRVANA_NATIVE_THREAD = "native-codex-work-nirvana-thread";
+  const NIRVANA_NATIVE_TURN = "native-codex-work-nirvana-turn";
+  const NIRVANA_ITEM_ID = "nirvana-control-execution-launch";
+  const NIRVANA_RUN_ID = "550e8400-e29b-41d4-a716-446655440000";
+  const nirvanaStartText =
+    `Workflow started successfully (instance: ${NIRVANA_RUN_ID}, status: running, lifecycle: draft).\n` +
+    `URL: https://nirvana.example/process/${NIRVANA_RUN_ID}`;
+  const nirvanaLaunchTranscript = makeCodexReplayTranscript({
+    scenario: NIRVANA_SCENARIO,
+    entries: [
+      ...codexReplayPreamble({
+        nativeThreadId: NIRVANA_NATIVE_THREAD,
+        nativeTurnId: NIRVANA_NATIVE_TURN,
+        prompt: "Start the Nirvana workflow.",
+      }),
+      {
+        type: "emit_inbound",
+        label: "item/started/nirvana-control-execution",
+        frame: {
+          method: "item/started",
+          params: {
+            item: {
+              type: "mcpToolCall",
+              id: NIRVANA_ITEM_ID,
+              server: "nirvana",
+              tool: "control_execution",
+              status: "inProgress",
+              arguments: {
+                workflow_instance_id: NIRVANA_RUN_ID,
+                action: "start_and_finalize",
+              },
+            },
+            threadId: NIRVANA_NATIVE_THREAD,
+            turnId: NIRVANA_NATIVE_TURN,
+            startedAtMs: 1782622440500,
+          },
+        },
+      },
+      {
+        type: "emit_inbound",
+        label: "item/completed/nirvana-control-execution",
+        frame: {
+          method: "item/completed",
+          params: {
+            item: {
+              type: "mcpToolCall",
+              id: NIRVANA_ITEM_ID,
+              server: "nirvana",
+              tool: "control_execution",
+              status: "completed",
+              arguments: {
+                workflow_instance_id: NIRVANA_RUN_ID,
+                action: "start_and_finalize",
+              },
+              result: { content: [{ type: "text", text: nirvanaStartText }] },
+            },
+            threadId: NIRVANA_NATIVE_THREAD,
+            turnId: NIRVANA_NATIVE_TURN,
+            completedAtMs: 1782622441500,
+          },
+        },
+      },
+      {
+        type: "emit_inbound",
+        label: "turn/completed",
+        frame: {
+          method: "turn/completed",
+          params: {
+            threadId: NIRVANA_NATIVE_THREAD,
+            turn: makeCodexReplayTurn({ id: NIRVANA_NATIVE_TURN, status: "completed" }),
+          },
+        },
+      },
+    ],
+  });
+
+  it.effect("registers work-profile Nirvana starts while committing the normal tool event", () => {
+    const registrations: Array<{
+      readonly threadId: string;
+      readonly runId: string;
+      readonly flowId?: string;
+      readonly canonicalUrl?: string;
+      readonly launchId: string;
+    }> = [];
+    const subscriptionService = NirvanaRunSubscription.NirvanaRunSubscriptionService.of({
+      register: (input) =>
+        Effect.sync(() => {
+          registrations.push(input);
+        }),
+      list: () => Effect.succeed([]),
+      changes: () => Stream.empty,
+      hide: () => Effect.void,
+      restore: () => Effect.void,
+      stopWatching: () => Effect.void,
+      resumeWatching: () => Effect.void,
+      poll: () => Effect.void,
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const harness = yield* makeCodexReplayHarness(
+          nirvanaLaunchTranscript,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          ProviderInstanceId.make("t3profile_work_codex"),
+        );
+        const now = yield* DateTime.now;
+        yield* harness.runtime.startTurn(
+          makeCodexTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: harness.providerThread,
+            now,
+            attemptId: RunAttemptId.make("attempt-codex-work-nirvana"),
+            text: "Start the Nirvana workflow.",
+          }),
+        );
+        yield* harness.awaitTerminal(1);
+
+        assert.deepEqual(registrations, [
+          {
+            threadId: harness.threadId,
+            runId: NIRVANA_RUN_ID,
+            canonicalUrl: `https://nirvana.example/process/${NIRVANA_RUN_ID}`,
+            launchId: NIRVANA_ITEM_ID,
+          },
+        ]);
+        assert.equal(harness.terminalEvents()[0]?.status, "completed");
+        assert.isTrue(
+          harness.events.some(
+            (event) =>
+              event.type === "turn_item.updated" &&
+              event.turnItem.type === "dynamic_tool" &&
+              event.turnItem.status === "completed",
+          ),
+        );
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+            Layer.succeed(
+              NirvanaRunSubscription.NirvanaRunSubscriptionService,
+              subscriptionService,
+            ),
+          ),
+        ),
+      ),
+    );
   });
 
   it.effect("captures an MCP app's resource and holds the turn open until it lands", () =>

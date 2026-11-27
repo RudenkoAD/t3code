@@ -199,6 +199,9 @@ const CLEARED_TABLES: ReadonlyArray<string> = [
   "auth_sessions",
   "auth_pairing_links",
   "peer_environment_links",
+  "nirvana_run_subscriptions",
+  "nirvana_run_wake_outbox",
+  "nirvana_run_launches",
 ];
 
 const PROVIDER_SESSIONS_TABLE = "orchestration_v2_projection_provider_sessions";

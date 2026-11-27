@@ -10,7 +10,7 @@ import {
 const GITHUB = sourceControlClients.get("github").changeRequest;
 const GITLAB = sourceControlClients.get("gitlab").changeRequest;
 
-import type { PullRequestAction } from "@t3tools/contracts";
+import { SourceControlProviderKind, type PullRequestAction } from "@t3tools/contracts";
 
 const ALL_PR_ACTIONS: readonly PullRequestAction[] = [
   "merge",
@@ -20,6 +20,7 @@ const ALL_PR_ACTIONS: readonly PullRequestAction[] = [
   "enable-auto-merge",
   "disable-auto-merge",
   "approve-workflows",
+  "disable-optional-checks",
   "close",
   "reopen",
   "revert",
@@ -30,6 +31,7 @@ type Detail = Parameters<typeof allowedMergeMethods>[0];
 
 function detail(overrides: Partial<Detail> = {}): Detail {
   return {
+    provider: SourceControlProviderKind.make("github"),
     state: "open",
     isDraft: false,
     mergeability: "mergeable",

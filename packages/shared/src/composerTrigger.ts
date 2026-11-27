@@ -6,6 +6,15 @@ export type ComposerTriggerKind =
   | "skill";
 export type ComposerSlashCommand = "model" | "plan" | "default";
 
+export function resolveComposerLocalModeCommand(
+  prompt: string,
+  selectedProvider: string | undefined,
+): "plan" | "default" | null {
+  if (selectedProvider !== "codex") return null;
+  const command = prompt.trim();
+  return command === "/plan" ? "plan" : command === "/default" ? "default" : null;
+}
+
 export interface ComposerTrigger {
   kind: ComposerTriggerKind;
   query: string;

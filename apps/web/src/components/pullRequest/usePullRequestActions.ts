@@ -88,6 +88,7 @@ const actionSuccessLabels = (term: string): Record<PullRequestAction, string> =>
   revert: `Revert ${term} opened`,
   "delete-branch": "Branch deleted",
   "approve-workflows": "Workflows approved",
+  "disable-optional-checks": "Optional checks deselected",
 });
 
 const actionFailureLabels = (term: string): Record<PullRequestAction, string> => ({
@@ -102,6 +103,7 @@ const actionFailureLabels = (term: string): Record<PullRequestAction, string> =>
   revert: `Could not open a revert ${term}`,
   "delete-branch": "Could not delete this branch",
   "approve-workflows": "Could not approve workflows",
+  "disable-optional-checks": "Could not deselect optional checks",
 });
 
 const actionFailureHints = (term: string): Record<PullRequestAction, string> => ({
@@ -122,6 +124,8 @@ const actionFailureHints = (term: string): Record<PullRequestAction, string> => 
     "The host refused it. Check that you have write access to the source repository and that the branch has not moved since this page loaded.",
   "approve-workflows":
     "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
+  "disable-optional-checks":
+    "The host refused it. Check your access and whether optional checks are still selected.",
 });
 
 export function usePullRequestActionRunner({

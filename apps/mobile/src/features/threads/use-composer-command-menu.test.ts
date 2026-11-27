@@ -64,6 +64,40 @@ describe("resolveComposerMenuSelection", () => {
 });
 
 describe("mobile slash commands", () => {
+  it("offers Codex interaction mode switches", () => {
+    const items = buildComposerSlashCommandItems({
+      query: "",
+      atMessageStart: true,
+      hasThread: true,
+      offersCodexInteractionModes: true,
+      selectedProviderStatus: {
+        driver: ProviderDriverKind.make("codex"),
+        slashCommands: [],
+      },
+    });
+
+    expect(
+      items.filter((item) => item.type === "slash-command").map((item) => item.command),
+    ).toEqual(["model", "plan", "default"]);
+  });
+
+  it("offers mode switches only at the start of the prompt", () => {
+    expect(
+      buildComposerSlashCommandItems({
+        query: "p",
+        atMessageStart: false,
+        hasThread: true,
+        offersCodexInteractionModes: true,
+        selectedProviderStatus: {
+          driver: ProviderDriverKind.make("codex"),
+          slashCommands: [],
+        },
+      })
+        .filter((item) => item.type === "slash-command")
+        .map((item) => item.command),
+    ).toEqual([]);
+  });
+
   it("keeps a provider's native /plan", () => {
     const items = buildComposerSlashCommandItems({
       query: "pl",

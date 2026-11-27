@@ -8,6 +8,7 @@ import type {
   EnvironmentId,
   ModelSelection,
   ProviderOptionSelection,
+  ProviderInteractionMode,
   RuntimeMode,
   ServerProvider,
 } from "@t3tools/contracts";
@@ -149,6 +150,7 @@ type NewTaskFlowContextValue = {
   readonly branchesLoading: boolean;
   readonly availableBranches: ReadonlyArray<VcsRef>;
   readonly currentCheckoutBranchName: string | null;
+  readonly interactionMode: ProviderInteractionMode;
   readonly runtimeMode: RuntimeMode;
   readonly expandedProvider: string | null;
   readonly environments: ReadonlyArray<{
@@ -472,6 +474,10 @@ export function NewTaskFlowProvider(
     selectedEnvironmentServerConfig?.providers.find(
       (provider) => provider.instanceId === selectedModel?.instanceId,
     ) ?? null;
+  const interactionMode =
+    selectedProviderStatus?.driver === "codex"
+      ? (selectedProjectDraft.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE)
+      : DEFAULT_PROVIDER_INTERACTION_MODE;
   const setSelectedModelKey = (
     key: string | null,
     options?: ReadonlyArray<ProviderOptionSelection>,
@@ -731,7 +737,12 @@ export function NewTaskFlowProvider(
         defaultRuntimeMode,
         managedPolicy,
       ),
-      interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+      interactionMode:
+        selectedEnvironmentServerConfig?.providers.find(
+          (provider) => provider.instanceId === draftModelSelection.instanceId,
+        )?.driver === "codex"
+          ? (draft.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE)
+          : DEFAULT_PROVIDER_INTERACTION_MODE,
       creation: {
         projectId: selectedProject.id,
         projectTitle: selectedProject.title,
@@ -838,6 +849,7 @@ export function NewTaskFlowProvider(
     branchesLoading,
     availableBranches,
     currentCheckoutBranchName,
+    interactionMode,
     runtimeMode,
     expandedProvider,
     environments,

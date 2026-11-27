@@ -80,11 +80,15 @@ export function useOpenChangeRequestLink(
       // subscribing would hand every rendered link a new handler. Projects likewise, so a
       // link can resolve against a snapshot that arrived after this handler was built.
       const serverConfigs = appAtomRegistry.get(environmentServerConfigsAtom);
+      const sourceProjectId = resolvedThreadRef
+        ? readThreadShell(resolvedThreadRef)?.projectId
+        : undefined;
       const target = resolveChangeRequestLinkTarget({
         url: targetUrl,
         projects: readProjects(),
         configLoaded: (environmentId) => serverConfigs.has(environmentId),
         environmentId: resolvedThreadRef?.environmentId ?? targetEnvironmentId,
+        projectId: sourceProjectId,
         primaryEnvironmentId,
         lendHostProject: resolvedPanelRef !== undefined,
       });
@@ -248,6 +252,7 @@ export function useOpenChangeRequestLink(
 export function useOpenPrLink(threadRef?: ScopedThreadRef) {
   const openChangeRequest = useOpenChangeRequestLink(threadRef);
   const openLink = useOpenLink(threadRef);
+  const openInApp = useClientSettings((settings) => settings.pullRequestLinksOpenInApp);
   return (event: MouseEvent<HTMLElement>, prUrl: string, targetThreadRef?: ScopedThreadRef) => {
     if (event.button > 1) return false;
     event.stopPropagation();
@@ -259,6 +264,31 @@ export function useOpenPrLink(threadRef?: ScopedThreadRef) {
 
     event.preventDefault();
     if (!openInBrowser && openChangeRequest(event, prUrl, targetThreadRef)) return true;
+
+    if (
+      !openInBrowser &&
+      openInApp &&
+      sourceControlClients.parseChangeRequestUrl(prUrl)?.definition
+        .readsPublicHostWithoutCheckout === true
+    ) {
+      event.preventDefault();
+      const toastId = toastManager.add(
+        stackedThreadToast({
+          type: "info",
+          title: "This pull request is not available in the app yet",
+          actionProps: {
+            children: "Open link",
+            onClick: () => {
+              toastManager.close(toastId);
+              void openLink(prUrl, { event, threadRef: targetThreadRef }).catch((error: unknown) =>
+                console.error(error),
+              );
+            },
+          },
+        }),
+      );
+      return true;
+    }
 
     void openLink(prUrl, { event, threadRef: targetThreadRef }).catch((error: unknown) => {
       console.error(error);

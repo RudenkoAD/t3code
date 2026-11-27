@@ -1012,6 +1012,7 @@ function actionArgs(
       return ["reopen"];
     case "revert":
       return [];
+    case "disable-optional-checks":
     case "approve-workflows":
     case "delete-branch":
       throw new Error(`GitLab merge request action ${action} is unsupported`);

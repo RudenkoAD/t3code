@@ -248,6 +248,8 @@ export interface SourceControlDefinition {
   readonly changeRequest: ChangeRequestTerminology;
   readonly repositoryPathHint: string;
   readonly publicHost: string | null;
+  /** This provider can read arbitrary repositories on its public host from a project context. */
+  readonly readsPublicHostWithoutCheckout?: boolean;
   readonly publishDescription: string;
   readonly publishHost: (signedInHost: string | null) => string;
   readonly newRepositoryOwner: (account: string | null) => { readonly owner: string | null } | null;
@@ -795,7 +797,11 @@ export function makeSourceControlDefinitionRegistry(
     },
     repositoryKeyFromRemote: (remoteUrl) => {
       const key = normalizeGitRemoteUrl(remoteUrl);
-      if (parseGitRemoteRepository(remoteUrl) === null) return key;
+      if (parseGitRemoteRepository(remoteUrl) === null) {
+        const remote = parseGitRemoteHost(remoteUrl);
+        const owner = remote === null ? undefined : remoteOwner(remote);
+        return owner?.repositoryKeyFromRemote?.(key) ?? key;
+      }
       for (const definition of definitions) {
         const spelled = definition.repositoryKeyFromRemote?.(key);
         if (spelled != null) return spelled;

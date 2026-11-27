@@ -835,6 +835,18 @@ describe("composerDraftStore project draft thread mapping", () => {
     resetComposerDraftStore();
   });
 
+  it("round-trips interaction mode through draft ids and server thread refs", () => {
+    const store = useComposerDraftStore.getState();
+    const serverThreadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, threadId);
+
+    store.setInteractionMode(draftId, "plan");
+    expect(store.getComposerDraft(draftId)?.interactionMode).toBe("plan");
+    store.setInteractionMode(serverThreadRef, "plan");
+    expect(store.getComposerDraft(serverThreadRef)?.interactionMode).toBe("plan");
+    store.setInteractionMode(serverThreadRef, "default");
+    expect(store.getComposerDraft(serverThreadRef)?.interactionMode).toBe("default");
+  });
+
   it("clears composer data for one environment without touching another", () => {
     const store = useComposerDraftStore.getState();
     const localThreadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, threadId);

@@ -196,6 +196,7 @@ export interface ProviderChangeRequestStat {
 }
 
 export interface ProviderChangeRequestDetail extends ProviderChangeRequest {
+  readonly reviewIterationId?: number;
   readonly maintainerCanModify?: boolean;
   readonly headSha?: string | null;
   readonly body: string;
@@ -523,6 +524,7 @@ export interface PullRequestProviderApi {
 
   readonly submitReview: (
     input: ProviderRepositoryRef & {
+      readonly reviewIterationId?: number;
       readonly number: number;
       readonly verdict: PullRequestReviewVerdict;
       readonly body: string;

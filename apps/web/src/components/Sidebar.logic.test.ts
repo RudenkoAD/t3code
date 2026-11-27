@@ -454,6 +454,41 @@ describe("resolveThreadStatusPill", () => {
     });
   });
 
+  it("labels a completed thread waiting on a pull request watch", () => {
+    expect(
+      resolveThreadStatusPill({
+        thread: {
+          ...baseThread,
+          pendingBackgroundTasks: [
+            {
+              taskId: "pull-request-watch:github.com/acme/app#1",
+              description: "Watch pull request",
+              kind: "monitor",
+              awaited: true,
+            },
+          ],
+          runtime: { ...baseThread.runtime, status: "idle", activeRunId: null },
+        },
+      }),
+    ).toMatchObject({ label: "Waiting for PR", pulse: false });
+
+    expect(
+      resolveThreadStatusPill({
+        thread: {
+          ...baseThread,
+          pendingBackgroundTasks: [
+            {
+              taskId: "pull-request-watch:github.com/acme/app#1",
+              description: "Watch pull request",
+              kind: "monitor",
+              awaited: true,
+            },
+          ],
+        },
+      }),
+    ).toMatchObject({ label: "Working", pulse: true });
+  });
+
   it("shows plan ready when a settled plan turn has a proposed plan ready for follow-up", () => {
     expect(
       resolveThreadStatusPill({

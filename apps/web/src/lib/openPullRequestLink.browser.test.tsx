@@ -34,7 +34,7 @@ import { ToastProvider } from "../components/ui/toast";
 import { AppAtomRegistryProvider } from "../rpc/atomRegistry";
 import { useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
-import { useOpenChangeRequestLink } from "./openPullRequestLink";
+import { useOpenChangeRequestLink, useOpenPrLink } from "./openPullRequestLink";
 
 const environmentId = EnvironmentId.make("local");
 const threadRef = scopeThreadRef(environmentId, ThreadId.make("thread"));
@@ -159,4 +159,37 @@ it("opens an available commit in the closed Diff pane without the pane resetting
   );
   // ChatView resets a pane opened without an explicit request to Changes unless this is set.
   expect(useDiffPanelStore.getState().consumeKeepSelectionOnOpen(threadRef)).toBe(true);
+});
+
+it("opens an Arcanum review in T3 when the thread project has an unrelated git identity", async () => {
+  setup();
+  const url = "https://a.yandex-team.ru/review/42";
+  function ReviewLink() {
+    const open = useOpenPrLink(threadRef);
+    return (
+      <a href={url} onClick={(event) => open(event, url)}>
+        Review 42
+      </a>
+    );
+  }
+  await using screen = await render(
+    <AppAtomRegistryProvider>
+      <ReviewLink />
+    </AppAtomRegistryProvider>,
+  );
+
+  await screen.getByRole("link", { name: "Review 42" }).click();
+
+  expect(useRightPanelStore.getState().byThreadKey[scopedThreadKey(threadRef)]?.surfaces).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: "pull-request",
+        projectId: "project",
+        repository: "arc_vcs",
+        number: 42,
+        url,
+      }),
+    ]),
+  );
+  expect(state.openLink).not.toHaveBeenCalled();
 });

@@ -2,6 +2,7 @@ import {
   CommandId,
   type EnvironmentId,
   type ModelSelection,
+  type ProviderInteractionMode,
   type ScopedThreadRef,
   type ThreadId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -30,6 +31,7 @@ import {
 } from "../../composerDraftStore";
 import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
 import { createModelSelection } from "@t3tools/shared/model";
+import { interactionModeForProvider } from "./composerSend.logic";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { getComposerPromptInjectionState, getComposerProviderState } from "./composerProviderState";
 import {
@@ -272,6 +274,7 @@ export function restoreComposerDraft(
 }
 
 export interface MultipleModelTarget {
+  readonly interactionMode: ProviderInteractionMode;
   readonly selection: ModelSelection;
   readonly text: string;
 }
@@ -281,6 +284,7 @@ export interface MultipleModelTarget {
  * selection order, or why that model cannot take the message.
  */
 export function resolveMultipleModelTargets(input: {
+  readonly interactionMode: ProviderInteractionMode;
   readonly selections: ReadonlyArray<ModelSelection>;
   readonly providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   readonly messageText: string;
@@ -303,6 +307,7 @@ export function resolveMultipleModelTargets(input: {
       promptInjectionState: getComposerPromptInjectionState(messageText),
     });
     return {
+      interactionMode: interactionModeForProvider(provider.driverKind, input.interactionMode),
       selection: createModelSelection(
         selection.instanceId,
         selection.model,

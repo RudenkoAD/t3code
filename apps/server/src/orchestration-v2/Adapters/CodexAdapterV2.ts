@@ -95,6 +95,7 @@ import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
@@ -156,6 +157,11 @@ import {
 } from "@t3tools/provider-core/server/subagentProjection";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as NirvanaRunSubscription from "../../nirvana/NirvanaRunSubscriptionService.ts";
+import {
+  nirvanaRunLaunchFromCodexDynamicTool,
+  nirvanaRunLaunchFromMcpCall,
+} from "../../nirvana/NirvanaRunLaunchCapture.ts";
 
 const CODEX_PROVIDER = ProviderDriverKind.make("codex");
 const CODEX_CAPACITY_MAX_RETRIES = 5;
@@ -802,7 +808,11 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
     const t3Context =
       input.hasT3Mcp === true
         ? buildCodexAdditionalContext(
-            { model: input.modelSelection.model, reasoningEffort: effort ?? undefined },
+            {
+              model: input.modelSelection.model,
+              reasoningEffort: effort ?? undefined,
+              nirvanaRuns: input.modelSelection.instanceId === "t3profile_work_codex",
+            },
             {
               browser: input.browserToolsAvailable ?? true,
               device: input.deviceToolsAvailable ?? false,
@@ -1826,6 +1836,9 @@ export interface CodexAdapterV2Options {
 export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
   adapterOptions: CodexAdapterV2Options,
 ) {
+  const nirvanaRunSubscriptions = yield* Effect.serviceOption(
+    NirvanaRunSubscription.NirvanaRunSubscriptionService,
+  );
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
   const readMcpSession = (threadId: ThreadId | null) =>
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
@@ -1857,7 +1870,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                     }),
                 ),
               );
-        const client = yield* clientFactory.open({
+        const transport = yield* clientFactory.open({
           instanceId: adapterOptions.instanceId,
           threadId: input.threadId,
           providerSessionId: input.providerSessionId,
@@ -1865,6 +1878,37 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           settings: resolvedRuntime?.config ?? adapterOptions.settings,
           environment: resolvedRuntime?.environment ?? adapterOptions.environment,
         });
+        const pendingVoiceTurns = new Map<
+          string,
+          {
+            readonly threadId: string;
+            readonly startedAt: DateTime.Utc;
+            readonly adopted: Deferred.Deferred<void>;
+            readonly notifications: Array<Effect.Effect<void, CodexErrors.CodexAppServerError>>;
+          }
+        >();
+        // Startup may need protocol responses while T3 attaches the new run. Buffer only this turn's notifications.
+        const client: typeof transport = {
+          ...transport,
+          handleServerNotification: (method, handler) =>
+            transport.handleServerNotification(method, (payload) => {
+              if (pendingVoiceTurns.size > 0) {
+                const turn = "turn" in payload ? payload.turn : undefined;
+                const id =
+                  "turnId" in payload
+                    ? payload.turnId
+                    : turn && typeof turn === "object" && "id" in turn
+                      ? turn.id
+                      : undefined;
+                const pending = typeof id === "string" ? pendingVoiceTurns.get(id) : undefined;
+                if (pending) {
+                  pending.notifications.push(Effect.suspend(() => handler(payload)));
+                  return Effect.void;
+                }
+              }
+              return handler(payload);
+            }),
+        };
         const loadedNativeThreads = new Set<string>();
         const appliedNativeToolPolicyByThread = new Map<
           string,
@@ -1978,6 +2022,74 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           ProviderAdapter.ProviderAdapterV2Event,
           ProviderAdapter.ProviderAdapterEventStreamError
         >();
+        const realtimeCalls = yield* Ref.make(
+          new Map<
+            string,
+            {
+              readonly callId: string;
+              readonly answer: Deferred.Deferred<
+                string,
+                ProviderAdapter.ProviderAdapterProtocolError
+              >;
+              readonly onTurnStarted: (input: {
+                readonly nativeTurnId: string;
+                readonly text: string;
+              }) => Effect.Effect<void, Error>;
+              readonly transcript: string | undefined;
+              readonly stopping?: true;
+            }
+          >(),
+        );
+        const clearRealtimeCall = Effect.fn("CodexAdapterV2.clearRealtimeCall")(function* (
+          nativeThreadId: string,
+          callId: string,
+        ) {
+          const isCurrent = (yield* Ref.get(realtimeCalls)).get(nativeThreadId)?.callId === callId;
+          if (!isCurrent) return;
+          yield* Ref.update(realtimeCalls, (current) => {
+            const updated = new Map(current);
+            updated.delete(nativeThreadId);
+            return updated;
+          });
+        });
+        const claimRealtimeStop = Effect.fn("CodexAdapterV2.claimRealtimeStop")(function* (
+          nativeThreadId: string,
+          callId: string,
+        ) {
+          return yield* Ref.modify(realtimeCalls, (current) => {
+            const call = current.get(nativeThreadId);
+            if (call?.callId !== callId || call.stopping === true) return [false, current];
+            const updated = new Map(current).set(nativeThreadId, { ...call, stopping: true });
+            return [true, updated];
+          });
+        });
+        const failRealtimeHandshake = Effect.fn("CodexAdapterV2.failRealtimeHandshake")(function* (
+          nativeThreadId: string,
+        ) {
+          const active = (yield* Ref.get(realtimeCalls)).get(nativeThreadId);
+          if (active !== undefined) {
+            yield* Deferred.fail(
+              active.answer,
+              new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CODEX_PROVIDER,
+                detail: "Codex realtime session closed before SDP negotiation completed",
+              }),
+            );
+          }
+          if (active !== undefined && active.stopping !== true) {
+            yield* clearRealtimeCall(nativeThreadId, active.callId);
+          }
+        });
+        const cancelRealtimeCall = Effect.fn("CodexAdapterV2.cancelRealtimeCall")(function* (
+          nativeThreadId: string,
+          callId: string,
+        ) {
+          if (!(yield* claimRealtimeStop(nativeThreadId, callId))) return;
+          yield* client.raw
+            .request("thread/realtime/stop", { threadId: nativeThreadId })
+            .pipe(Effect.asVoid, Effect.ignore);
+          yield* clearRealtimeCall(nativeThreadId, callId);
+        });
         // Drain final notifications before the session manager retires the dead process.
         // Queue.fail lets readers take items already buffered before they see the failure.
         yield* client.awaitTermination.pipe(
@@ -2383,6 +2495,8 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           nativeTurnId: string,
           attemptsRemaining = 1_000,
         ): Effect.fn.Return<ActiveCodexTurnContext | undefined> {
+          const pending = pendingVoiceTurns.get(nativeTurnId);
+          if (pending) yield* Deferred.await(pending.adopted);
           const context = (yield* Ref.get(activeTurns)).get(nativeTurnId);
           if (context !== undefined || attemptsRemaining <= 0) {
             return context;
@@ -4848,6 +4962,38 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           }),
         );
 
+        yield* client.handleServerNotification("thread/realtime/sdp", (payload) =>
+          Effect.gen(function* () {
+            const active = (yield* Ref.get(realtimeCalls)).get(payload.threadId);
+            if (active !== undefined) yield* Deferred.succeed(active.answer, payload.sdp);
+          }),
+        );
+        yield* client.handleServerNotification("thread/realtime/itemAdded", (payload) =>
+          Effect.gen(function* () {
+            const item = payload.item;
+            if (
+              !Predicate.isObject(item) ||
+              item.type !== "handoff_request" ||
+              typeof item.input_transcript !== "string"
+            ) {
+              return;
+            }
+            const transcript = item.input_transcript.trim();
+            if (!transcript) return;
+            yield* Ref.update(realtimeCalls, (current) => {
+              const call = current.get(payload.threadId);
+              if (call === undefined || call.stopping === true) return current;
+              return new Map(current).set(payload.threadId, { ...call, transcript });
+            });
+          }),
+        );
+        yield* client.handleServerNotification("thread/realtime/error", (payload) =>
+          failRealtimeHandshake(payload.threadId),
+        );
+        yield* client.handleServerNotification("thread/realtime/closed", (payload) =>
+          failRealtimeHandshake(payload.threadId),
+        );
+
         yield* client.handleServerNotification("turn/started", (payload) =>
           Effect.gen(function* () {
             const context = (yield* Ref.get(activeTurns)).get(payload.turn.id);
@@ -4895,6 +5041,63 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               continuedRuns.set(goalHold.context.providerTurnId, goalRun);
               continuedRuns.set(next.providerTurnId, goalRun);
               yield* Deferred.succeed(goalHold.next, next);
+              return;
+            }
+            const voiceCall = yield* Ref.modify(realtimeCalls, (current) => {
+              const call = current.get(payload.threadId);
+              if (call === undefined || call.stopping === true) return [undefined, current];
+              return [
+                call,
+                new Map(current).set(payload.threadId, { ...call, transcript: undefined }),
+              ];
+            });
+            if (voiceCall !== undefined) {
+              const voice = voiceCall.onTurnStarted;
+              const nativeTurnId = payload.turn.id;
+              const adopted = yield* Deferred.make<void>();
+              const pending = {
+                threadId: payload.threadId,
+                startedAt: codexTimestamp(payload.turn.startedAt),
+                adopted,
+                notifications: [] as Array<Effect.Effect<void, CodexErrors.CodexAppServerError>>,
+              };
+              pendingVoiceTurns.set(nativeTurnId, pending);
+              const text =
+                voiceCall.transcript ??
+                payload.turn.items
+                  .flatMap((item) =>
+                    item.type === "userMessage" ? [codexUserMessageText(item.content)] : [],
+                  )
+                  .join("\n");
+              yield* Effect.gen(function* () {
+                yield* voice({ nativeTurnId, text }).pipe(
+                  Effect.andThen(Deferred.await(adopted)),
+                  Effect.timeout("30 seconds"),
+                );
+                for (const notification of pending.notifications)
+                  yield* notification.pipe(Effect.ignore);
+              }).pipe(
+                Effect.catchCause((cause) =>
+                  Effect.logWarning("Could not attach Codex voice turn", {
+                    nativeTurnId,
+                    cause,
+                  }).pipe(
+                    Effect.andThen(
+                      client.request("turn/interrupt", {
+                        threadId: payload.threadId,
+                        turnId: nativeTurnId,
+                      }),
+                    ),
+                    Effect.ignore,
+                  ),
+                ),
+                Effect.ensuring(
+                  Effect.sync(() => pendingVoiceTurns.delete(nativeTurnId)).pipe(
+                    Effect.andThen(Deferred.succeed(adopted, undefined)),
+                  ),
+                ),
+                Effect.forkIn(scope),
+              );
               return;
             }
             // Pause orphan goal turns so they cannot work without an owning run.
@@ -5365,6 +5568,41 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
 
             if (payload.item.type === "mcpToolCall" || payload.item.type === "dynamicToolCall") {
               yield* clearRunningDynamicTool(payload.turnId, payload.item.id);
+              if (adapterOptions.instanceId === "t3profile_work_codex") {
+                const launch =
+                  payload.item.type === "mcpToolCall"
+                    ? nirvanaRunLaunchFromMcpCall({
+                        server: payload.item.server,
+                        tool: payload.item.tool,
+                        arguments: payload.item.arguments,
+                        result: payload.item.result,
+                        error: payload.item.error,
+                      })
+                    : nirvanaRunLaunchFromCodexDynamicTool({
+                        namespace: payload.item.namespace,
+                        tool: payload.item.tool,
+                        arguments: payload.item.arguments,
+                        contentItems: payload.item.contentItems,
+                        success: payload.item.success === false ? false : undefined,
+                      });
+                if (launch !== undefined && Option.isSome(nirvanaRunSubscriptions)) {
+                  yield* nirvanaRunSubscriptions.value
+                    .register({
+                      threadId: context.projectionThreadId,
+                      launchId: payload.item.id,
+                      ...launch,
+                    })
+                    .pipe(
+                      Effect.catchCause((cause) =>
+                        Effect.logWarning("Failed to register a Nirvana run launch.", {
+                          threadId: context.projectionThreadId,
+                          runId: launch.runId,
+                          cause,
+                        }),
+                      ),
+                    );
+                }
+              }
               const appResourceUri = codexMcpAppResourceUri(payload.item);
               if (appResourceUri !== undefined && payload.item.type === "mcpToolCall") {
                 yield* captureMcpApp(context, payload.turnId, payload.item, appResourceUri);
@@ -7397,10 +7635,117 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           driver: CODEX_PROVIDER,
           providerSessionId: input.providerSessionId,
           providerSession: session,
+          startRealtime: Effect.fn("CodexAdapterV2.startRealtime")(function* (realtimeInput) {
+            const protocolError = (cause: unknown) =>
+              new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CODEX_PROVIDER,
+                detail: "Codex realtime negotiation failed",
+                cause,
+              });
+            const nativeThreadId = yield* getNativeThreadId(realtimeInput.providerThread);
+            const answer = yield* Deferred.make<
+              string,
+              ProviderAdapter.ProviderAdapterProtocolError
+            >();
+            const reserved = yield* Ref.modify(realtimeCalls, (current) => {
+              if (current.has(nativeThreadId)) return [false, current];
+              const updated = new Map(current).set(nativeThreadId, {
+                callId: realtimeInput.callId,
+                answer,
+                onTurnStarted: realtimeInput.onTurnStarted,
+                transcript: undefined,
+              });
+              return [true, updated];
+            });
+            if (!reserved) {
+              return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CODEX_PROVIDER,
+                detail: "A realtime call is already active for this thread",
+              });
+            }
+            if (realtimeInput.providerThread.status !== "active") {
+              yield* Effect.gen(function* () {
+                const appThreadId = realtimeInput.providerThread.appThreadId;
+                const mcpSession = yield* readMcpSession(appThreadId);
+                const previousPolicy = appliedNativeToolPolicyByThread.get(nativeThreadId);
+                const refreshSkills =
+                  (previousPolicy?.deniedSkills.length ?? 0) > 0 ||
+                  (mcpSession?.nativeToolPolicy?.deniedSkills.length ?? 0) > 0;
+                const nativeToolPolicyConfig = yield* codexNativeToolPolicyConfig({
+                  client,
+                  cwd: realtimeInput.runtimePolicy.cwd,
+                  mcpSession,
+                  ...(refreshSkills ? { refreshSkills: true } : {}),
+                });
+                yield* ensureInitialized.pipe(
+                  Effect.andThen(
+                    resumeNativeThreadWithPolicy({
+                      nativeThreadId,
+                      appThreadId,
+                      mcpSession,
+                      cwd: realtimeInput.runtimePolicy.cwd,
+                      params: {
+                        excludeTurns: true,
+                        ...codexThreadRuntimeParams({
+                          threadId: appThreadId,
+                          mcpSession,
+                          modelSelection: realtimeInput.modelSelection,
+                          runtimePolicy: realtimeInput.runtimePolicy,
+                          ...(nativeToolPolicyConfig === undefined
+                            ? {}
+                            : { nativeToolPolicyConfig }),
+                        }),
+                      },
+                    }),
+                  ),
+                );
+              }).pipe(
+                Effect.mapError(protocolError),
+                Effect.tapError(() => clearRealtimeCall(nativeThreadId, realtimeInput.callId)),
+                Effect.onInterrupt(() => clearRealtimeCall(nativeThreadId, realtimeInput.callId)),
+              );
+            }
+            const started = client.raw
+              .request("thread/realtime/start", {
+                threadId: nativeThreadId,
+                version: "v3",
+                outputModality: "audio",
+                includeStartupContext: true,
+                flushTranscriptTailOnSessionEnd: true,
+                transport: { type: "webrtc", sdp: realtimeInput.offer },
+              })
+              .pipe(Effect.asVoid, Effect.mapError(protocolError));
+            const negotiation = ensureInitialized.pipe(
+              Effect.andThen(started),
+              Effect.andThen(Deferred.await(answer)),
+              Effect.timeout("20 seconds"),
+              Effect.mapError(protocolError),
+              Effect.tapError(() => cancelRealtimeCall(nativeThreadId, realtimeInput.callId)),
+              Effect.onInterrupt(() => cancelRealtimeCall(nativeThreadId, realtimeInput.callId)),
+            );
+            return { answer: yield* negotiation };
+          }),
+          stopRealtime: Effect.fn("CodexAdapterV2.stopRealtime")(function* (realtimeInput) {
+            const nativeThreadId = yield* getNativeThreadId(realtimeInput.providerThread);
+            if (!(yield* claimRealtimeStop(nativeThreadId, realtimeInput.callId))) return;
+            yield* client.raw.request("thread/realtime/stop", { threadId: nativeThreadId }).pipe(
+              Effect.asVoid,
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterProtocolError({
+                    driver: CODEX_PROVIDER,
+                    detail: "Codex realtime session could not be stopped",
+                    cause,
+                  }),
+              ),
+              Effect.ensuring(clearRealtimeCall(nativeThreadId, realtimeInput.callId)),
+            );
+          }),
           events: Stream.fromEffectRepeat(Queue.take(events)),
           canReuseContextUsage: canReuseCodexContextUsage,
           // Idle release can beat delayed subagent resumes: Codex reports them completed between turns with no resume-expected signal.
           hasPendingBackgroundWork: Effect.gen(function* () {
+            if ((yield* Ref.get(realtimeCalls)).size > 0) return true;
             for (const items of (yield* Ref.get(runningCommandItemsByTurn)).values()) {
               if (items.size > 0) {
                 return true;
@@ -7426,6 +7771,14 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           }),
           // Untraced: the run's event stream calls this once per provider event.
           hasPendingBackgroundWorkForThread: Effect.fnUntraced(function* (providerThread) {
+            const nativeThreadId = providerThread.nativeThreadRef?.nativeId;
+            if (
+              nativeThreadId !== null &&
+              nativeThreadId !== undefined &&
+              (yield* Ref.get(realtimeCalls)).has(nativeThreadId)
+            ) {
+              return true;
+            }
             const contexts = [
               ...(yield* Ref.get(activeTurns)).values(),
               ...(yield* Ref.get(settledTurns)).values(),
@@ -7622,6 +7975,19 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   cause,
                 }),
             ),
+          ),
+          adoptVoiceTurn: Effect.fn("CodexAdapterV2.adoptVoiceTurn")(
+            function* (turnInput, nativeTurnId) {
+              const pending = pendingVoiceTurns.get(nativeTurnId);
+              if (
+                pending === undefined ||
+                pending.threadId !== turnInput.providerThread.nativeThreadRef?.nativeId
+              ) {
+                return yield* toProtocolError("The Codex voice turn has already ended.");
+              }
+              yield* registerRootTurn({ turnInput, nativeTurnId, startedAt: pending.startedAt });
+              yield* Deferred.succeed(pending.adopted, undefined);
+            },
           ),
           startTurn: (turnInput) => {
             const goalCommand =

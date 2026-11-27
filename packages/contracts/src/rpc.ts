@@ -33,6 +33,13 @@ import {
   ChatGptHandoffInput,
   ChatGptHandoffState,
 } from "./providerSetup.ts";
+import { NirvanaRun, NirvanaRunError, NirvanaRunsInput, NirvanaUpdateInput } from "./nirvana.ts";
+import {
+  CodexRealtimeError,
+  CodexRealtimeStartInput,
+  CodexRealtimeStartResult,
+  CodexRealtimeStopInput,
+} from "./codexRealtime.ts";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
@@ -468,6 +475,10 @@ export const WS_METHODS = {
   providerInstallCancel: "provider.install.cancel",
   providerInstallSubscribe: "provider.install.subscribe",
   providerInstallRemove: "provider.install.remove",
+  nirvanaRunsSubscribe: "nirvana.runs.subscribe",
+  nirvanaRunsUpdate: "nirvana.runs.update",
+  codexRealtimeStart: "codex.realtime.start",
+  codexRealtimeStop: "codex.realtime.stop",
 
   vcsPull: "vcs.pull",
   vcsRefreshStatus: "vcs.refreshStatus",
@@ -772,6 +783,28 @@ const WsProviderAuthRemoveMethodRpc = Rpc.make(WS_METHODS.providerAuthRemoveMeth
   payload: ProviderAuthRemoveMethodInput,
   success: ProviderAuthState,
   error: ProviderSetupRpcError,
+});
+
+const WsNirvanaRunsSubscribeRpc = Rpc.make(WS_METHODS.nirvanaRunsSubscribe, {
+  payload: NirvanaRunsInput,
+  success: Schema.Array(NirvanaRun),
+  error: Schema.Union([NirvanaRunError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+const WsNirvanaRunsUpdateRpc = Rpc.make(WS_METHODS.nirvanaRunsUpdate, {
+  payload: NirvanaUpdateInput,
+  error: Schema.Union([NirvanaRunError, EnvironmentAuthorizationError]),
+});
+
+const WsCodexRealtimeStartRpc = Rpc.make(WS_METHODS.codexRealtimeStart, {
+  payload: CodexRealtimeStartInput,
+  success: CodexRealtimeStartResult,
+  error: Schema.Union([CodexRealtimeError, EnvironmentAuthorizationError]),
+});
+
+const WsCodexRealtimeStopRpc = Rpc.make(WS_METHODS.codexRealtimeStop, {
+  payload: CodexRealtimeStopInput,
+  error: Schema.Union([CodexRealtimeError, EnvironmentAuthorizationError]),
 });
 
 const WsProviderAuthLogoutRpc = Rpc.make(WS_METHODS.providerAuthLogout, {
@@ -2123,6 +2156,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderAuthRespondRpc,
   WsProviderAuthCancelRpc,
   WsProviderAuthRemoveMethodRpc,
+  WsNirvanaRunsSubscribeRpc,
+  WsNirvanaRunsUpdateRpc,
+  WsCodexRealtimeStartRpc,
+  WsCodexRealtimeStopRpc,
   WsProviderAuthLogoutRpc,
   WsProviderAuthSubscribeRpc,
   WsProviderInstallStartRpc,

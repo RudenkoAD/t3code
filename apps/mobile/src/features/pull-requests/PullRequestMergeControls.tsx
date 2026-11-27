@@ -47,6 +47,7 @@ export function PullRequestMergeControls(props: {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const methods = allowedMergeMethods(pr);
+  const autoMergeOnly = pr.provider === "arcanum";
   const preferred =
     selectedMethod ??
     (AsyncResult.isSuccess(preferences) ? preferences.value.pullRequestMergeMethod : undefined) ??
@@ -67,7 +68,9 @@ export function PullRequestMergeControls(props: {
   const reason =
     (!permissions.connected
       ? "Reconnect to merge."
-      : mergeUnavailableReason(pr, permissions.canWrite, terminology)) ??
+      : autoMergeOnly && permissions.canWrite
+        ? null
+        : mergeUnavailableReason(pr, permissions.canWrite, terminology)) ??
     (stack.stack
       ? !stack.supportsStackActions
         ? "This environment can display stacks but cannot merge them."
@@ -80,11 +83,13 @@ export function PullRequestMergeControls(props: {
           : "Checking stack membership…"
         : null);
   const canMerge = !busy && method !== undefined && !reason;
-  const label = method
-    ? scope && scope.layers.length > 1
-      ? `${MERGE_METHODS[method].title} stack (${scope.layers.length})`
-      : MERGE_METHODS[method].title
-    : "Merge unavailable";
+  const label = autoMergeOnly
+    ? "Merge when ready"
+    : method
+      ? scope && scope.layers.length > 1
+        ? `${MERGE_METHODS[method].title} stack (${scope.layers.length})`
+        : MERGE_METHODS[method].title
+      : "Merge unavailable";
   const nextAction =
     pr.state === "closed" ? "reopen" : pr.state === "open" && pr.isDraft ? "ready" : null;
   // States the button itself names, instead of a reason line under it. Draft and
@@ -112,7 +117,9 @@ export function PullRequestMergeControls(props: {
               ? { label: "Resolve conflicts to merge", icon: PullRequestGlyph.conflicting }
               : pr.autoMergeEnabled
                 ? {
-                    label: `Auto-merge pending${pr.autoMergeMethod ? ` (${pr.autoMergeMethod})` : ""}`,
+                    label: autoMergeOnly
+                      ? "Merge when ready"
+                      : `Auto-merge pending${pr.autoMergeMethod ? ` (${pr.autoMergeMethod})` : ""}`,
                     icon: "clock",
                   }
                 : checkingStack && !busy
@@ -128,7 +135,8 @@ export function PullRequestMergeControls(props: {
   const perform = async (action: "merge" | "enable-auto-merge" | "disable-auto-merge") => {
     if (
       pending.current ||
-      (action !== "disable-auto-merge" && !method) ||
+      (action === "merge" && !method) ||
+      (action === "enable-auto-merge" && !method && !autoMergeOnly) ||
       (action === "merge" ? !canMerge : !canAutoMerge)
     )
       return;
@@ -182,20 +190,29 @@ export function PullRequestMergeControls(props: {
           ? `Merge ${scope.layers.length} stack layers?`
           : `${pullRequestActionLabel("merge", terminology)}?`
         : action === "enable-auto-merge"
-          ? "Enable auto-merge?"
+          ? autoMergeOnly
+            ? "Merge when ready?"
+            : "Enable auto-merge?"
           : "Disable auto-merge?";
     const message =
       action === "merge" && scope
         ? `Merge ${scope.layers.map((layer) => `#${layer.number}`).join(" → ")} into ${stack.stack?.base} using ${method}. Layers above #${pr.number} stay open.`
         : action === "enable-auto-merge"
-          ? `Merge #${pr.number} using ${method} when its requirements are met. This may happen immediately.`
+          ? autoMergeOnly
+            ? `Merge #${pr.number} when its required checks pass. This may happen immediately.`
+            : `Merge #${pr.number} using ${method} when its requirements are met. This may happen immediately.`
           : action === "disable-auto-merge"
             ? `Stop the provider from automatically merging this ${terminology.singular}.`
             : `Merge #${pr.number} into ${pr.baseBranch} using ${method}.`;
     Dialog.alert(title, message, [
       { text: "Cancel", style: "cancel" },
       {
-        text: action === "merge" ? label : title.replace("?", ""),
+        text:
+          action === "merge"
+            ? label
+            : autoMergeOnly && action === "enable-auto-merge"
+              ? "Merge when ready"
+              : title.replace("?", ""),
         onPress: () => void perform(action),
       },
     ]);
@@ -218,10 +235,18 @@ export function PullRequestMergeControls(props: {
               : label
         }
         icon={status?.icon ?? PullRequestGlyph.merged}
-        disabled={status?.action ? stateAction.busy : !canMerge || status !== null}
+        disabled={
+          status?.action
+            ? stateAction.busy
+            : autoMergeOnly
+              ? !canAutoMerge || status !== null
+              : !canMerge || status !== null
+        }
         loading={busy || stateAction.busy || (!status?.action && checkingStack)}
         onPress={() =>
-          status?.action ? void stateAction.perform(status.action) : confirm("merge")
+          status?.action
+            ? void stateAction.perform(status.action)
+            : confirm(autoMergeOnly ? "enable-auto-merge" : "merge")
         }
         menuTitle="Merge options"
         actions={
@@ -238,7 +263,13 @@ export function PullRequestMergeControls(props: {
                   ? [
                       {
                         id: autoAction,
-                        title: pr.autoMergeEnabled ? "Disable auto-merge" : "Enable auto-merge",
+                        title: pr.autoMergeEnabled
+                          ? autoMergeOnly
+                            ? "Stop merge when ready"
+                            : "Disable auto-merge"
+                          : autoMergeOnly
+                            ? "Merge when ready"
+                            : "Enable auto-merge",
                         image: "clock",
                       },
                     ]
@@ -253,7 +284,7 @@ export function PullRequestMergeControls(props: {
           } else if (id === autoAction && canAutoMerge) confirm(autoAction);
         }}
       />
-      {permissions.connected && !status && reason ? (
+      {permissions.connected && !status && reason && !canAutoMerge ? (
         <Text className="px-1 text-xs text-foreground-muted">{reason}</Text>
       ) : null}
       {stack.error && stack.supportsStackActions ? (

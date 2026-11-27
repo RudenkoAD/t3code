@@ -1,4 +1,6 @@
+import * as NirvanaRuns from "../../../nirvana/NirvanaRunSubscriptionService.ts";
 import {
+  NirvanaRun,
   OrchestratorMcpEnvironmentTarget,
   ScheduledTaskId,
   ScheduledTask,
@@ -237,7 +239,25 @@ const ScheduledTaskRunTool = Tool.make("run_scheduled_task_now", {
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
+const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
+  description:
+    "Manage this thread's Nirvana graph runs. Work-profile launches are watched automatically. End the turn while waiting. An actionable failure or the final result wakes this thread. List includes hidden runs. Hide a successful run, restore it, or stop and resume watching an active run.",
+  parameters: Schema.Struct({
+    action: Schema.Literals(["list", "hide", "restore", "stop", "watch"]),
+    runId: Schema.optional(TrimmedNonEmptyString),
+  }),
+  success: Schema.Struct({ runs: Schema.Array(NirvanaRun) }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagementService.ThreadManagementService,
+    NirvanaRuns.NirvanaRunSubscriptionService,
+  ],
+});
+
 export const ThreadToolkit = Toolkit.make(
+  NirvanaRunsTool,
   ScheduledTaskRunTool,
   ThreadSearchTool,
   ThreadConfigureTool,

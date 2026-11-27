@@ -76,6 +76,7 @@ export function resolveChangeRequestLinkTarget<Project extends ChangeRequestProj
 } | null {
   const link = sourceControlClients.parseChangeRequestUrl(url)?.link;
   if (link === undefined) return null;
+  const linkProvider = sourceControlClients.findByPublicHost(link.host);
   // Matching remotes do not make project ids usable outside the link's environment.
   const candidates = (
     environmentId === undefined
@@ -89,7 +90,8 @@ export function resolveChangeRequestLinkTarget<Project extends ChangeRequestProj
   );
   const project =
     findProjectForChangeRequest(candidates, link) ??
-    (lendHostProject ? findProjectOnChangeRequestHost(candidates, link) : undefined);
+    (lendHostProject ? findProjectOnChangeRequestHost(candidates, link) : undefined) ??
+    (linkProvider?.readsPublicHostWithoutCheckout === true ? candidates[0] : undefined);
   if (project === undefined || !configLoaded(project.environmentId)) return null;
   return {
     project,

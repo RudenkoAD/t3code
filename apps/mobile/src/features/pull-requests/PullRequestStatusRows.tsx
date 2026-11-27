@@ -2,6 +2,7 @@ import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
+import * as WebBrowser from "expo-web-browser";
 import type { PullRequestAction, PullRequestDetail } from "@t3tools/contracts";
 import {
   capitalizeTerm,
@@ -150,6 +151,20 @@ export function PullRequestChecksRow(props: RowProps) {
               }
             />
           ) : null}
+          {action.available("disable-optional-checks") ? (
+            <PullRequestCardRow
+              title="Deselect optional checks"
+              icon="minus"
+              detail="Stop eligible optional checks from blocking this review."
+              onPress={() =>
+                action.confirm(
+                  "disable-optional-checks",
+                  "Deselect optional checks?",
+                  "Disable eligible checks and use “-” wherever Arcanum requires a reason?",
+                )
+              }
+            />
+          ) : null}
           {[...props.pr.checks]
             .sort((a, b) => CHECK_PRIORITY[a.status] - CHECK_PRIORITY[b.status])
             .map((check) => {
@@ -171,13 +186,17 @@ export function PullRequestChecksRow(props: RowProps) {
             <Text className="px-4 py-3 text-xs text-foreground-muted">No checks reported.</Text>
           ) : null}
           <PullRequestCardRow
-            title="Open checks on provider"
-            icon="arrow.up.right"
-            onPress={() =>
-              void Linking.openURL(
-                definition.changeRequestChecksUrl?.(props.pr.url) ?? props.pr.url,
-              )
+            title={
+              props.pr.provider === "arcanum"
+                ? "Open Essential checks in Arcanum"
+                : "Open checks on provider"
             }
+            icon="arrow.up.right"
+            onPress={() => {
+              const url = definition.changeRequestChecksUrl?.(props.pr.url) ?? props.pr.url;
+              if (props.pr.provider === "arcanum") void WebBrowser.openBrowserAsync(url);
+              else void Linking.openURL(url);
+            }}
           />
         </Animated.View>
       ) : null}

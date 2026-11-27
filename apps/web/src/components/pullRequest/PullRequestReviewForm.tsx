@@ -53,6 +53,8 @@ export function PullRequestReviewForm({
   environmentId,
   active,
   reference,
+  reviewIterationId,
+  approveLabel,
   completionScope,
   term,
   verdicts,
@@ -66,6 +68,8 @@ export function PullRequestReviewForm({
   /** False while the form stays mounted but hidden; dictation is cancelled then. */
   active: boolean;
   reference: PullRequestRef;
+  reviewIterationId?: number | undefined;
+  approveLabel?: string | undefined;
   completionScope: PullRequestCompletionScope | null;
   /** The host's word for a change request, as in "pull request". */
   term: string;
@@ -114,6 +118,7 @@ export function PullRequestReviewForm({
       environmentId,
       input: {
         ...reference,
+        ...(reviewIterationId === undefined ? {} : { reviewIterationId }),
         verdict: verdict.value,
         body: submittedBody,
         comments: submittedComments,
@@ -137,7 +142,13 @@ export function PullRequestReviewForm({
       submittedComments.map((comment) => comment.id),
     );
     clearSummary(reviewKey, submittedBody);
-    toastManager.add({ type: "success", title: verdict.sent(term) });
+    toastManager.add({
+      type: "success",
+      title:
+        verdict.value === "approve" && approveLabel === "Ship"
+          ? "Review shipped"
+          : verdict.sent(term),
+    });
     onSubmitted();
   };
 
@@ -191,7 +202,9 @@ export function PullRequestReviewForm({
             <SelectTrigger size="xs" className="w-auto min-w-0" aria-label="Review verdict">
               <span className="flex items-center gap-1.5">
                 {selectedVerdict?.icon}
-                {selectedVerdict?.label}
+                {selectedVerdict?.value === "approve" && approveLabel
+                  ? approveLabel
+                  : selectedVerdict?.label}
               </span>
             </SelectTrigger>
             <SelectPopup side="top" alignItemWithTrigger={false}>
@@ -199,7 +212,7 @@ export function PullRequestReviewForm({
                 <SelectItem key={verdict.value} value={verdict.value}>
                   <span className="flex items-center gap-1.5">
                     {verdict.icon}
-                    {verdict.label}
+                    {verdict.value === "approve" && approveLabel ? approveLabel : verdict.label}
                   </span>
                 </SelectItem>
               ))}
@@ -219,7 +232,11 @@ export function PullRequestReviewForm({
               speech.submitAfterDictation((text) => void submit(selectedVerdict, text));
           }}
         >
-          {pending ? "Submitting..." : "Submit review"}
+          {pending
+            ? "Submitting..."
+            : selectedVerdict?.value === "approve" && approveLabel
+              ? approveLabel
+              : "Submit review"}
         </Button>
       </div>
     </>

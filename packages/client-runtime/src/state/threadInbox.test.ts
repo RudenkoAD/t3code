@@ -79,6 +79,45 @@ describe("createInboxReturnTracker", () => {
     unsubscribe();
   });
 
+  it("keeps a completed thread waiting on a pull request watch out of Working", () => {
+    const watched = {
+      ...thread("watched-pr", false),
+      pendingBackgroundTasks: [
+        {
+          taskId: "pull-request-watch:github.com/acme/app#1",
+          kind: "monitor" as const,
+          description: "Watching pull request #1",
+          awaited: true as const,
+        },
+      ],
+      runtime: {
+        status: "idle" as const,
+        activeRunId: null,
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: "Codex",
+        lastError: null,
+        updatedAt: "2026-06-01T00:00:00.000Z",
+      },
+    };
+
+    expect(isThreadWorking(watched)).toBe(false);
+    expect(
+      isThreadWorking({
+        ...watched,
+        pendingBackgroundTasks: [
+          ...watched.pendingBackgroundTasks,
+          { taskId: "build", kind: "command", awaited: true as const },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      isThreadWorking({
+        ...watched,
+        runtime: { ...watched.runtime, status: "running", activeRunId: RunId.make("turn-live") },
+      }),
+    ).toBe(true);
+  });
+
   it("cancels a transient return on resume and grants a fresh grace after the next finish", () => {
     const tracker = createInboxReturnTracker();
     tracker.observe([thread("a", false)]);
