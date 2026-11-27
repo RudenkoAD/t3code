@@ -1,3 +1,4 @@
+import * as NirvanaRuns from "../nirvana/NirvanaRunSubscriptionService.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -188,7 +189,12 @@ const layerTools = Layer.mergeAll(
     ),
   ),
   Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
-  Layer.provide(Layer.mock(ThreadSearch.ThreadSearch)({})),
+  Layer.provide(
+    Layer.merge(
+      Layer.mock(NirvanaRuns.NirvanaRunSubscriptionService)({}),
+      Layer.mock(ThreadSearch.ThreadSearch)({}),
+    ),
+  ),
   Layer.provide(Layer.mock(RemoteDelegation.RemoteDelegation)({})),
   Layer.provide(
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/p" }),

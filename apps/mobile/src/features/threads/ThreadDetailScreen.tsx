@@ -1,3 +1,4 @@
+import { NirvanaRuns } from "./NirvanaRuns";
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
@@ -1976,6 +1977,17 @@ function ThreadDetailBody(
                     </View>
                   ) : (
                     <>
+                      {!props.draftMode &&
+                      props.serverConfig?.environment.capabilities.nirvanaRuns &&
+                      props.serverConfig.settings.projectProfiles[
+                        props.selectedThread.projectId
+                      ] === "work" ? (
+                        <NirvanaRuns
+                          key={props.selectedThread.id}
+                          environmentId={props.environmentId}
+                          threadId={props.selectedThread.id}
+                        />
+                      ) : null}
                       <ThreadComposer
                         isDraft={Boolean(props.draftMode)}
                         canOperateThread={props.canOperateThread}

@@ -24,6 +24,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
+  [WS_METHODS.nirvanaRunsUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.codexRealtimeStart]: AuthOrchestrationOperateScope,
+  [WS_METHODS.codexRealtimeStop]: AuthOrchestrationOperateScope,
   [WS_METHODS.profileMcpInventory]: AuthOrchestrationReadScope,
   [WS_METHODS.projectToolsInventory]: AuthOrchestrationReadScope,
   [WS_METHODS.profileSetMcpServerEnabled]: AuthProvidersManageScope,

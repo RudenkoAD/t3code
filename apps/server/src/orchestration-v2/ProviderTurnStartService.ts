@@ -54,6 +54,7 @@ import {
   ThreadWorktreeRestore,
 } from "../workspace/restoreMissingWorktree.ts";
 import type * as TaskFolders from "../workspace/TaskFolders.ts";
+import { codexVoiceTurnId } from "./CodexVoiceTurn.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
@@ -1704,6 +1705,7 @@ export const layer: Layer.Layer<
       let resumedRetryHandoff: Effect.Success<ReturnType<typeof prepareRetryHandoff>> | undefined;
       let resumedHandoffContext: ReturnType<typeof handoffContextForThread> | undefined;
       let portableForkFallback: OrchestrationV2ContextHandoff | undefined;
+      const voiceTurnId = codexVoiceTurnId(message);
       let recoveryTurnItem: OrchestrationV2TurnItem | undefined;
       // The summary handoff, its transfer and the item showing it, for a turn moved to a fresh session.
       const recoveryRecords = Effect.fn("ProviderTurnStartService.recoveryRecords")(function* () {
@@ -1797,6 +1799,7 @@ export const layer: Layer.Layer<
         session.hasPendingBackgroundWork ??
         Effect.succeed(false);
       const loadedProviderThread = yield* Effect.gen(function* () {
+        if (voiceTurnId !== undefined) return providerThread;
         if (nativeForkTransfer !== undefined) {
           let sourceProjection = yield* projectionStore.getThreadRecords(
             nativeForkTransfer.sourceThreadId,
@@ -2746,9 +2749,25 @@ export const layer: Layer.Layer<
               }),
         ),
       );
-      const deliverySession = carriesPendingContext
-        ? makeDeliverySession(session, startWithHandoffs)
-        : session;
+      const deliverySession =
+        voiceTurnId !== undefined
+          ? makeDeliverySession(
+              session,
+              (turnInput) =>
+                session.adoptVoiceTurn?.(turnInput, voiceTurnId) ??
+                Effect.fail(
+                  new ProviderAdapter.ProviderAdapterTurnStartError({
+                    driver: session.driver,
+                    threadId: turnInput.threadId,
+                    providerThreadId: providerThread.id,
+                    runId,
+                    cause: "This Codex voice session is no longer available.",
+                  }),
+                ),
+            )
+          : carriesPendingContext
+            ? makeDeliverySession(session, startWithHandoffs)
+            : session;
       return runExecution.startRootRun({
         commandId: CommandId.make(`command:effect:provider-turn.start:${run.id}`),
         appThread: projection.thread,

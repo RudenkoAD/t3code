@@ -1,5 +1,5 @@
 import "~/index.css";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { Cause } from "effect";
 import { expect, it, vi } from "vite-plus/test";
@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   update:
     vi.fn<(input: unknown) => Promise<{ _tag: "Success" } | { _tag: "Failure"; cause: unknown }>>(),
   notify: vi.fn(),
+  essentialChecksNeedsThread: vi.fn(),
 }));
 vi.mock(
   import("~/state/pullRequests"),
@@ -20,9 +21,10 @@ vi.mock(
 );
 
 vi.mock(import("../ui/toast"), () => ({ toastManager: { add: mocks.notify } }) as never);
-vi.mock(import("~/state/server"), async () => {
+vi.mock(import("~/state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
-  return { primaryServerKeybindingsAtom: Atom.make([]) } as never;
+  const actual = (await original()) as typeof import("~/state/server");
+  return { ...actual, primaryServerKeybindingsAtom: Atom.make([]) };
 });
 vi.mock(import("~/browser/useOpenLink"), () => ({ useOpenLink: () => async () => {} }));
 vi.mock(import("./PullRequestThreadLinks"), () => ({ PullRequestThreadLinks: () => null }));
@@ -41,6 +43,7 @@ const environmentId = EnvironmentId.make("environment");
 type Detail = Parameters<typeof PullRequestActionsMenu>[0]["detail"] & { observedAt?: number };
 
 const openDetail: Detail = {
+  provider: SourceControlProviderKind.make("github"),
   url: "https://github.com/owner/repo/pull/7",
   state: "open",
   isDraft: false,
@@ -70,6 +73,7 @@ const openDetail: Detail = {
 function setup() {
   mocks.update.mockReset().mockResolvedValue({ _tag: "Success" });
   mocks.notify.mockReset();
+  mocks.essentialChecksNeedsThread.mockReset();
   return (detail: Detail = openDetail) => (
     <PullRequestActionsMenu
       environmentId={environmentId}
@@ -81,6 +85,7 @@ function setup() {
       threadRef={null}
       linkThreadRef={null}
       onThreadPickerOpenChange={() => {}}
+      onEssentialChecksNeedsThread={mocks.essentialChecksNeedsThread}
       refreshing={false}
       refreshFromHost={async () => {}}
       handoff={null}
@@ -154,6 +159,16 @@ it("saves maintainer edits, locks while saving, and restores the saved value whe
       description: "Resource not accessible by integration",
     }),
   );
+});
+
+it("asks for a thread before opening Essential checks from the standalone page", async () => {
+  const control = setup();
+  await using screen = await render(
+    control({ ...openDetail, provider: SourceControlProviderKind.make("arcanum") }),
+  );
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Open Essential checks in Arcanum" }).click();
+  expect(mocks.essentialChecksNeedsThread).toHaveBeenCalledExactlyOnceWith();
 });
 
 it("keeps a saved choice through a stale refresh, then follows the host", async () => {

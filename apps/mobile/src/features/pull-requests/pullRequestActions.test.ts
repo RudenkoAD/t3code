@@ -21,6 +21,7 @@ const ALL_PR_ACTIONS: readonly PullRequestAction[] = [
   "enable-auto-merge",
   "disable-auto-merge",
   "approve-workflows",
+  "disable-optional-checks",
   "close",
   "reopen",
   "revert",

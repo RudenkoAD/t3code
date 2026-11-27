@@ -138,6 +138,10 @@ export function PullRequestReviewSheet({
               input: {
                 ...target.input,
                 ...(reviewedHeadSha ? { expectedHeadSha: reviewedHeadSha } : {}),
+                ...(result.data?.provider === "arcanum" &&
+                result.data.reviewIterationId !== undefined
+                  ? { reviewIterationId: result.data.reviewIterationId }
+                  : {}),
                 verdict: verdict.value,
                 body,
                 comments: submitted.comments.map(

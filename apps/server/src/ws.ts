@@ -150,6 +150,9 @@ import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
 import * as McpSignIn from "./mcpApps/McpSignIn.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
+import * as NirvanaRuns from "./nirvana/NirvanaRunSubscriptionService.ts";
+import { NirvanaRunError } from "@t3tools/contracts";
+import * as CodexRealtimeService from "./orchestration-v2/CodexRealtimeService.ts";
 import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
@@ -1503,9 +1506,14 @@ export const layerWsRpc = (
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
   reportProfiles: ServerBrowser.ProfileReporter,
   settingsClient: ServerSettings.SettingsClient,
+  codexRealtime: CodexRealtimeService.VoiceConnection = {
+    start: () => Effect.die("Codex realtime service is unavailable."),
+    stop: () => Effect.void,
+  },
 ) =>
   Layer.effectContext(
     Effect.gen(function* () {
+      const nirvanaRuns = yield* NirvanaRuns.NirvanaRunSubscriptionService;
       const currentSessionId = currentSession.sessionId;
       const sql = yield* SqlClient.SqlClient;
       const threadManagement = yield* ThreadManagementService.ThreadManagementService;
@@ -3039,6 +3047,23 @@ export const layerWsRpc = (
           Effect.map(serverSettings.getSettings, (settings) =>
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
           ),
+        [WS_METHODS.nirvanaRunsSubscribe]: (input) =>
+          nirvanaRuns.changes(input).pipe(
+            Stream.mapError(() => new NirvanaRunError({ message: "Could not read Nirvana runs." })),
+          ),
+        [WS_METHODS.nirvanaRunsUpdate]: (input) => {
+          const update = {
+            hide: nirvanaRuns.hide,
+            restore: nirvanaRuns.restore,
+            stop: nirvanaRuns.stopWatching,
+            watch: nirvanaRuns.resumeWatching,
+          };
+          return update[input.action](input).pipe(
+            Effect.mapError(() => new NirvanaRunError({ message: "Could not update Nirvana run." })),
+          );
+        },
+        [WS_METHODS.codexRealtimeStart]: codexRealtime.start,
+        [WS_METHODS.codexRealtimeStop]: codexRealtime.stop,
         [WS_METHODS.serverUpdateSettings]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* ({ patch, providerInstanceMutation }) {
@@ -4127,6 +4152,7 @@ export const layer = Layer.unwrap(
         const clientAnalyticsProps = readClientAnalyticsProps(request);
         yield* analytics.recordOwners(readClientOwners(request), "client");
         const reportProfiles = yield* serverBrowser.profileReporter;
+        const codexRealtime = yield* (yield* CodexRealtimeService.CodexRealtimeService).connect;
         const rpcWebSocketHttpEffect = yield* Effect.gen(function* () {
           const { protocol, httpEffect } = yield* RpcServer.makeProtocolWithHttpEffectWebsocket;
           yield* RpcServer.make(ServerWsRpcGroup, WS_RPC_SERVER_OPTIONS).pipe(
@@ -4162,6 +4188,7 @@ export const layer = Layer.unwrap(
               serverBrowser,
               reportProfiles,
               readSettingsClient(url.value),
+              codexRealtime,
             ).pipe(
               Layer.provideMerge(RpcSerialization.layerJson),
               // Handler-context reporters see only request defects, not server-wide defects.
@@ -4243,6 +4270,7 @@ export const layer = Layer.unwrap(
           () => sessions.markDisconnected(session.sessionId),
         );
       }).pipe(
+        Effect.scoped,
         Effect.catchTags({
           EnvironmentAuthInvalidError: HttpServerRespondable.toResponse,
           EnvironmentInternalError: HttpServerRespondable.toResponse,

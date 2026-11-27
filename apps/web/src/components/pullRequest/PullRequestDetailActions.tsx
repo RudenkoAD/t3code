@@ -208,6 +208,7 @@ export function PullRequestPrimaryAction({
   pendingAutoMergeLabel,
   selectedMergeMethod,
   selectedMergeMethodLabel,
+  autoMergeOnly = false,
   statePresentation,
   pendingAction,
   perform,
@@ -221,6 +222,7 @@ export function PullRequestPrimaryAction({
   pendingAutoMergeLabel: string;
   selectedMergeMethod: PullRequestMergeMethod;
   selectedMergeMethodLabel: string;
+  autoMergeOnly?: boolean;
   statePresentation: ReturnType<typeof resolvePullRequestState> | null;
   pendingAction: PullRequestAction | null;
   perform: PerformPullRequestAction;

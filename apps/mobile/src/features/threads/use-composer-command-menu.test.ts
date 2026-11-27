@@ -80,6 +80,41 @@ describe("resolveComposerMenuSelection", () => {
 });
 
 describe("mobile slash commands", () => {
+  it("offers explicit Codex Plan and Default switches", () => {
+    const items = buildComposerSlashCommandItems({
+      query: "",
+      atMessageStart: true,
+      hasThread: true,
+      offersCodexInteractionModes: true,
+      selectedProviderStatus: {
+        driver: ProviderDriverKind.make("codex"),
+        slashCommands: [],
+      },
+    });
+
+    expect(
+      items.filter((item) => item.type === "slash-command").map((item) => item.command),
+    ).toEqual(["model", "plan", "default"]);
+  });
+
+  it("omits Plan while attachments are present but keeps the return to Default", () => {
+    const items = buildComposerSlashCommandItems({
+      query: "",
+      atMessageStart: true,
+      hasThread: true,
+      offersCodexInteractionModes: true,
+      hasAttachments: true,
+      selectedProviderStatus: {
+        driver: ProviderDriverKind.make("codex"),
+        slashCommands: [],
+      },
+    });
+
+    expect(
+      items.filter((item) => item.type === "slash-command").map((item) => item.command),
+    ).toEqual(["model", "default"]);
+  });
+
   it("keeps a provider's native /plan", () => {
     const items = buildComposerSlashCommandItems({
       query: "pl",

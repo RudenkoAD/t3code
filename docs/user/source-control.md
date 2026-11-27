@@ -83,6 +83,8 @@ Threads can link multiple PRs (even across repos on the same host). Creating a P
   - Watched threads stay in the **Working** section while checks run (or until merge/close if the agent is waiting to act) and never auto-settle.
   - Watching stops automatically on merge/close, Stop, settle/archive, 10 comment-only wakes in a row, or 8 consecutive read failures. Subagents cannot watch PRs—the parent thread watches instead.
 
+A thread waiting for a watched pull request appears as **Waiting for PR** between updates.
+
 ## GitHub stacks
 
 The Pull requests page displays stack layer positions and navigation:

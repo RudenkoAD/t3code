@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderDriverKind, ThreadId } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { describe, expect, it } from "vite-plus/test";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
@@ -8,6 +8,7 @@ import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import {
   approvalRedirectNotice,
   composerDraftContentChanged,
+  interactionModeForProvider,
   loadBalancingSendWarning,
   multipleModelSendBlock,
   referencedThreadContexts,
@@ -80,6 +81,18 @@ describe("referencedThreadContexts", () => {
     expect(
       referencedThreadContexts({ prompt, threadContexts: [localThread, remoteThread] }),
     ).toEqual([remoteThread]);
+  });
+});
+
+describe("interactionModeForProvider", () => {
+  it("keeps plan mode for Codex and defaults it for other providers", () => {
+    expect(interactionModeForProvider(ProviderDriverKind.make("codex"), "plan")).toBe("plan");
+    expect(interactionModeForProvider(ProviderDriverKind.make("claudeAgent"), "plan")).toBe(
+      "default",
+    );
+    expect(interactionModeForProvider(ProviderDriverKind.make("claudeAgent"), "default")).toBe(
+      "default",
+    );
   });
 });
 

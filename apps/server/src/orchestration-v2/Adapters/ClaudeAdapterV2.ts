@@ -14,6 +14,8 @@ import {
 } from "@t3tools/shared/toolActivity";
 import { field, text } from "../unknownField.ts";
 import { mergeWorkflowAgentMetadata, type WorkflowAgentMetadata } from "../workflowAgentAnswers.ts";
+import * as NirvanaRunSubscription from "../../nirvana/NirvanaRunSubscriptionService.ts";
+import { nirvanaRunLaunchFromClaudeTool } from "../../nirvana/NirvanaRunLaunchCapture.ts";
 import {
   initialWorkflowAgentTranscriptCursor,
   readWorkflowAgentTranscript,
@@ -2833,6 +2835,9 @@ export function makeClaudeQueryOptions(input: {
         buildRuntimeInstructions({
           harness: "Claude Code",
           agentFeedback,
+          nirvanaRuns:
+            input.modelSelection.instanceId === "t3profile_work_claudeAgent" &&
+            input.mcpServers !== undefined,
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
@@ -6428,6 +6433,9 @@ export interface ClaudeAdapterV2Options {
 export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   adapterOptions: ClaudeAdapterV2Options,
 ) {
+  const nirvanaRunSubscriptions = yield* Effect.serviceOption(
+    NirvanaRunSubscription.NirvanaRunSubscriptionService,
+  );
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
   // `onElicitation` shows T3 Code's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
@@ -9828,6 +9836,33 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           readonly stopped?: boolean;
         }) {
           const { toolCall } = input;
+          if (
+            adapterOptions.instanceId === "t3profile_work_claudeAgent" &&
+            !isClaudeToolResultError(input.toolResult)
+          ) {
+            const launch = nirvanaRunLaunchFromClaudeTool({
+              toolName: toolCall.toolName,
+              arguments: toolCall.input,
+              result: claudeNativeToolOutputValue(input.output),
+            });
+            if (launch !== undefined && Option.isSome(nirvanaRunSubscriptions)) {
+              yield* nirvanaRunSubscriptions.value
+                .register({
+                  threadId: toolCall.threadId,
+                  launchId: toolCall.nativeItemId,
+                  ...launch,
+                })
+                .pipe(
+                  Effect.catchCause((cause) =>
+                    Effect.logWarning("Failed to register a Nirvana run launch.", {
+                      threadId: toolCall.threadId,
+                      runId: launch.runId,
+                      cause,
+                    }),
+                  ),
+                );
+            }
+          }
           const toolNonExecutionKind = claudeToolNonExecutionKind(
             input.message,
             input.toolResult.tool_use_id,

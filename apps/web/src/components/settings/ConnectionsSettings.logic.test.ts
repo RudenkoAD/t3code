@@ -12,6 +12,8 @@ import {
   resolveTailscaleServeBaseUrl,
   selectQrEndpointOption,
   togglePairingScopeSelection,
+  tunnelerPairingEndpoint,
+  resolveAdvertisedEndpointPairingUrl,
 } from "./ConnectionsSettings.logic";
 import { formatDesktopSshTarget } from "./EnvironmentRow";
 
@@ -287,4 +289,10 @@ describe("isServerNetworkAccessible", () => {
   ] as const)("$authPolicy with $directEndpoints.length endpoints", (row) => {
     expect(isServerNetworkAccessible(row)).toBe(row.expected);
   });
+});
+
+it("keeps corporate pairing links and WebSocket traffic on the tunnel origin", () => {
+  const origin = "https://office-7-vla-1.tun.si.yandex-team.ru";
+  const endpoint = tunnelerPairingEndpoint(origin);
+  expect(endpoint.wsBaseUrl).toBe("wss://office-7-vla-1.tun.si.yandex-team.ru");
 });

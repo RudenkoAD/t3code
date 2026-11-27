@@ -9,6 +9,8 @@ import {
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
+  type NirvanaRun,
+  isNirvanaRunTerminal,
   type ProviderInstanceId,
   type ServerConfig,
   type ServerConfigStreamEvent,
@@ -1780,6 +1782,14 @@ export function createServerEnvironmentAtoms<R, E>(
         const snapshot = liveWorkflowSnapshot(environmentId);
         return Atom.make((get) => snapshot(get)?.definition?.revision);
       },
+    }),
+    nirvanaRuns: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:nirvana:runs",
+      tag: WS_METHODS.nirvanaRunsSubscribe,
+    }),
+    updateNirvanaRun: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:nirvana:update",
+      tag: WS_METHODS.nirvanaRunsUpdate,
     }),
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",

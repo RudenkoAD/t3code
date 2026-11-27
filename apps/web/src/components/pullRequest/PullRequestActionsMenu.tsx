@@ -4,8 +4,15 @@ import {
   maintainerEditsChoiceInForce,
   type MaintainerEditsChoice,
 } from "@t3tools/client-runtime/pull-request-editing";
-import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  sourceControlClients,
+  type ChangeRequestTerminology,
+} from "@t3tools/client-runtime/source-control-clients";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import { AuthPreviewOperateScope } from "@t3tools/contracts";
 import type {
   EnvironmentId,
   PullRequestAction,
@@ -17,9 +24,11 @@ import type {
 import {
   ArrowUpRightIcon,
   BookOpenIcon,
+  CircleMinusIcon,
   CopyIcon,
   HammerIcon,
   LinkIcon,
+  ListChecksIcon,
   MessageCircleQuestionIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
@@ -33,7 +42,12 @@ import { useOpenLink } from "~/browser/useOpenLink";
 import { m } from "~/i18n/messages";
 
 import { shortcutLabelForCommand } from "~/keybindings";
+import { canOpenLinksInApp } from "~/browser/browserLinkTarget";
+import { openUrlInPreview } from "~/browser/openFileInPreview";
+import { recordVisitForThread } from "~/browserHistoryStore";
 import { pullRequestEnvironment } from "~/state/pullRequests";
+import { previewEnvironment } from "~/state/preview";
+import { readEnvironmentScope } from "~/state/session";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
@@ -75,6 +89,7 @@ export function PullRequestActionsMenu({
   threadRef,
   linkThreadRef,
   onThreadPickerOpenChange,
+  onEssentialChecksNeedsThread,
   refreshing,
   refreshFromHost,
   handoff,
@@ -115,6 +130,7 @@ export function PullRequestActionsMenu({
   pullRequestKey: string;
   detail: Pick<
     PullRequestDetail,
+    | "provider"
     | "url"
     | "state"
     | "isDraft"
@@ -129,6 +145,7 @@ export function PullRequestActionsMenu({
   threadRef: ScopedThreadRef | null;
   linkThreadRef: ScopedThreadRef | null;
   onThreadPickerOpenChange: (open: boolean) => void;
+  onEssentialChecksNeedsThread: () => void;
   refreshing: boolean;
   refreshFromHost: () => Promise<void>;
   handoff: string | null;
@@ -168,8 +185,35 @@ export function PullRequestActionsMenu({
   const openLink = useOpenLink(threadRef);
   const resolve = useMessages();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
+  const openEssentialChecks = async () => {
+    const url =
+      sourceControlClients.get(detail.provider).changeRequestChecksUrl?.(detail.url) ?? detail.url;
+    if (!linkThreadRef) {
+      onEssentialChecksNeedsThread();
+      return;
+    }
+    if (canOpenLinksInApp(linkThreadRef)) {
+      const result = await openUrlInPreview({ threadRef: linkThreadRef, url, openPreview });
+      if (isAtomCommandInterrupted(result)) return;
+      if (result._tag === "Success") {
+        recordVisitForThread(linkThreadRef, url);
+        return;
+      }
+    }
+    toastManager.add({
+      type: "error",
+      title: "Could not open Essential checks in T3",
+      description: readEnvironmentScope(linkThreadRef.environmentId, AuthPreviewOperateScope)
+        ? "The integrated browser is unavailable for this environment."
+        : "This environment has not granted browser access for this thread.",
+    });
+  };
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
   const actionPending = pendingAction !== null;
+  const autoMergeOnly = detail.provider === "arcanum";
+  const showsDisableOptionalChecks =
+    detail.provider === "arcanum" && can("disable-optional-checks");
   const maintainerEditsHintId = useId();
   const updatePullRequest = useAtomCommand(pullRequestEnvironment.update, {
     reportFailure: false,
@@ -423,7 +467,11 @@ export function PullRequestActionsMenu({
                 disabled={actionPending}
                 {...inlineConfirm.props(
                   "enable-auto-merge",
-                  () => void perform("enable-auto-merge", selectedMergeMethod),
+                  () =>
+                    void perform(
+                      "enable-auto-merge",
+                      autoMergeOnly ? undefined : selectedMergeMethod,
+                    ),
                 )}
               >
                 <PullRequestGlyph.merged className="size-3.5" />
@@ -455,10 +503,31 @@ export function PullRequestActionsMenu({
                 </MenuRadioGroup>
               </>
             ) : null}
+            {showsDisableOptionalChecks ? (
+              <MenuItem
+                closeOnClick={inlineConfirm.isArmed("disable-optional-checks")}
+                aria-label={
+                  inlineConfirm.isArmed("disable-optional-checks")
+                    ? "Confirm deselection (reason “-” if required)?"
+                    : "Deselect optional checks"
+                }
+                disabled={actionPending}
+                {...inlineConfirm.props(
+                  "disable-optional-checks",
+                  () => void perform("disable-optional-checks"),
+                )}
+              >
+                <CircleMinusIcon className="size-3.5" />
+                {inlineConfirm.isArmed("disable-optional-checks")
+                  ? "Confirm deselection (reason “-” if required)?"
+                  : "Deselect optional checks"}
+              </MenuItem>
+            ) : null}
             {pullRequestActionMenuHasGroup(
               showsDraftToggle,
               showsAutoMerge || showsMergeNow,
               showsMergeMethods,
+              showsDisableOptionalChecks,
             ) ? (
               <MenuSeparator />
             ) : null}

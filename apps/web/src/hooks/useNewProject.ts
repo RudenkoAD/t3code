@@ -81,7 +81,7 @@ export function useNewProject() {
   ): Promise<boolean> => {
     const result = await createNew({
       environmentId: input.environmentId,
-      input: { name: input.name, ...(input.profile ? { profile: input.profile } : {}) },
+      input: { name: input.name },
     });
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {

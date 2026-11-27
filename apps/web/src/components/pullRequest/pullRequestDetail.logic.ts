@@ -108,12 +108,14 @@ export function resolvePullRequestPrimaryControl(input: {
   readonly canMerge: boolean;
   readonly canMarkReady: boolean;
   readonly canEnableAutoMerge: boolean;
+  readonly autoMergeOnly?: boolean;
 }): PullRequestPrimaryControl {
   if (input.state === "merged") return "merged";
   if (input.state === "closed") return "closed";
   if (input.mergeability === "conflicting") return "resolve";
   if (input.isDraft) return input.canMarkReady ? "ready" : null;
   if (input.autoMergeEnabled) return "auto-merge-armed";
+  if (input.autoMergeOnly) return input.canEnableAutoMerge ? "enable-auto-merge" : null;
   if (!input.hasMergeMethod) return null;
   if (
     input.autoMergeEnabled === false &&
@@ -274,8 +276,9 @@ export function pullRequestActionMenuHasGroup(
   showsDraftToggle: boolean,
   showsAutoMerge: boolean,
   showsMergeMethods: boolean,
+  showsOtherMergeActions = false,
 ): boolean {
-  return showsDraftToggle || showsAutoMerge || showsMergeMethods;
+  return showsDraftToggle || showsAutoMerge || showsMergeMethods || showsOtherMergeActions;
 }
 
 export function isStackedPullRequestBase(
@@ -294,7 +297,13 @@ export function isStackedPullRequestBase(
 
 type PullRequestActionableDetail = Pick<
   PullRequestDetail,
-  "state" | "isDraft" | "mergeability" | "capabilities" | "viewerPermissions" | "mergeCapabilities"
+  | "provider"
+  | "state"
+  | "isDraft"
+  | "mergeability"
+  | "capabilities"
+  | "viewerPermissions"
+  | "mergeCapabilities"
 >;
 
 export function allowedPullRequestMergeMethods(
@@ -1650,6 +1659,7 @@ const ACTION_NEEDS_HOST_REFRESH: Record<PullRequestAction, boolean> = {
   revert: false,
   "delete-branch": false,
   "approve-workflows": false,
+  "disable-optional-checks": false,
 };
 
 export function pullRequestActionNeedsHostRefresh(action: PullRequestAction): boolean {

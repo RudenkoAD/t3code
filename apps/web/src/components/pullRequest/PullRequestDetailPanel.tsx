@@ -77,6 +77,11 @@ import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { pullRequestEnvironment, usePullRequestTurnRefresh } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { useNavigate } from "@tanstack/react-router";
+import { buildThreadRouteParams } from "~/threadRoutes";
+import { previewEnvironment } from "~/state/preview";
+import { openUrlInPreview } from "~/browser/openFileInPreview";
+import { recordVisitForThread } from "~/browserHistoryStore";
 import { PullRequestStackMenu } from "./PullRequestStackMenu";
 import { pullRequestCompletionScope } from "./PullRequestMarkdownTextarea";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
@@ -107,6 +112,7 @@ import {
   usePullRequestDetail,
 } from "./usePullRequestDetail";
 import { PullRequestActionsMenu } from "./PullRequestActionsMenu";
+import { ArcanumShipButton } from "./ArcanumShipButton";
 import {
   PullRequestApproveWorkflowsButton,
   PullRequestCheckoutMenu,
@@ -231,6 +237,7 @@ const actionFailureLabels = (term: ChangeRequestTermKind): Record<PullRequestAct
   ),
   "delete-branch": m(msg("Could not delete this branch")),
   "approve-workflows": m(msg("Could not approve workflows")),
+  "disable-optional-checks": m(msg("Could not deselect optional checks")),
 });
 
 const actionFailureHints = (term: ChangeRequestTermKind): Record<PullRequestAction, string> => ({
@@ -280,6 +287,7 @@ const actionFailureHints = (term: ChangeRequestTermKind): Record<PullRequestActi
       "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
     ),
   ),
+  "disable-optional-checks": m(msg("The host refused to deselect optional checks.")),
 });
 
 const AUTO_MERGE_LABELS: Record<PullRequestMergeMethod, string> = {
@@ -473,6 +481,13 @@ export function PullRequestDetailPanel({
   );
   useEnvironmentQuery(pullRequestEnvironment.changeBreakdown({ environmentId, input: reference }));
   const [threadPickerOpen, setThreadPickerOpen] = useState(false);
+  const [essentialChecksThreadPicker, setEssentialChecksThreadPicker] = useState(false);
+  const setPullRequestThreadPickerOpen = (open: boolean) => {
+    setThreadPickerOpen(open);
+    if (!open) setEssentialChecksThreadPicker(false);
+  };
+  const navigate = useNavigate();
+  const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const [openReviewRequest, setOpenReviewRequest] = useState(0);
   const {
     canWriteSourceControl,
@@ -484,6 +499,25 @@ export function PullRequestDetailPanel({
     detail,
     observedAt,
   } = usePullRequestDetail(environmentId, reference, matchingListEntry);
+  const openEssentialChecksInThread = async (threadId: ScopedThreadRef["threadId"]) => {
+    if (!detail) return;
+    const targetThread = scopeThreadRef(environmentId, threadId);
+    await navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(targetThread),
+    });
+    const url =
+      sourceControlClients.get(detail.provider).changeRequestChecksUrl?.(detail.url) ?? detail.url;
+    const result = await openUrlInPreview({ threadRef: targetThread, url, openPreview });
+    if (result._tag === "Success") recordVisitForThread(targetThread, url);
+    else {
+      toastManager.add({
+        type: "error",
+        title: "Could not open Essential checks in T3",
+        description: "The integrated browser is unavailable for this thread.",
+      });
+    }
+  };
   const revealAnchor = parsePullRequestAnchor(revealUrl);
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
@@ -1472,6 +1506,7 @@ export function PullRequestDetailPanel({
   const selectActingEnvironment = (next: EnvironmentId) =>
     setActingScope({ pullRequestKey, environmentId: next });
   const allowedMergeMethods = allowedPullRequestMergeMethods(detail);
+  const autoMergeOnly = detail?.provider === "arcanum";
   const currentMergeMethod =
     mergeMethodSelection?.pullRequestKey === pullRequestKey ? mergeMethodSelection.method : null;
   const selectedMergeMethod = resolvePullRequestMergeMethod(
@@ -1519,6 +1554,7 @@ export function PullRequestDetailPanel({
         canMerge: !stackOwnsMerge && can("merge"),
         canMarkReady: can("ready"),
         canEnableAutoMerge: !stackOwnsMerge && can("enable-auto-merge"),
+        autoMergeOnly,
       })
     : null;
   const showsDraftToggle =
@@ -1534,7 +1570,7 @@ export function PullRequestDetailPanel({
         !detail.isDraft &&
         !conflicting &&
         can("enable-auto-merge") &&
-        allowedMergeMethods.length > 0));
+        (allowedMergeMethods.length > 0 || autoMergeOnly)));
   const showsMergeNow =
     canMergeSinglePullRequest &&
     detail?.state === "open" &&
@@ -1653,7 +1689,11 @@ export function PullRequestDetailPanel({
           reference={reference}
           url={detail.url}
           threadRef={null}
-          onPickerOpenChange={setThreadPickerOpen}
+          onPickerOpenChange={setPullRequestThreadPickerOpen}
+          selectionOnly={essentialChecksThreadPicker}
+          onThreadSelected={(threadId) => {
+            if (essentialChecksThreadPicker) void openEssentialChecksInThread(threadId);
+          }}
         />
       ) : null}
       <div
@@ -1724,6 +1764,7 @@ export function PullRequestDetailPanel({
                 autoMergeArmed={autoMergeArmed}
                 armedAutoMergeLabel={armedAutoMergeLabel}
                 pendingAutoMergeLabel={pendingAutoMergeLabel}
+                autoMergeOnly={autoMergeOnly}
                 selectedMergeMethod={selectedMergeMethod}
                 selectedMergeMethodLabel={selectedMergeMethodLabel}
                 statePresentation={statePresentation}
@@ -1731,6 +1772,18 @@ export function PullRequestDetailPanel({
                 perform={perform}
                 resolveConflicts={resolveConflictsControl}
               />
+              {detail.provider === "arcanum" &&
+              detail.state === "open" &&
+              detail.reviewIterationId !== undefined &&
+              detail.capabilities.review.verdicts.includes("approve") &&
+              detail.viewerPermissions.verdicts.includes("approve") ? (
+                <ArcanumShipButton
+                  environmentId={environmentId}
+                  reference={reference}
+                  reviewIterationId={detail.reviewIterationId}
+                  onSubmitted={refreshDetail}
+                />
+              ) : null}
               {checkoutControl}
               <PullRequestActionsMenu
                 environmentId={environmentId}
@@ -1744,7 +1797,11 @@ export function PullRequestDetailPanel({
                   threadRef ??
                   (typeof composerDraftTarget === "object" ? composerDraftTarget : null)
                 }
-                onThreadPickerOpenChange={setThreadPickerOpen}
+                onThreadPickerOpenChange={setPullRequestThreadPickerOpen}
+                onEssentialChecksNeedsThread={() => {
+                  setEssentialChecksThreadPicker(true);
+                  setThreadPickerOpen(true);
+                }}
                 refreshing={refreshing}
                 refreshFromHost={refreshFromHost}
                 handoff={handoff}
