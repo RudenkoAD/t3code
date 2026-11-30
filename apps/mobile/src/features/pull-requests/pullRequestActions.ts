@@ -17,7 +17,12 @@ import { PullRequestGlyph } from "./pullRequestGlyphs";
 
 type ActionDetail = Pick<
   PullRequestDetail,
-  "state" | "isDraft" | "mergeability" | "autoMergeEnabled" | "workflowApprovalsRequired"
+  | "provider"
+  | "state"
+  | "isDraft"
+  | "mergeability"
+  | "autoMergeEnabled"
+  | "workflowApprovalsRequired"
 > & {
   readonly capabilities: Pick<
     PullRequestDetail["capabilities"],
@@ -121,6 +126,8 @@ export function pullRequestActionLabel(
       return resolve(msg("Approve workflows"));
     case "disable-optional-checks":
       return resolve(msg("Deselect optional checks"));
+    case "start-checks":
+      return resolve(msg("Start checks (low priority)"));
   }
 }
 
@@ -137,6 +144,7 @@ export const PR_ACTION_ICONS = {
   "delete-branch": "trash",
   "approve-workflows": "checkmark",
   "disable-optional-checks": "minus",
+  "start-checks": "checkmark",
 } as const satisfies Record<PullRequestAction, AppSymbolName>;
 
 export function allowedMergeMethods(pr: ActionDetail) {

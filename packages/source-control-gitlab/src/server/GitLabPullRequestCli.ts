@@ -1079,6 +1079,7 @@ function actionArgs(
     case "disable-optional-checks":
     case "approve-workflows":
     case "delete-branch":
+    case "start-checks":
       throw new Error(`GitLab merge request action ${action} is unsupported`);
   }
 }

@@ -354,6 +354,7 @@ const ACTION_ACCESS_REFUSALS: Record<PullRequestAction, string> = {
   "delete-branch": "You need write access on the source repository to delete its branch.",
   "disable-optional-checks":
     "Arcanum does not allow you to change the optional merge requirements on this review.",
+  "start-checks": "You need write access to start checks on this Arcanum review.",
   "approve-workflows":
     "You need write access on this repository to approve workflows from a fork pull request.",
 };

@@ -41,6 +41,7 @@ const environmentId = EnvironmentId.make("environment");
 
 // Tests restamp the detail on each reading; the menu takes that stamp beside it.
 type Detail = Parameters<typeof PullRequestActionsMenu>[0]["detail"] & { observedAt?: number };
+type MenuProps = Parameters<typeof PullRequestActionsMenu>[0];
 
 const openDetail: Detail = {
   provider: SourceControlProviderKind.make("github"),
@@ -74,7 +75,7 @@ function setup() {
   mocks.update.mockReset().mockResolvedValue({ _tag: "Success" });
   mocks.notify.mockReset();
   mocks.essentialChecksNeedsThread.mockReset();
-  return (detail: Detail = openDetail) => (
+  return (detail: Detail = openDetail, overrides: Partial<MenuProps> = {}) => (
     <PullRequestActionsMenu
       environmentId={environmentId}
       reference={reference}
@@ -120,6 +121,7 @@ function setup() {
       perform={async () => true}
       openOnHostText="Open on GitHub"
       copyReference={() => {}}
+      {...overrides}
     />
   );
 }
@@ -169,6 +171,24 @@ it("asks for a thread before opening Essential checks from the standalone page",
   await screen.getByRole("button", { name: "More pull request actions" }).click();
   await page.getByRole("menuitem", { name: "Open Essential checks in Arcanum" }).click();
   expect(mocks.essentialChecksNeedsThread).toHaveBeenCalledExactlyOnceWith();
+});
+
+it("starts Arcanum checks at low priority without replacing the Essential checks link", async () => {
+  const control = setup();
+  const perform = vi.fn();
+  await using screen = await render(
+    control(
+      { ...openDetail, provider: SourceControlProviderKind.make("arcanum") },
+      { can: (action) => action === "start-checks", perform },
+    ),
+  );
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Start checks (low priority)" }).click();
+  expect(perform).toHaveBeenCalledExactlyOnceWith("start-checks");
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Open Essential checks in Arcanum" }))
+    .toBeInTheDocument();
 });
 
 it("keeps a saved choice through a stale refresh, then follows the host", async () => {

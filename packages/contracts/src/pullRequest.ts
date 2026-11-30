@@ -77,6 +77,7 @@ export const PullRequestAction = Schema.Literals([
   "disable-optional-checks",
   "revert",
   "approve-workflows",
+  "start-checks",
 ]);
 export type PullRequestAction = typeof PullRequestAction.Type;
 

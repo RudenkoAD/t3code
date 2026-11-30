@@ -14,7 +14,13 @@ export type ArcanumCheckRequirementUpdate = {
   readonly reason?: { readonly text: "-" };
 };
 
-const NON_TOGGLEABLE_ARCANUM_TYPES = new Set(["approved", "ship", "review"]);
+const NON_TOGGLEABLE_ARCANUM_TYPES = new Set([
+  "approved",
+  "ship",
+  "review",
+  "processed_by_ci",
+  "services_configured",
+]);
 
 export const getDisableOptionalCheckRequirementUpdates = (
   checks: ReadonlyArray<ArcanumCheckRequirement>,

@@ -10,7 +10,12 @@ const KIND = SourceControlProviderKind.make("arcanum");
 const BASE = "https://arcanum.yandex.net/api";
 const FIELDS =
   "id,url,author,summary,description,created_at,updated_at,closed_at,status,labels,vcs,approvers,assignees,attention_required,auto_merge,merge_allowed";
-const ACTIONS = ["enable-auto-merge", "disable-auto-merge", "disable-optional-checks"] as const;
+const ACTIONS = [
+  "enable-auto-merge",
+  "disable-auto-merge",
+  "disable-optional-checks",
+  "start-checks",
+] as const;
 type Check = {
   key?: { system?: string; type?: string };
   status?: string;
@@ -78,10 +83,30 @@ async function writeArcanum(
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(30_000),
   });
+  invalidateReads(token);
   if (!response.ok)
     throw Object.assign(new Error(`Arcanum returned HTTP ${response.status}`), {
       status: response.status,
     });
+}
+
+async function writeArcanumJson<T>(
+  path: string,
+  token: string,
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
+  fetcher: typeof fetch = fetch,
+): Promise<T> {
+  const response = await fetcher(`${BASE}${path}`, {
+    method,
+    headers: { Authorization: `OAuth ${token}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30_000),
+  });
+  invalidateReads(token);
+  if (!response.ok)
+    throw Object.assign(new Error(`Arcanum returned HTTP ${response.status}`), {
+      status: response.status,
+    });
+  return (await response.json()) as T;
 }
 
 const providerError = (operation: string, cause: unknown) => {
@@ -112,6 +137,21 @@ const providerError = (operation: string, cause: unknown) => {
   });
 };
 type Token = string | Effect.Effect<string>;
+const inFlightReads = new Map<string, Promise<unknown>>();
+const coalesceRead = <T>(path: string, token: string): Promise<T> => {
+  const key = `${token.length}:${token}${path}`;
+  const existing = inFlightReads.get(key);
+  if (existing) return existing as Promise<T>;
+  const pending = readArcanumJson<T>(path, token).finally(() => {
+    if (inFlightReads.get(key) === pending) inFlightReads.delete(key);
+  });
+  inFlightReads.set(key, pending);
+  return pending;
+};
+const invalidateReads = (token: string) => {
+  const prefix = `${token.length}:${token}`;
+  for (const key of inFlightReads.keys()) if (key.startsWith(prefix)) inFlightReads.delete(key);
+};
 const resolveToken = (token: Token) => (typeof token === "string" ? Effect.succeed(token) : token);
 const request = <T>(operation: string, path: string, token: Token) =>
   resolveToken(token).pipe(
@@ -125,7 +165,7 @@ const request = <T>(operation: string, path: string, token: Token) =>
               ),
               { reason: "missing-tool" },
             );
-          return readArcanumJson<T>(path, value);
+          return coalesceRead<T>(path, value);
         },
         catch: (cause) => providerError(operation, cause),
       }),
@@ -186,11 +226,7 @@ const readChecksForDiff = (
     ),
   );
 const readChecks = (number: number, token: Token) =>
-  request<{ data: { id: number } }>(
-    "getChangeRequestChecks",
-    `/v1/pull-requests/${number}/active-diff?fields=${encodeURIComponent("commit_ids(base,merge),id")}`,
-    token,
-  ).pipe(Effect.flatMap((diff) => readChecksForDiff(diff.data.id, token)));
+  readActiveDiff(number, token).pipe(Effect.flatMap((id) => readChecksForDiff(id, token)));
 const readComments = (number: number, token: Token) =>
   request<{ data: ReadonlyArray<ArcanumComment> }>(
     "getChangeRequestActivity",
@@ -345,7 +381,7 @@ export const makeForToken = (token: Token): PullRequestProviderApi => ({
           .join(",")}:${rows
           .map(
             (x) =>
-              `${x.key?.system ?? ""}/${x.key?.type ?? ""}=${x.status ?? "unknown"}:${x.satisfied ?? "?"}`,
+              `${x.key?.system ?? ""}/${x.key?.type ?? ""}=${x.status ?? "unknown"}:${x.satisfied ?? "?"}:${x.required ?? "?"}`,
           )
           .sort()
           .join(",")}`,
@@ -484,13 +520,45 @@ export const makeForToken = (token: Token): PullRequestProviderApi => ({
                       ? Effect.void
                       : write(
                           "runAction",
-                          `/v1/review-requests/${input.number}/check-requirements?diff_set_id=${diffSetId}`,
+                          `/v1/review-requests/${input.number}/check-requirements`,
                           "PATCH",
                           value,
                           updates,
                         );
                   }),
                 ),
+              ),
+            ),
+          ),
+        );
+      case "start-checks":
+        return resolveToken(token).pipe(
+          Effect.flatMap((value) =>
+            readActiveDiff(input.number, value).pipe(
+              Effect.flatMap((diffSetId) =>
+                Effect.tryPromise({
+                  try: async () => {
+                    if (!value)
+                      throw Object.assign(
+                        new Error(
+                          "Set the Arcanum OAuth token in Settings or ARC_OAUTH_TOKEN on the server.",
+                        ),
+                        { reason: "missing-tool" },
+                      );
+                    const response = await writeArcanumJson<{
+                      data?: { status?: string; reason?: string };
+                    }>(
+                      `/v1/review-requests/${input.number}/diff-sets/${diffSetId}/start_ci_checks/direct?low_priority=true`,
+                      value,
+                      "POST",
+                    );
+                    if (response.data?.status !== "started") {
+                      const reason = response.data?.reason?.replaceAll("_", " ") ?? "unavailable";
+                      throw new Error(`Arcanum could not start checks: ${reason}.`);
+                    }
+                  },
+                  catch: (cause) => providerError("runAction", cause),
+                }),
               ),
             ),
           ),

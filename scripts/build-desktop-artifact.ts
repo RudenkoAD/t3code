@@ -1812,14 +1812,19 @@ export class DesktopBuildAlreadyRunningError extends Schema.TaggedError<DesktopB
   }
 }
 
+class LocalForkBuildSourceError extends Schema.TaggedError<LocalForkBuildSourceError>()(
+  "LocalForkBuildSourceError",
+  { message: Schema.String },
+) {}
+
 export const assertLocalForkBuildSource = Effect.fn("assertLocalForkBuildSource")(function* (
   repoRoot: string,
   skipBuild: boolean,
 ) {
   if (skipBuild) {
-    return yield* Effect.fail(
-      new Error("Local fork releases must compile the current sources. Disable skip-build."),
-    );
+    return yield* new LocalForkBuildSourceError({
+      message: "Local fork releases must compile the current sources. Disable skip-build.",
+    });
   }
   const fs = yield* FileSystem.FileSystem;
   const result = yield* spawnAndCollectOutput(
@@ -1829,11 +1834,10 @@ export const assertLocalForkBuildSource = Effect.fn("assertLocalForkBuildSource"
     result.exitCode !== 0 ||
     (yield* fs.realPath(result.stdout.trim())) !== (yield* fs.realPath(repoRoot))
   ) {
-    return yield* Effect.fail(
-      new Error(
+    return yield* new LocalForkBuildSourceError({
+      message:
         "Build the local fork from the root of the Git worktree containing the intended changes. Exported source snapshots can omit unstaged files.",
-      ),
-    );
+    });
   }
 });
 

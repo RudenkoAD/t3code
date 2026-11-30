@@ -277,8 +277,15 @@ export function pullRequestActionMenuHasGroup(
   showsAutoMerge: boolean,
   showsMergeMethods: boolean,
   showsOtherMergeActions = false,
+  showsStartChecks = false,
 ): boolean {
-  return showsDraftToggle || showsAutoMerge || showsMergeMethods || showsOtherMergeActions;
+  return (
+    showsDraftToggle ||
+    showsAutoMerge ||
+    showsMergeMethods ||
+    showsOtherMergeActions ||
+    showsStartChecks
+  );
 }
 
 export function isStackedPullRequestBase(
@@ -1660,6 +1667,7 @@ const ACTION_NEEDS_HOST_REFRESH: Record<PullRequestAction, boolean> = {
   "delete-branch": false,
   "approve-workflows": false,
   "disable-optional-checks": false,
+  "start-checks": true,
 };
 
 export function pullRequestActionNeedsHostRefresh(action: PullRequestAction): boolean {
