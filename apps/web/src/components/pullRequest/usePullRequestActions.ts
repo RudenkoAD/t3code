@@ -89,6 +89,7 @@ const actionSuccessLabels = (term: string): Record<PullRequestAction, string> =>
   "delete-branch": "Branch deleted",
   "approve-workflows": "Workflows approved",
   "disable-optional-checks": "Optional checks deselected",
+  "start-checks": "Checks started at low priority",
 });
 
 const actionFailureLabels = (term: string): Record<PullRequestAction, string> => ({
@@ -104,6 +105,7 @@ const actionFailureLabels = (term: string): Record<PullRequestAction, string> =>
   "delete-branch": "Could not delete this branch",
   "approve-workflows": "Could not approve workflows",
   "disable-optional-checks": "Could not deselect optional checks",
+  "start-checks": "Could not start checks",
 });
 
 const actionFailureHints = (term: string): Record<PullRequestAction, string> => ({
@@ -126,6 +128,8 @@ const actionFailureHints = (term: string): Record<PullRequestAction, string> => 
     "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
   "disable-optional-checks":
     "The host refused it. Check your access and whether optional checks are still selected.",
+  "start-checks":
+    "Arcanum may have disabled manual starts, reached its CI start limit, or refused access.",
 });
 
 export function usePullRequestActionRunner({

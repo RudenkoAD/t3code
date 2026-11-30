@@ -54,7 +54,7 @@ it.effect("sends OAuth auth and reads metadata as a watch fingerprint", () =>
         number: 17236921,
       });
       expect(result).toEqual({
-        status: "merged:2026-11-17T18:54:15Z:unknown::ci/build=success:true",
+        status: "merged:2026-11-17T18:54:15Z:unknown::ci/build=success:true:true",
         remarks: "ready|7:2026-11-17T18:53:00Z",
       });
       expect(calls).toHaveLength(4);
@@ -182,6 +182,7 @@ it.effect(
     Effect.gen(function* () {
       const originalFetch = globalThis.fetch;
       let approved = true;
+      let required = true;
       let commentUpdatedAt = "2026-11-17T18:53:00Z";
       globalThis.fetch = (async (input) => {
         const url = String(input);
@@ -204,7 +205,7 @@ it.effect(
               checks: [
                 {
                   key: { system: "arcanum", type: "approved" },
-                  required: true,
+                  required,
                   satisfied: approved,
                   status: approved ? "success" : "failure",
                 },
@@ -251,10 +252,37 @@ it.effect(
         if (changed === null) throw new Error("Expected an Arcanum watch fingerprint");
         expect(changed.status).not.toBe(first.status);
         expect(changed.remarks).not.toBe(first.remarks);
+        approved = true;
+        const restored = yield* provider.getChangeRequestWatchFingerprint!(input);
+        required = false;
+        const optional = yield* provider.getChangeRequestWatchFingerprint!(input);
+        if (optional === null) throw new Error("Expected an Arcanum watch fingerprint");
+        expect(optional.status).not.toBe(restored?.status);
       } finally {
         globalThis.fetch = originalFetch;
       }
     }),
+);
+
+it.effect("shares concurrent reads only within the same credential", () =>
+  Effect.gen(function* () {
+    const originalFetch = globalThis.fetch;
+    const credentials: string[] = [];
+    globalThis.fetch = (async (_input, init) => {
+      credentials.push(new Headers(init?.headers).get("Authorization")!);
+      return Response.json({ data: { name: "reviewer" } });
+    }) as typeof fetch;
+    try {
+      const input = { cwd: "/repo", host: "a.yandex-team.ru" };
+      yield* Effect.all(
+        ["first", "first", "second"].map((token) => makeForToken(token).getViewer(input)),
+        { concurrency: "unbounded" },
+      );
+      expect(credentials.sort()).toEqual(["OAuth first", "OAuth second"]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }),
 );
 
 it("does not leak an OAuth token in an HTTP failure", async () => {
@@ -404,6 +432,73 @@ it.effect("maps auto-merge actions to the public Arcanum endpoint", () =>
   }),
 );
 
+it.effect("starts checks for the active diff through Arcanum's direct low-priority endpoint", () =>
+  Effect.gen(function* () {
+    const originalFetch = globalThis.fetch;
+    const calls: Array<{ url: string; method: string | undefined }> = [];
+    globalThis.fetch = (async (input, init) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method });
+      return url.includes("active-diff")
+        ? Response.json({ data: { id: 41 } })
+        : Response.json({ data: { status: "started" } });
+    }) as typeof fetch;
+    try {
+      yield* makeForToken("test-oauth").runAction({
+        cwd: "/repo",
+        repository: "arc_vcs",
+        host: "a.yandex-team.ru",
+        number: 17236921,
+        action: "start-checks",
+      });
+      expect(calls).toEqual([
+        {
+          url: expect.stringContaining("/v1/pull-requests/17236921/active-diff?fields=id"),
+          method: undefined,
+        },
+        {
+          url: expect.stringContaining(
+            "/v1/review-requests/17236921/diff-sets/41/start_ci_checks/direct?low_priority=true",
+          ),
+          method: "POST",
+        },
+      ]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }),
+);
+
+it.effect("reports a disabled Arcanum CI start returned as a successful HTTP response", () =>
+  Effect.gen(function* () {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input) =>
+      String(input).includes("active-diff")
+        ? Response.json({ data: { id: 41 } })
+        : Response.json({
+            data: { status: "disabled", reason: "ci_start_limit_reached" },
+          })) as typeof fetch;
+    try {
+      const failure = yield* Effect.flip(
+        makeForToken("test-oauth").runAction({
+          cwd: "/repo",
+          repository: "arc_vcs",
+          host: "a.yandex-team.ru",
+          number: 17236921,
+          action: "start-checks",
+        }),
+      );
+      expect(failure).toMatchObject({
+        operation: "runAction",
+        reason: "failed",
+        detail: "Arcanum could not start checks: ci start limit reached.",
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }),
+);
+
 it.effect("disables allowed optional checks only after reading every page of the active diff", () =>
   Effect.gen(function* () {
     const originalFetch = globalThis.fetch;
@@ -459,7 +554,7 @@ it.effect("disables allowed optional checks only after reading every page of the
         expect.stringContaining("/v1/pull-requests/17236921/active-diff?fields=id"),
         expect.stringContaining("/v2/public/diff/41/checks"),
         expect.stringContaining("cursor=eyJzeXN0ZW0iOiJjaSIsInR5cGUiOiJidWlsZCJ9"),
-        expect.stringContaining("/v1/review-requests/17236921/check-requirements?diff_set_id=41"),
+        expect.stringMatching(/\/v1\/review-requests\/17236921\/check-requirements$/),
       ]);
       expect(calls[3]).toMatchObject({
         method: "PATCH",

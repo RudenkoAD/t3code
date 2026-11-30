@@ -69,6 +69,8 @@ export function pullRequestActionLabel(
       return "Approve workflows";
     case "disable-optional-checks":
       return "Deselect optional checks";
+    case "start-checks":
+      return "Start checks (low priority)";
   }
 }
 
@@ -85,6 +87,7 @@ export const PR_ACTION_ICONS = {
   "delete-branch": "trash",
   "approve-workflows": "checkmark",
   "disable-optional-checks": "minus",
+  "start-checks": "checkmark",
 } as const satisfies Record<PullRequestAction, AppSymbolName>;
 
 export function allowedMergeMethods(pr: ActionDetail) {

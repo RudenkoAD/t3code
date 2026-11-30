@@ -202,6 +202,7 @@ export function PullRequestActionsMenu({
   const autoMergeOnly = detail.provider === "arcanum";
   const showsDisableOptionalChecks =
     detail.provider === "arcanum" && can("disable-optional-checks");
+  const showsStartChecks = detail.provider === "arcanum" && can("start-checks");
   const maintainerEditsHintId = useId();
   const updatePullRequest = useAtomCommand(pullRequestEnvironment.update, {
     reportFailure: false,
@@ -462,11 +463,18 @@ export function PullRequestActionsMenu({
                   : "Deselect optional checks"}
               </MenuItem>
             ) : null}
+            {showsStartChecks ? (
+              <MenuItem disabled={actionPending} onClick={() => void perform("start-checks")}>
+                <ListChecksIcon className="size-3.5" />
+                Start checks (low priority)
+              </MenuItem>
+            ) : null}
             {pullRequestActionMenuHasGroup(
               showsDraftToggle,
               showsAutoMerge || showsMergeNow,
               showsMergeMethods,
               showsDisableOptionalChecks,
+              showsStartChecks,
             ) ? (
               <MenuSeparator />
             ) : null}

@@ -95,6 +95,7 @@ export const definition = defineSourceControl({
     "enable-auto-merge",
     "disable-auto-merge",
     "disable-optional-checks",
+    "start-checks",
   ] as const),
   checkoutCommand: () => null,
   authorProfileUrl: () => null,
