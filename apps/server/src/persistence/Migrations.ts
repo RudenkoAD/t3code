@@ -84,7 +84,11 @@ import Migration0078 from "./Migrations/078_DropOrchestrationEventCorrelationInd
 import Migration0079 from "./Migrations/079_DelegatedRecoveryIndexes.ts";
 import Migration0080 from "./Migrations/080_ScheduledTaskThreadMode.ts";
 import Migration0081 from "./Migrations/081_ProjectionMessageSearchText.ts";
-import Migration0082 from "./Migrations/082_NirvanaRunSubscriptions.ts";
+import Migration0082 from "./Migrations/082_TurnItemConversationIndex.ts";
+import Migration0083 from "./Migrations/083_CommandReadIndexes.ts";
+import Migration0084 from "./Migrations/084_LastExecutedRunIndex.ts";
+import Migration0085 from "./Migrations/085_TurnItemCounts.ts";
+import NirvanaRunSubscriptions from "./forkMigrations/NirvanaRunSubscriptions.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
@@ -169,7 +173,10 @@ const migrationEntries = [
   [79, "DelegatedRecoveryIndexes", Migration0079],
   [80, "ScheduledTaskThreadMode", Migration0080],
   [81, "ProjectionMessageSearchText", Migration0081],
-  [82, "NirvanaRunSubscriptions", Migration0082],
+  [82, "TurnItemConversationIndex", Migration0082],
+  [83, "CommandReadIndexes", Migration0083],
+  [84, "LastExecutedRunIndex", Migration0084],
+  [85, "TurnItemCounts", Migration0085],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -186,20 +193,24 @@ const makeMigrationLoader = (throughId?: number) =>
 const FIRST_V2_MIGRATION_ID = 55;
 
 // Migrators skip ids up to the highest recorded; reject collisions that would skip V2 schema.
-const assertV2MigrationsCanRun = Effect.fn("assertV2MigrationsCanRun")(function* (
+const reconcileV2MigrationHistory = Effect.fn("reconcileV2MigrationHistory")(function* (
   throughId?: number,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const tables = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
-  if (tables.length === 0) return;
+  if (tables.length === 0) return false;
   const recorded = yield* sql<{
     readonly migration_id: number;
     readonly name: string;
   }>`SELECT migration_id, name FROM effect_sql_migrations`;
   const latestRecordedId = Math.max(0, ...recorded.map((row) => row.migration_id));
   const recordedNames = new Map(recorded.map((row) => [row.migration_id, row.name]));
+  // Fork releases 0.1.22–23 used shared id 82 for an already-applied Nirvana schema.
+  const legacyNirvana =
+    (throughId === undefined || throughId >= 82) &&
+    recordedNames.get(82) === "NirvanaRunSubscriptions";
   const skipped = migrationEntries.flatMap(([id, name]) => {
     if (
       id < FIRST_V2_MIGRATION_ID ||
@@ -208,14 +219,20 @@ const assertV2MigrationsCanRun = Effect.fn("assertV2MigrationsCanRun")(function*
     )
       return [];
     const recordedName = recordedNames.get(id);
-    if (recordedName === name) return [];
+    if (recordedName === name || (id === 82 && legacyNirvana)) return [];
     return [`${id}_${name} (recorded: ${recordedName ?? "nothing"})`];
   });
-  if (skipped.length === 0) return;
-  return yield* new Migrator.MigrationError({
-    kind: "BadState",
-    message: `This database's migration history would skip required schema migrations: ${skipped.join(", ")}. The migrator skips every id up to the highest recorded id (${latestRecordedId}), regardless of name. It was probably written by a different build. Start the build that wrote it, or report this migration history so an upgrade path can be added.`,
-  });
+  if (skipped.length > 0) {
+    return yield* new Migrator.MigrationError({
+      kind: "BadState",
+      message: `This database's migration history would skip required schema migrations: ${skipped.join(", ")}. The migrator skips every id up to the highest recorded id (${latestRecordedId}), regardless of name. It was probably written by a different build. Start the build that wrote it, or report this migration history so an upgrade path can be added.`,
+    });
+  }
+  if (legacyNirvana) {
+    yield* Migration0082;
+    yield* sql`UPDATE effect_sql_migrations SET name = 'TurnItemConversationIndex' WHERE migration_id = 82`;
+  }
+  return legacyNirvana;
 });
 
 const run = Migrator.make({});
@@ -229,20 +246,35 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
 }: RunMigrationsOptions = {}) {
   const includesV2 =
     toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
-  const previewMigrations = includesV2 ? yield* reconcileV2PreviewMigration() : [];
-  if (includesV2) {
-    yield* assertV2MigrationsCanRun(toMigrationInclusive);
-  }
-  const executedMigrations = [
-    ...previewMigrations,
-    ...(yield* run({ loader: makeMigrationLoader(toMigrationInclusive) })),
-  ];
+  const sql = yield* SqlClient.SqlClient;
+  const executedMigrations = yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const preview = includesV2 ? yield* reconcileV2PreviewMigration() : [];
+      const legacyNirvana =
+        includesV2 && (yield* reconcileV2MigrationHistory(toMigrationInclusive));
+      const shared = yield* run({ loader: makeMigrationLoader(toMigrationInclusive) });
+      if (toMigrationInclusive === undefined || toMigrationInclusive >= 82) {
+        const fork = yield* run({
+          table: "local_fork_migrations",
+          loader: Migrator.fromRecord({
+            "1_NirvanaRunSubscriptions": legacyNirvana ? Effect.void : NirvanaRunSubscriptions,
+          }),
+        });
+        if (fork.length > 0)
+          yield* Effect.log("Registered local fork Nirvana subscriptions schema");
+      }
+      return [
+        ...preview,
+        ...(legacyNirvana ? [[82, "TurnItemConversationIndex"] as const] : []),
+        ...shared,
+      ];
+    }),
+  );
   const migrations = executedMigrations.map(([id, name]) => `${id}_${name}`);
   yield* migrations.length === 0
     ? Effect.logDebug("Database schema is current")
     : Effect.log("Migrations ran successfully").pipe(Effect.annotateLogs({ migrations }));
 
-  const sql = yield* SqlClient.SqlClient;
   const recorded = yield* sql<{
     readonly migration_id: number;
     readonly name: string;

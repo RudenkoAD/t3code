@@ -5,13 +5,14 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { runMigrations } from "../Migrations.ts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
-it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("082_NirvanaRunSubscriptions", (it) => {
+it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("NirvanaRunSubscriptions", (it) => {
   it.effect("creates thread scoped subscriptions and a durable pending wake outbox", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations({ toMigrationInclusive: 81 });
-      assert.deepEqual(yield* runMigrations({ toMigrationInclusive: 82 }), [
-        [82, "NirvanaRunSubscriptions"],
+      yield* runMigrations({ toMigrationInclusive: 82 });
+      assert.deepEqual(yield* sql`SELECT migration_id, name FROM local_fork_migrations`, [
+        { migration_id: 1, name: "NirvanaRunSubscriptions" },
       ]);
       const tables = yield* sql<{ name: string }>`
         SELECT name FROM sqlite_schema WHERE type = 'table'
