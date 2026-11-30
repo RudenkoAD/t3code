@@ -4,6 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
+import * as Migrator from "effect/sql/Migrator";
 import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Ref from "effect/Ref";
@@ -18,6 +19,33 @@ import {
 import * as DatabaseMigrationProgress from "./DatabaseMigrationProgress.ts";
 
 import { migrationManifest, runMigrations } from "./Migrations.ts";
+import TurnItemConversationIndex from "./Migrations/082_TurnItemConversationIndex.ts";
+import CommandReadIndexes from "./Migrations/083_CommandReadIndexes.ts";
+import LastExecutedRunIndex from "./Migrations/084_LastExecutedRunIndex.ts";
+import TurnItemCounts from "./Migrations/085_TurnItemCounts.ts";
+import NirvanaRunSubscriptions from "./forkMigrations/NirvanaRunSubscriptions.ts";
+
+const insertNirvanaSubscription = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO orchestration_v2_projection_threads (
+      thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+      created_at, updated_at, payload_json
+    ) VALUES ('nirvana-thread', 'project', 'Nirvana', 'codex', 'local', 'default', 'now', 'now', '{}')
+  `;
+  yield* sql`
+    INSERT INTO nirvana_run_subscriptions (thread_id, run_id, status, updated_at)
+    VALUES ('nirvana-thread', 'nirvana-run', 'running', 'now')
+  `;
+  yield* sql`
+    INSERT INTO nirvana_run_wake_outbox (event_id, thread_id, run_id, status, created_at)
+    VALUES ('nirvana-event', 'nirvana-thread', 'nirvana-run', 'running', 'now')
+  `;
+  yield* sql`
+    INSERT INTO nirvana_run_launches (thread_id, run_id, launch_id, registered_at)
+    VALUES ('nirvana-thread', 'nirvana-run', 'launch-1', 'now')
+  `;
+});
 
 const v2Migrations = migrationManifest.filter(([id]) => id >= 55);
 const newerMigrationId = Math.max(...migrationManifest.map(([id]) => id)) + 1;
@@ -249,6 +277,92 @@ describe("runMigrations", () => {
         VALUES (${newerMigrationId}, 'NewerV2Migration')
       `;
 
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("adds Nirvana subscriptions to an upstream database at migration 85", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 81 });
+      yield* Migrator.make({})({
+        loader: Migrator.fromRecord({
+          "82_TurnItemConversationIndex": TurnItemConversationIndex,
+          "83_CommandReadIndexes": CommandReadIndexes,
+          "84_LastExecutedRunIndex": LastExecutedRunIndex,
+          "85_TurnItemCounts": TurnItemCounts,
+        }),
+      });
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      yield* insertNirvanaSubscription;
+      assert.deepStrictEqual(
+        yield* sql`SELECT launch_id FROM nirvana_run_launches WHERE thread_id = 'nirvana-thread'`,
+        [{ launch_id: "launch-1" }],
+      );
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("preserves the legacy Nirvana migration and data alongside upstream indexes", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 81 });
+      yield* Migrator.make({})({
+        loader: Migrator.fromRecord({ "82_NirvanaRunSubscriptions": NirvanaRunSubscriptions }),
+      });
+      yield* insertNirvanaSubscription;
+      const subscriptions = yield* sql`
+        SELECT * FROM nirvana_run_subscriptions WHERE thread_id = 'nirvana-thread'
+      `;
+      const outbox = yield* sql`
+        SELECT * FROM nirvana_run_wake_outbox WHERE event_id = 'nirvana-event'
+      `;
+      const legacyHistory = yield* history;
+      yield* sql`CREATE TABLE orchestration_v2_projection_turn_item_counts (id INTEGER)`;
+
+      const failedUpgrade = yield* Effect.exit(runMigrations());
+      assert.isTrue(Exit.isFailure(failedUpgrade));
+      yield* sql`DROP TABLE orchestration_v2_projection_turn_item_counts`;
+      assert.deepStrictEqual(
+        yield* history,
+        [
+          ...legacyHistory.map(([id, name]) =>
+            id === 82 && name === "NirvanaRunSubscriptions"
+              ? ([82, "TurnItemConversationIndex"] as const)
+              : ([id, name] as const),
+          ),
+          [83, "CommandReadIndexes"],
+          [84, "LastExecutedRunIndex"],
+        ],
+      );
+      assert.deepStrictEqual(
+        yield* sql<{ readonly name: string }>`
+          SELECT name FROM sqlite_schema WHERE type = 'index'
+            AND name = 'orchestration_v2_projection_turn_items_conversation_idx'
+        `,
+        [{ name: "orchestration_v2_projection_turn_items_conversation_idx" }],
+      );
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(
+        yield* sql`SELECT * FROM nirvana_run_subscriptions WHERE thread_id = 'nirvana-thread'`,
+        subscriptions,
+      );
+      assert.deepStrictEqual(
+        yield* sql`SELECT * FROM nirvana_run_wake_outbox WHERE event_id = 'nirvana-event'`,
+        outbox,
+      );
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      const conversationIndex = yield* sql<{ readonly name: string }>`
+        SELECT name FROM sqlite_schema WHERE type = 'index'
+          AND name = 'orchestration_v2_projection_turn_items_conversation_idx'
+      `;
+      assert.deepStrictEqual(conversationIndex, [
+        { name: "orchestration_v2_projection_turn_items_conversation_idx" },
+      ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
