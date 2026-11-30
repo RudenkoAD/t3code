@@ -18,3 +18,14 @@ the import wizard afterward. You can revoke Full Disk Access once the import is 
 On Windows, import supports Firefox, Zen, and Helium profiles that use standard profile encryption.
 Other Chromium-based browsers use app-bound encryption and cannot be imported. Partitioned cookies
 are skipped on all platforms.
+
+## Trust an additional certificate authority
+
+To trust an additional CA in the desktop preview browser, save its PEM-encoded root
+certificate as `~/.t3/browser-ca.pem` (or under `T3CODE_HOME` if configured), then
+quit and reopen T3 Code. This applies across desktop browser profiles. Use a root
+obtained directly from the authority. For Russian Trusted Root CA, use the
+[official PEM download](https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt).
+Remove the file and restart the app to withdraw trust.
+
+Verification requires `/usr/bin/openssl` on macOS or Linux, or OpenSSL on Windows.

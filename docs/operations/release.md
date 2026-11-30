@@ -26,6 +26,13 @@ node scripts/build-desktop-artifact.ts --platform mac --target dmg --arch arm64 
   --local-fork --build-version "$version" --output-dir "release-fork/$version"
 ```
 
+To enable updates from GitHub Releases in `RudenkoAD/t3code`, add `--signed`
+to the macOS fork build above. Sign each release with the same trusted
+`T3 Code Local Fork` code-signing identity in the user keychain. Install the
+first signed DMG manually. Publish subsequent builds as the repository's latest
+regular release, attaching the DMG, ZIP, blockmaps, and `latest-mac.yml`.
+Keep the private key in the keychain.
+
 Verify the affected user flow in the packaged app before handing it over. Source
 tests and a valid DMG checksum alone cannot tell you which features were packaged.
 Check that `git status --porcelain` is empty and record the commit hash with the
