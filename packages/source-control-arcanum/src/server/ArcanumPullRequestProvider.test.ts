@@ -274,8 +274,9 @@ it.effect("shares concurrent reads only within the same credential", () =>
     }) as typeof fetch;
     try {
       const input = { cwd: "/repo", host: "a.yandex-team.ru" };
-      yield* Effect.all(
-        ["first", "first", "second"].map((token) => makeForToken(token).getViewer(input)),
+      yield* Effect.forEach(
+        ["first", "first", "second"],
+        (token) => makeForToken(token).getViewer(input),
         { concurrency: "unbounded" },
       );
       expect(credentials.sort()).toEqual(["OAuth first", "OAuth second"]);
