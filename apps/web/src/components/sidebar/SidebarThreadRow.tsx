@@ -1,6 +1,9 @@
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import {
+  asLaunchingThread,
+  isThreadWaitingForPullRequest,
+} from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -911,7 +914,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         }
       : status === "waiting"
         ? {
-            label: gt({ context: "thread status" })`Waiting`,
+            label: isThreadWaitingForPullRequest(thread)
+              ? "Waiting for PR"
+              : gt({ context: "thread status" })`Waiting`,
             icon: "waiting" as const,
             className: "text-muted-foreground",
           }

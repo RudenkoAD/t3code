@@ -2903,7 +2903,16 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!localFork && !isDesktopLocalForkVersion(version) && !isDesktopPreviewVersion(version)) {
+  if (localFork && signed && platform === "mac") {
+    buildConfig.forceCodeSigning = true;
+    buildConfig.publish = [
+      { provider: "github", owner: "RudenkoAD", repo: "t3code", releaseType: "release" },
+    ];
+  } else if (
+    !localFork &&
+    !isDesktopLocalForkVersion(version) &&
+    !isDesktopPreviewVersion(version)
+  ) {
     const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
@@ -2922,7 +2931,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     const repoRoot = yield* RepoRoot;
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
-      ...(localFork ? { identity: "-" } : {}),
+      ...(localFork ? { identity: signed ? "T3 Code Local Fork" : "-" } : {}),
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
       extendInfo: {
@@ -3958,7 +3967,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
   const configuredMacPasskeySigning =
-    options.platform === "mac" && options.signed
+    options.platform === "mac" && options.signed && !options.localFork
       ? yield* Effect.try({
           try: () => resolveMacPasskeySigningConfiguration(loadRepoEnv({ repoRoot })),
           catch: MacPasskeySigningConfigurationResolutionError.fromCause,
@@ -4330,7 +4339,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
   ),
   signed: Flag.Boolean("signed").pipe(
     Flag.withDescription(
-      "Enable signing/notarization discovery; Windows uses Azure Trusted Signing (env: T3CODE_DESKTOP_SIGNED).",
+      "Enable signing discovery; signed local fork macOS builds use the RudenkoAD update feed. (env: T3CODE_DESKTOP_SIGNED).",
     ),
     Flag.optional,
   ),
@@ -4340,7 +4349,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
   ),
   localFork: Flag.Boolean("local-fork").pipe(
     Flag.withDescription(
-      "Build a distinct local fork with updates disabled (env: T3CODE_DESKTOP_LOCAL_FORK).",
+      "Build a distinct local fork; updates are enabled only with --signed (env: T3CODE_DESKTOP_LOCAL_FORK).",
     ),
     Flag.optional,
   ),

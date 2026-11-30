@@ -21,6 +21,7 @@ import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { m } from "../i18n/messages.ts";
 import { resolveSpellCheckerLanguages } from "../window/SpellCheckerLanguages.ts";
 
+import { configurePreviewCertificateTrust } from "./previewCertificateTrust.ts";
 const PREVIEW_PARTITION_PREFIX = "persist:t3code-preview-";
 /** Ephemeral partitions omit persist: but retain a product prefix so the webview gate recognizes them. */
 const PREVIEW_EPHEMERAL_PARTITION_PREFIX = "t3code-preview-ephemeral-";
@@ -720,6 +721,7 @@ ${{ url: truncateForPrompt(url) }}`),
             app.userAgentFallback = previewUserAgent;
           }
           const browserSession = session.fromPartition(partition);
+          configurePreviewCertificateTrust(browserSession, platform);
           // Each session has its own dictionaries; the app window's follow the OS the same way.
           if (platform !== "darwin") {
             const spellCheckerLanguages = resolveSpellCheckerLanguages(

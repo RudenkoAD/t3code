@@ -669,7 +669,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it.effect("gives local fork builds a distinct product name and no update feed", () =>
+  it.effect("gives unsigned local fork builds a distinct product name and no update feed", () =>
     Effect.gen(function* () {
       const fork = yield* createBuildConfig(
         "mac",
@@ -687,6 +687,27 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.equal(fork.productName, "T3 Code (Local Fork)");
       assert.isNull(fork.publish);
       assert.equal((fork.mac as { identity?: string }).identity, "-");
+    }),
+  );
+
+  it.effect("configures signed local fork builds for their GitHub update feed", () =>
+    Effect.gen(function* () {
+      const fork = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.1.9-local-fork",
+        true,
+        false,
+        undefined,
+        undefined,
+        false,
+        "arm64",
+        true,
+      );
+      assert.deepStrictEqual(fork.publish, [
+        { provider: "github", owner: "RudenkoAD", repo: "t3code", releaseType: "release" },
+      ]);
+      assert.equal((fork.mac as { identity?: string }).identity, "T3 Code Local Fork");
     }),
   );
 
