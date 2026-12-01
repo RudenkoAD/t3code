@@ -283,7 +283,11 @@ export function PullRequestPrimaryAction({
                 {...(mergeBlockedReason === null
                   ? inlineConfirm.props(
                       "enable-auto-merge",
-                      () => void perform("enable-auto-merge", selectedMergeMethod),
+                      () =>
+                        void perform(
+                          "enable-auto-merge",
+                          autoMergeOnly ? undefined : selectedMergeMethod,
+                        ),
                     )
                   : {})}
                 aria-label={

@@ -541,6 +541,12 @@ export function PullRequestActionsMenu({
             ) : null}
           </>
         ) : null}
+        {detail.provider === "arcanum" ? (
+          <MenuItem onClick={() => void openEssentialChecks()}>
+            <ListChecksIcon className="size-3.5" />
+            <T>Open Essential checks in Arcanum</T>
+          </MenuItem>
+        ) : null}
         <MenuItem onClick={(event) => void openLink(detail.url, { event }).catch(console.error)}>
           <ArrowUpRightIcon className="size-3.5" />
           {openOnHostText}

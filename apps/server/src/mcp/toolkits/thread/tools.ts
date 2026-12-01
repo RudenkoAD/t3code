@@ -260,7 +260,7 @@ const SubmitOutputTool = Tool.make("t3_submit_output", {
 
 const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
   description:
-    "Manage this thread's Nirvana graph runs. Work-profile launches are watched automatically. End the turn while waiting. An actionable failure or the final result wakes this thread. List includes hidden runs. Hide a successful run, restore it, or stop and resume watching an active run.",
+    "Manage this thread's Nirvana graph runs. Work-profile launches are watched automatically. End the turn while waiting. An actionable failure or the final result wakes this thread. List includes hidden runs. Hide a successful or cancelled run, restore it, or stop and resume watching an active run.",
   parameters: Schema.Struct({
     action: Schema.Literals(["list", "hide", "restore", "stop", "watch"]),
     runId: Schema.optional(TrimmedNonEmptyString),

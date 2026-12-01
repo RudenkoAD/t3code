@@ -23,7 +23,6 @@ import {
   deriveThreadPendingBackgroundTasks,
   presentThreadShellFromProjection,
 } from "./ChatView.logic";
-import { NirvanaRuns } from "./chat/NirvanaRuns";
 import { usePullRequestDraftThread } from "./chat/usePullRequestDraftThread";
 import { usePullRequestLinking } from "../hooks/usePullRequestLinking";
 import { useComposerSelection } from "./chat/useComposerSelection";
@@ -4057,16 +4056,6 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                               />
                             ) : null}
-                            {isServerThread &&
-                            serverConfig?.environment.capabilities.nirvanaRuns &&
-                            activeThread &&
-                            settings.projectProfiles[activeThread.projectId] === "work" ? (
-                              <NirvanaRuns
-                                key={threadId}
-                                environmentId={environmentId}
-                                threadId={threadId}
-                              />
-                            ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
                                 hasCodexProviderThread={hasCodexProviderThread}
@@ -4369,6 +4358,11 @@ export default function ChatView(props: ChatViewProps) {
                   projectId={activeThread.projectId}
                   worktreePath={activeThread.worktreePath}
                   isServerThread={isServerThread}
+                  showNirvanaRuns={
+                    isServerThread &&
+                    serverConfig?.environment.capabilities.nirvanaRuns === true &&
+                    settings.projectProfiles[activeThread.projectId] === "work"
+                  }
                   {...(draftId ? { draftId } : {})}
                   composerDraftTarget={composerDraftTarget}
                   activeProjectName={activeProject?.title}

@@ -56,6 +56,14 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, false);
       yield* service.register({ threadId: "thread:nirvana", runId: "run-1", launchId: "call-1" });
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.status, undefined);
+      yield* service.poll({
+        readStatus: () => Effect.succeed({ status: "cancelled" }),
+        wake: () => Effect.void,
+      });
+      yield* service.hide({ threadId: "thread:nirvana", runId: "run-1" });
+      assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, true);
+      yield* service.restore({ threadId: "thread:nirvana", runId: "run-1" });
+      assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, false);
     }),
   );
 
