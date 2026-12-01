@@ -1,3 +1,4 @@
+import { NirvanaRuns } from "../NirvanaRuns";
 import * as Dialog from "../../../components/ui/Dialog";
 import { cn } from "../../../lib/cn";
 import { useOpenPullRequest } from "../../../native/useOpenPullRequest";
@@ -71,6 +72,7 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   const threadId = ThreadId.make(props.route.params.threadId);
   const { selectedThread, selectedThreadProject, selectedEnvironmentRuntime } =
     useThreadSelection();
+  const config = selectedEnvironmentRuntime?.serverConfig;
   const openPullRequest = useOpenPullRequest({
     replace: presentation === "sheet",
     context: selectedThread ?? undefined,
@@ -325,6 +327,13 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
             />
           ))}
         </ListSection>
+      ) : null}
+
+      {selectedThread?.id === threadId &&
+      selectedThread.environmentId === environmentId &&
+      config?.environment.capabilities.nirvanaRuns &&
+      config.settings.projectProfiles[selectedThread.projectId] === "work" ? (
+        <NirvanaRuns environmentId={environmentId} threadId={threadId} key={threadId} />
       ) : null}
 
       {currentWorktreePath ? (

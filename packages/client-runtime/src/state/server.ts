@@ -1654,7 +1654,9 @@ export function createServerEnvironmentAtoms<R, E>(
 
 export function nirvanaRunControl(run: NirvanaRun) {
   if (run.hidden) return { action: "restore", label: "Restore" } as const;
-  if (run.status === "succeeded") return { action: "hide", label: "Hide" } as const;
+  if (run.status === "succeeded" || run.status === "cancelled") {
+    return { action: "hide", label: "Hide" } as const;
+  }
   if (isNirvanaRunTerminal(run.status)) return null;
   return run.watching
     ? ({ action: "stop", label: "Stop watching" } as const)

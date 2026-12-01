@@ -92,9 +92,9 @@ Steer when the running agent supports it.
 
 ## Watch Nirvana graph runs
 
-When a work-profile Codex or Claude chat starts a graph through Nirvana MCP, the run appears above the composer. T3 checks the Nirvana API directly while the chat is closed. When Nirvana reports a graph failure or a final result, T3 wakes the originating chat. If the chat is busy, the result waits for the current turn to finish. Automatic block retries do not wake the chat.
+When a work-profile Codex or Claude chat starts a graph through Nirvana MCP, the run appears next to the pull request controls in thread details on web and desktop, and in the Git overview on mobile. T3 checks the Nirvana API directly while the chat is closed. When Nirvana reports a graph failure or a final result, T3 wakes the originating chat. If the chat is busy, the result waits for the current turn to finish. Automatic block retries do not wake the chat.
 
-Open the run to inspect it in Nirvana. **Stop watching** pauses updates for that execution and **Watch** resumes them. Watched runs keep a chat from settling automatically. Manually settling or archiving the chat stops monitoring. After a successful run, **Hide** removes it from the list. Use **Show hidden Nirvana runs** and **Restore** to bring it back.
+Open the run to inspect it in Nirvana. **Stop watching** pauses updates for that execution and **Watch** resumes them. Watched runs keep a chat from settling automatically. Manually settling or archiving the chat stops monitoring. You can **Hide** a successful or cancelled run. Show hidden runs and choose **Restore** to bring it back.
 
 ## Queue messages offline on mobile
 

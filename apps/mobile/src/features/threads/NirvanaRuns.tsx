@@ -3,7 +3,8 @@ import { useAtomValue } from "@effect/atom-react";
 import { nirvanaRunControl } from "@t3tools/client-runtime/state/server";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { Linking, View } from "react-native";
+import { ListSection } from "../../components/ui/ListSection";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -36,43 +37,51 @@ export function NirvanaRuns({
   const visible = query.data.filter((run) => !run.hidden);
   const hiddenCount = query.data.length - visible.length;
   return (
-    <ScrollView nestedScrollEnabled className="max-h-36 px-3">
-      {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
-      {(showHidden ? query.data : visible).map((run) => {
-        const control = nirvanaRunControl(run);
-        const url = run.canonicalUrl;
-        return (
-          <View key={run.runId} className="flex-row items-center gap-2">
-            <Text
-              className="flex-1 text-xs"
-              numberOfLines={1}
-              accessibilityRole={url ? "link" : "text"}
-              onPress={url ? () => void Linking.openURL(url) : undefined}
+    <ListSection title="Nirvana">
+      <View className="gap-1 px-2 py-1">
+        {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
+        {(showHidden ? query.data : visible).map((run) => {
+          const control = nirvanaRunControl(run);
+          const url = run.canonicalUrl;
+          return (
+            <View
+              key={run.runId}
+              className="min-h-8 flex-row items-center gap-2 rounded-md bg-secondary px-2"
             >
-              Nirvana · {run.runId}
-            </Text>
-            <Text className="text-xs">{run.readError ?? run.status ?? "Waiting for status"}</Text>
-            {control && canUpdate ? (
               <Text
-                className="py-3 text-xs"
-                accessibilityRole="button"
-                onPress={() => void changeRun(run.runId, control.action)}
+                className="flex-1 text-xs text-foreground-secondary"
+                numberOfLines={1}
+                accessibilityLabel={run.runId}
+                accessibilityRole={url ? "link" : "text"}
+                onPress={url ? () => void Linking.openURL(url) : undefined}
               >
-                {control.label}
+                {run.runId.slice(0, 8)}
               </Text>
-            ) : null}
-          </View>
-        );
-      })}
-      {hiddenCount > 0 ? (
-        <Text
-          accessibilityRole="button"
-          className="py-2 text-xs"
-          onPress={() => setShowHidden(!showHidden)}
-        >
-          {showHidden ? "Hide completed" : `Show hidden Nirvana runs (${hiddenCount})`}
-        </Text>
-      ) : null}
-    </ScrollView>
+              <Text className="text-xs text-foreground-secondary" numberOfLines={1}>
+                {run.readError ?? run.status ?? "Waiting for status"}
+              </Text>
+              {control && canUpdate ? (
+                <Text
+                  className="px-1 py-2 text-xs text-primary"
+                  accessibilityRole="button"
+                  onPress={() => void changeRun(run.runId, control.action)}
+                >
+                  {control.label}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
+        {hiddenCount > 0 ? (
+          <Text
+            accessibilityRole="button"
+            className="self-start py-1 text-xs text-foreground-secondary"
+            onPress={() => setShowHidden(!showHidden)}
+          >
+            {showHidden ? "Hide completed" : `Show hidden Nirvana runs (${hiddenCount})`}
+          </Text>
+        ) : null}
+      </View>
+    </ListSection>
   );
 }

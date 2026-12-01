@@ -293,7 +293,7 @@ const make = Effect.gen(function* () {
     hide: Effect.fn("NirvanaRunSubscriptionService.hide")(function* (key) {
       const updated = yield* sql<{ thread_id: string }>`
         UPDATE nirvana_run_subscriptions SET hidden = 1, updated_at = ${DateTime.formatIso(yield* DateTime.now)}
-        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status = 'succeeded'
+        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status IN ('succeeded', 'cancelled')
           AND hidden = 0 RETURNING thread_id
       `.pipe(Effect.mapError(mapSql));
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
@@ -301,7 +301,7 @@ const make = Effect.gen(function* () {
     restore: Effect.fn("NirvanaRunSubscriptionService.restore")(function* (key) {
       const updated = yield* sql<{ thread_id: string }>`
         UPDATE nirvana_run_subscriptions SET hidden = 0, updated_at = ${DateTime.formatIso(yield* DateTime.now)}
-        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status = 'succeeded'
+        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status IN ('succeeded', 'cancelled')
           AND hidden = 1 RETURNING thread_id
       `.pipe(Effect.mapError(mapSql));
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
