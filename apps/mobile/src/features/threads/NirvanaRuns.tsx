@@ -1,11 +1,12 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import { nirvanaRunControls } from "@t3tools/client-runtime/state/server";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { nirvanaRunCanonicalUrl, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { ListSection } from "../../components/ui/ListSection";
 import { AppText as Text } from "../../components/ui/AppText";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -41,24 +42,38 @@ export function NirvanaRuns({
       <View className="gap-1 px-2 py-1">
         {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
         {(showHidden ? query.data : visible).map((run) => {
-          const url = run.canonicalUrl;
+          const url = run.canonicalUrl ?? nirvanaRunCanonicalUrl(run.runId, run.flowId);
           return (
             <View
               key={run.runId}
               className="min-h-8 flex-row items-center gap-2 rounded-md bg-secondary px-2"
             >
-              <Text
-                className="flex-1 text-xs text-foreground-secondary"
-                numberOfLines={1}
-                accessibilityLabel={run.runId}
-                accessibilityRole={url ? "link" : "text"}
-                onPress={url ? () => void Linking.openURL(url) : undefined}
+              <Pressable
+                className="min-w-0 flex-1 flex-row items-center gap-2 py-2"
+                accessibilityLabel={`${run.runId}, ${run.readError ?? run.status ?? "Waiting for status"}`}
+                accessibilityRole="link"
+                onPress={() => {
+                  setActionError(null);
+                  void Linking.openURL(url).catch(() => {
+                    setActionError(`Could not open Nirvana run ${run.runId.slice(0, 8)}.`);
+                  });
+                }}
               >
-                {run.runId.slice(0, 8)}
-              </Text>
-              <Text className="text-xs text-foreground-secondary" numberOfLines={1}>
-                {run.readError ?? run.status ?? "Waiting for status"}
-              </Text>
+                <Text className="shrink text-xs text-foreground-secondary" numberOfLines={1}>
+                  {run.runId.slice(0, 8)}
+                </Text>
+                <Text
+                  className="min-w-0 flex-1 text-xs text-foreground-secondary"
+                  numberOfLines={1}
+                >
+                  {run.readError ?? run.status ?? "Waiting for status"}
+                </Text>
+                <SymbolView
+                  name="arrow.up.right"
+                  size={14}
+                  tintColorClassName="accent-icon-muted"
+                />
+              </Pressable>
               {canUpdate &&
                 nirvanaRunControls(run).map((control) => (
                   <Text

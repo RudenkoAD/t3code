@@ -12,6 +12,14 @@ export const NirvanaRunStatus = Schema.Literals([
 ]);
 export type NirvanaRunStatus = typeof NirvanaRunStatus.Type;
 
+const NIRVANA_ORIGIN = "https://nirvana.yandex-team.ru";
+
+/** Builds Nirvana's supported instance URL; /process redirects to its graph when flowId is unknown. */
+export const nirvanaRunCanonicalUrl = (runId: string, flowId?: string) =>
+  flowId === undefined
+    ? `${NIRVANA_ORIGIN}/process/${encodeURIComponent(runId)}`
+    : `${NIRVANA_ORIGIN}/flow/${encodeURIComponent(flowId)}/${encodeURIComponent(runId)}/graph`;
+
 export const isNirvanaRunTerminal = (status: NirvanaRunStatus | undefined) =>
   status === "succeeded" || status === "failed" || status === "cancelled" || status === "skipped";
 

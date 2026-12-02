@@ -11,7 +11,13 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { isNirvanaRunTerminal, NirvanaRun, NirvanaRunStatus, ThreadId } from "@t3tools/contracts";
+import {
+  isNirvanaRunTerminal,
+  nirvanaRunCanonicalUrl,
+  NirvanaRun,
+  NirvanaRunStatus,
+  ThreadId,
+} from "@t3tools/contracts";
 
 import { toPersistenceSqlError, type PersistenceSqlError } from "../persistence/Errors.ts";
 
@@ -189,7 +195,12 @@ const make = Effect.gen(function* () {
           threadId: ThreadId.make(row.threadId),
           runId: row.runId,
           ...(row.flowId === null ? {} : { flowId: row.flowId }),
-          ...(row.canonicalUrl === null ? {} : { canonicalUrl: row.canonicalUrl }),
+          canonicalUrl: nirvanaRunCanonicalUrl(
+            row.runId,
+            row.flowId ??
+              row.canonicalUrl?.match(/\/flow\/([^/]+)\/[^/]+\/graph\/?$/)?.[1] ??
+              undefined,
+          ),
           ...(row.status === null ? {} : { status: row.status }),
           ...(row.actionableError === null ? {} : { actionableError: row.actionableError }),
           ...(row.readError === null ? {} : { readError: row.readError }),

@@ -11,6 +11,10 @@ the version.
 
 ## Local desktop fork
 
+On the personal fork, completing a requested product change includes publishing
+the next signed macOS arm64 patch release to GitHub. Follow the packaging and
+verification steps below as part of the same task unless the user defers release.
+
 For each local desktop release, commit the complete working tree on the fork
 branch before packaging. Review `git status --short`, stage all changes with
 `git add -A`, and review `git diff --cached --stat`. Include the version in the

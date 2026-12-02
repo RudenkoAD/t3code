@@ -35,6 +35,10 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
         flowId: "flow-1",
         canonicalUrl: "https://nirvana.test/runs/run-1",
       });
+      assert.equal(
+        (yield* service.list({ threadId: "thread:nirvana" }))[0]?.canonicalUrl,
+        "https://nirvana.yandex-team.ru/flow/flow-1/run-1/graph",
+      );
       yield* service.hide({ threadId: "thread:nirvana", runId: "run-1" });
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.watching, true);
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, true);
@@ -86,6 +90,10 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       const observer = { threadId: "thread:observer", runId };
       yield* service.register({ ...launcher, launchId: "call-1" });
       yield* service.watchRun(observer);
+      assert.equal(
+        (yield* service.list(observer))[0]?.canonicalUrl,
+        `https://nirvana.yandex-team.ru/process/${runId}`,
+      );
       yield* service.watchRun({ ...observer, runId: runId.toUpperCase(), canonicalUrl });
       const outcomes: string[] = [];
       const wake = (event: Nirvana.NirvanaRunWake) =>

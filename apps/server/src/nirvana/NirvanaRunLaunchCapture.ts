@@ -1,3 +1,5 @@
+import { nirvanaRunCanonicalUrl } from "@t3tools/contracts";
+
 export interface NirvanaRunLaunch {
   readonly runId: string;
   readonly flowId?: string;
@@ -23,10 +25,12 @@ export function parseNirvanaRunReference(value: string): NirvanaRunLaunch | null
   const flow = /^\/flow\/([^/]+)\/([^/]+)(?:\/graph)?\/?$/.exec(url.pathname);
   const runId = flow?.[2] ?? /^\/(?:runs|process)\/([^/]+)\/?$/.exec(url.pathname)?.[1];
   if (runId === undefined || !RUN_UUID.test(runId)) return null;
+  const normalizedRunId = runId.toLowerCase();
+  const flowId = flow?.[1];
   return {
-    runId: runId.toLowerCase(),
-    canonicalUrl: url.origin + url.pathname,
-    ...(flow?.[1] === undefined ? {} : { flowId: flow[1] }),
+    runId: normalizedRunId,
+    canonicalUrl: nirvanaRunCanonicalUrl(normalizedRunId, flowId),
+    ...(flowId === undefined ? {} : { flowId }),
   };
 }
 
@@ -72,7 +76,7 @@ export function nirvanaRunLaunchFromMcpCall(input: {
   return {
     runId: match[1],
     ...(flowId === undefined ? {} : { flowId }),
-    ...(url === undefined ? {} : { canonicalUrl: url }),
+    canonicalUrl: nirvanaRunCanonicalUrl(match[1], flowId),
   };
 }
 
