@@ -2187,13 +2187,12 @@ export function createServerEnvironmentAtoms<R, E>(
   };
 }
 
-export function nirvanaRunControl(run: NirvanaRun) {
-  if (run.hidden) return { action: "restore", label: "Restore" } as const;
-  if (run.status === "succeeded" || run.status === "cancelled") {
-    return { action: "hide", label: "Hide" } as const;
-  }
-  if (isNirvanaRunTerminal(run.status)) return null;
-  return run.watching
-    ? ({ action: "stop", label: "Stop watching" } as const)
-    : ({ action: "watch", label: "Watch" } as const);
+const hideRun = { action: "hide", label: "Hide" } as const;
+const restoreRun = { action: "restore", label: "Restore" } as const;
+const watchRun = { action: "watch", label: "Watch" } as const;
+
+export function nirvanaRunControls(run: NirvanaRun) {
+  if (run.hidden) return [restoreRun];
+  if (!run.watching && !isNirvanaRunTerminal(run.status)) return [watchRun, hideRun];
+  return [hideRun];
 }

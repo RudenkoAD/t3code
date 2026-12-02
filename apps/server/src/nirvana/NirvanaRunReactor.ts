@@ -1,11 +1,4 @@
-import {
-  CommandId,
-  isProjectProfileToolDenied,
-  MessageId,
-  type OrchestrationV2Command,
-  resolveProjectProfile,
-  ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, type OrchestrationV2Command, ThreadId } from "@t3tools/contracts";
 import * as Cache from "effect/Cache";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,6 +11,7 @@ import { forkParked } from "../serverActivation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NirvanaRuns from "./NirvanaRunSubscriptionService.ts";
 import { makeNirvanaApiStatus } from "./nirvanaApiStatus.ts";
+import { nirvanaRunProvider } from "./nirvanaRunAccess.ts";
 
 export const makeNirvanaWakeCommand = (
   event: NirvanaRuns.NirvanaRunWake,
@@ -61,30 +55,7 @@ export const layer = Layer.effectDiscard(
       threadId: string,
     ) {
       const thread = yield* projections.getThreadShell(ThreadId.make(threadId));
-      if (
-        !thread ||
-        thread.deletedAt ||
-        thread.archivedAt ||
-        thread.settledAt ||
-        thread.settledOverride === "settled"
-      )
-        return null;
-      const current = yield* settings.getSettings;
-      const provider =
-        thread.providerInstanceId === "t3profile_work_claudeAgent" ? "claude" : "codex";
-      if (
-        resolveProjectProfile(current, thread.projectId) !== "work" ||
-        isProjectProfileToolDenied(
-          current,
-          thread.projectId,
-          "work",
-          "mcpServers",
-          provider,
-          "nirvana",
-        )
-      )
-        return null;
-      return provider;
+      return thread ? nirvanaRunProvider(thread, yield* settings.getSettings) : null;
     });
     const wake = Effect.fn("NirvanaRunReactor.wake")(function* (event: NirvanaRuns.NirvanaRunWake) {
       if (!(yield* eligibleProvider(event.threadId))) return;

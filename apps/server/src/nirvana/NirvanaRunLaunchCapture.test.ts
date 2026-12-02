@@ -4,7 +4,32 @@ import {
   nirvanaRunLaunchFromClaudeTool,
   nirvanaRunLaunchFromCodexDynamicTool,
   nirvanaRunLaunchFromMcpCall,
+  parseNirvanaRunReference,
 } from "./NirvanaRunLaunchCapture.ts";
+
+it("parses explicit Nirvana run references without harvesting ids from text or untrusted URLs", () => {
+  const runId = "550e8400-e29b-41d4-a716-446655440000";
+  expect(parseNirvanaRunReference(` ${runId.toUpperCase()} `)).toEqual({ runId });
+  expect(
+    parseNirvanaRunReference(
+      `https://nirvana.yandex-team.ru/flow/flow-42/${runId}/graph?tab=logs#block`,
+    ),
+  ).toEqual({
+    runId,
+    canonicalUrl: `https://nirvana.yandex-team.ru/flow/flow-42/${runId}/graph`,
+    flowId: "flow-42",
+  });
+  expect(parseNirvanaRunReference(`https://nirvana.yandex-team.ru/runs/${runId}`)).toEqual({
+    runId,
+    canonicalUrl: `https://nirvana.yandex-team.ru/runs/${runId}`,
+  });
+  expect(parseNirvanaRunReference(`run ${runId}`)).toBeNull();
+  expect(parseNirvanaRunReference("https://nirvana.attacker.example/runs/" + runId)).toBeNull();
+  expect(parseNirvanaRunReference(`https://nirvana.yandex-team.ru/flow/flow-42`)).toBeNull();
+  expect(
+    parseNirvanaRunReference(`https://nirvana.yandex-team.ru/flow/flow-42/not-a-run/graph`),
+  ).toBeNull();
+});
 
 it("captures a started workflow instance from the MCP text result", () => {
   expect(

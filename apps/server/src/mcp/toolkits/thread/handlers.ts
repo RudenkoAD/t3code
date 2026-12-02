@@ -1,4 +1,7 @@
 import * as NirvanaRuns from "../../../nirvana/NirvanaRunSubscriptionService.ts";
+import { parseNirvanaRunReference } from "../../../nirvana/NirvanaRunLaunchCapture.ts";
+import { nirvanaRunProvider } from "../../../nirvana/nirvanaRunAccess.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import {
   type CommandId,
   type RuntimeRequestId,
@@ -126,17 +129,37 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       () => [undefined],
       (input) =>
         Effect.gen(function* () {
-          const threadId = (yield* readThread(undefined, [])).projection.thread.id;
+          const { thread } = (yield* readThread(undefined, [])).projection;
+          const threadId = thread.id;
           const service = yield* NirvanaRuns.NirvanaRunSubscriptionService;
           const runId = yield* required(input.runId, "runId");
-          const actions = {
-            hide: service.hide,
-            restore: service.restore,
-            stop: service.stopWatching,
-            watch: service.resumeWatching,
-          };
-          if (input.action !== "list")
+          if (input.action === "watch") {
+            const settings = yield* ServerSettings.ServerSettingsService;
+            const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
+            if (!nirvanaRunProvider(thread, current)) {
+              return yield* new OrchestratorMcpFailure({
+                code: "capability_denied",
+                message:
+                  "Watching a Nirvana run requires an active work-profile chat with Nirvana enabled.",
+              });
+            }
+            const run = parseNirvanaRunReference(runId);
+            if (!run) {
+              return yield* new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message:
+                  "Pass the Nirvana execution URL or the full workflow instance UUID in runId.",
+              });
+            }
+            yield* service.watchRun({ threadId, ...run }).pipe(Effect.mapError(unavailable));
+          } else if (input.action !== "list") {
+            const actions = {
+              hide: service.hide,
+              restore: service.restore,
+              stop: service.stopWatching,
+            };
             yield* actions[input.action]({ threadId, runId }).pipe(Effect.mapError(unavailable));
+          }
           return { runs: yield* service.list({ threadId }).pipe(Effect.mapError(unavailable)) };
         }),
     ),

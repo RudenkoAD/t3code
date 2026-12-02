@@ -1,7 +1,7 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
+import { nirvanaRunControls } from "@t3tools/client-runtime/state/server";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { nirvanaRunControl } from "@t3tools/client-runtime/state/server";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { ListSection } from "../../components/ui/ListSection";
@@ -24,7 +24,7 @@ export function NirvanaRuns({
   const update = useAtomCommand(serverEnvironment.updateNirvanaRun);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  const changeRun = async (runId: string, action: "hide" | "restore" | "watch" | "stop") => {
+  const changeRun = async (runId: string, action: "hide" | "restore" | "watch") => {
     setActionError(null);
     const result = await update({ environmentId, input: { threadId, runId, action } });
     if (result._tag === "Failure") {
@@ -41,7 +41,6 @@ export function NirvanaRuns({
       <View className="gap-1 px-2 py-1">
         {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
         {(showHidden ? query.data : visible).map((run) => {
-          const control = nirvanaRunControl(run);
           const url = run.canonicalUrl;
           return (
             <View
@@ -60,15 +59,17 @@ export function NirvanaRuns({
               <Text className="text-xs text-foreground-secondary" numberOfLines={1}>
                 {run.readError ?? run.status ?? "Waiting for status"}
               </Text>
-              {control && canUpdate ? (
-                <Text
-                  className="px-1 py-2 text-xs text-primary"
-                  accessibilityRole="button"
-                  onPress={() => void changeRun(run.runId, control.action)}
-                >
-                  {control.label}
-                </Text>
-              ) : null}
+              {canUpdate &&
+                nirvanaRunControls(run).map((control) => (
+                  <Text
+                    key={control.action}
+                    className="px-1 py-2 text-xs text-primary"
+                    accessibilityRole="button"
+                    onPress={() => void changeRun(run.runId, control.action)}
+                  >
+                    {control.label}
+                  </Text>
+                ))}
             </View>
           );
         })}
@@ -78,7 +79,7 @@ export function NirvanaRuns({
             className="self-start py-1 text-xs text-foreground-secondary"
             onPress={() => setShowHidden(!showHidden)}
           >
-            {showHidden ? "Hide completed" : `Show hidden Nirvana runs (${hiddenCount})`}
+            {showHidden ? "Hide hidden runs" : `Show hidden Nirvana runs (${hiddenCount})`}
           </Text>
         ) : null}
       </View>
