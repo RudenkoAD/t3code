@@ -11,7 +11,7 @@ import {
 const GITHUB = sourceControlClients.get("github").changeRequest;
 const GITLAB = sourceControlClients.get("gitlab").changeRequest;
 
-import type { PullRequestAction } from "@t3tools/contracts";
+import { SourceControlProviderKind, type PullRequestAction } from "@t3tools/contracts";
 
 const ALL_PR_ACTIONS: readonly PullRequestAction[] = [
   "merge",
@@ -21,6 +21,8 @@ const ALL_PR_ACTIONS: readonly PullRequestAction[] = [
   "enable-auto-merge",
   "disable-auto-merge",
   "approve-workflows",
+  "disable-optional-checks",
+  "start-checks",
   "close",
   "reopen",
   "revert",
@@ -31,6 +33,7 @@ type Detail = Parameters<typeof allowedMergeMethods>[0];
 
 function detail(overrides: Partial<Detail> = {}): Detail {
   return {
+    provider: SourceControlProviderKind.make("github"),
     state: "open",
     isDraft: false,
     mergeability: "mergeable",
@@ -58,6 +61,35 @@ describe("mobile pull request actions", () => {
       ),
     ).toBe(false);
     expect(mergeUnavailableReason(detail(), false, GITHUB)).toContain("read-only");
+  });
+
+  it("requires Arcanum capability and permission before starting checks", () => {
+    const arcanum = detail({ provider: SourceControlProviderKind.make("arcanum") });
+    expect(canPerformPullRequestAction(arcanum, "start-checks")).toBe(true);
+    expect(
+      canPerformPullRequestAction(
+        detail({
+          provider: SourceControlProviderKind.make("arcanum"),
+          capabilities: { actions: [], mergeMethods: ["merge"] },
+        }),
+        "start-checks",
+      ),
+    ).toBe(false);
+    expect(
+      canPerformPullRequestAction(
+        detail({
+          provider: SourceControlProviderKind.make("arcanum"),
+          viewerPermissions: { actions: [] },
+        }),
+        "start-checks",
+      ),
+    ).toBe(false);
+    expect(
+      canPerformPullRequestAction(
+        detail({ provider: SourceControlProviderKind.make("arcanum"), state: "closed" }),
+        "start-checks",
+      ),
+    ).toBe(false);
   });
 
   it("blocks a conflicting PR's immediate merge and explains why", () => {

@@ -5,6 +5,7 @@ import type {
   ProjectScript,
   ResolvedKeybindingsConfig,
   ThreadId,
+  VcsDriverKind,
 } from "@t3tools/contracts";
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -25,6 +26,7 @@ import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
+import { NirvanaRuns } from "./NirvanaRuns";
 import {
   ThreadDetailsContext,
   ThreadDetailsUsage,
@@ -64,6 +66,7 @@ interface ThreadDetailsPanelProps extends Pick<
   projectId: ProjectId;
   worktreePath: string | null;
   isServerThread: boolean;
+  showNirvanaRuns: boolean;
   draftId?: DraftId;
   composerDraftTarget: ComposerThreadTarget;
   activeProjectName: string | undefined;
@@ -78,6 +81,7 @@ interface ThreadDetailsPanelProps extends Pick<
   isGitRepo: boolean;
   /** False when no worktree can come from this folder, so it offers no workspace modes. */
   offersWorkspaceModes: boolean;
+  vcsKind?: VcsDriverKind;
   envLocked: boolean;
   availableEnvironments: readonly EnvironmentOption[];
   autoEnvironmentLabel?: string | undefined;
@@ -134,6 +138,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     !isScratchProject(project, serverConfig.scratchWorkspaceRoot);
   const branchToolbarProps = {
     showGitControls: folderIsRepo,
+    ...(props.vcsKind ? { vcsKind: props.vcsKind } : {}),
     environmentId: props.environmentId,
     threadId: props.threadId,
     projectId: props.projectId,
@@ -326,6 +331,13 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           <>
             <div className="group/details-items">
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
+              {props.showNirvanaRuns && !props.draftId ? (
+                <NirvanaRuns
+                  key={props.threadId}
+                  environmentId={props.environmentId}
+                  threadId={props.threadId}
+                />
+              ) : null}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
               <div className="p-2 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">

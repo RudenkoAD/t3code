@@ -1,5 +1,5 @@
 import "~/index.css";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { Cause } from "effect";
 import { expect, it, vi } from "vite-plus/test";
@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   update:
     vi.fn<(input: unknown) => Promise<{ _tag: "Success" } | { _tag: "Failure"; cause: unknown }>>(),
   notify: vi.fn(),
+  essentialChecksNeedsThread: vi.fn(),
 }));
 vi.mock(
   import("~/state/pullRequests"),
@@ -20,9 +21,10 @@ vi.mock(
 );
 
 vi.mock(import("../ui/toast"), () => ({ toastManager: { add: mocks.notify } }) as never);
-vi.mock(import("~/state/server"), async () => {
+vi.mock(import("~/state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
-  return { primaryServerKeybindingsAtom: Atom.make([]) } as never;
+  const actual = (await original()) as typeof import("~/state/server");
+  return { ...actual, primaryServerKeybindingsAtom: Atom.make([]) };
 });
 vi.mock(import("~/browser/useOpenLink"), () => ({ useOpenLink: () => async () => {} }));
 vi.mock(import("./PullRequestThreadLinks"), () => ({ PullRequestThreadLinks: () => null }));
@@ -39,8 +41,10 @@ const environmentId = EnvironmentId.make("environment");
 
 // Tests restamp the detail on each reading; the menu takes that stamp beside it.
 type Detail = Parameters<typeof PullRequestActionsMenu>[0]["detail"] & { observedAt?: number };
+type MenuProps = Parameters<typeof PullRequestActionsMenu>[0];
 
 const openDetail: Detail = {
+  provider: SourceControlProviderKind.make("github"),
   url: "https://github.com/owner/repo/pull/7",
   state: "open",
   isDraft: false,
@@ -70,7 +74,8 @@ const openDetail: Detail = {
 function setup() {
   mocks.update.mockReset().mockResolvedValue({ _tag: "Success" });
   mocks.notify.mockReset();
-  return (detail: Detail = openDetail) => (
+  mocks.essentialChecksNeedsThread.mockReset();
+  return (detail: Detail = openDetail, overrides: Partial<MenuProps> = {}) => (
     <PullRequestActionsMenu
       environmentId={environmentId}
       reference={reference}
@@ -81,6 +86,7 @@ function setup() {
       threadRef={null}
       linkThreadRef={null}
       onThreadPickerOpenChange={() => {}}
+      onEssentialChecksNeedsThread={mocks.essentialChecksNeedsThread}
       refreshing={false}
       refreshFromHost={async () => {}}
       handoff={null}
@@ -115,6 +121,7 @@ function setup() {
       perform={async () => true}
       openOnHostText="Open on GitHub"
       copyReference={() => {}}
+      {...overrides}
     />
   );
 }
@@ -154,6 +161,34 @@ it("saves maintainer edits, locks while saving, and restores the saved value whe
       description: "Resource not accessible by integration",
     }),
   );
+});
+
+it("asks for a thread before opening Essential checks from the standalone page", async () => {
+  const control = setup();
+  await using screen = await render(
+    control({ ...openDetail, provider: SourceControlProviderKind.make("arcanum") }),
+  );
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Open Essential checks in Arcanum" }).click();
+  expect(mocks.essentialChecksNeedsThread).toHaveBeenCalledExactlyOnceWith();
+});
+
+it("starts Arcanum checks at low priority without replacing the Essential checks link", async () => {
+  const control = setup();
+  const perform = vi.fn();
+  await using screen = await render(
+    control(
+      { ...openDetail, provider: SourceControlProviderKind.make("arcanum") },
+      { can: (action) => action === "start-checks", perform },
+    ),
+  );
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Start checks (low priority)" }).click();
+  expect(perform).toHaveBeenCalledExactlyOnceWith("start-checks");
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Open Essential checks in Arcanum" }))
+    .toBeInTheDocument();
 });
 
 it("keeps a saved choice through a stale refresh, then follows the host", async () => {

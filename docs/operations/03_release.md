@@ -2,6 +2,40 @@
 
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
+## Local desktop fork
+
+On the personal fork, completing a requested product change includes publishing
+the next signed macOS arm64 patch release to GitHub. Follow the packaging and
+verification steps below as part of the same task unless the user defers release.
+
+For each local desktop release, commit the complete working tree on the fork
+branch before packaging. Review `git status --short`, stage all changes with
+`git add -A`, and review `git diff --cached --stat`. Include the version in the
+commit title, for example `chore(release): local desktop 0.1.22`.
+Build from that clean commit so the next release starts from the sources that
+shipped. Keep DMGs and ZIPs in the ignored `release-fork/` directory.
+
+For a macOS arm64 release, run the following from that worktree with the intended
+version. The build command creates its own temporary packaging directory.
+
+```sh
+node scripts/build-desktop-artifact.ts --platform mac --target dmg --arch arm64 \
+  --local-fork --build-version "$version" --output-dir "release-fork/$version"
+```
+
+To enable updates from GitHub Releases in `RudenkoAD/t3code`, add `--signed`
+to the macOS fork build above. Sign each release with the same trusted
+`T3 Code Local Fork` code-signing identity in the user keychain. Install the
+first signed DMG manually. Publish subsequent builds as the repository's latest
+regular release, attaching the DMG, ZIP, blockmaps, and `latest-mac.yml`.
+Keep the private key in the keychain.
+
+Verify the affected user flow in the packaged app before handing it over. Source
+tests and a valid DMG checksum alone cannot tell you which features were packaged.
+Check that `git status --porcelain` is empty and record the commit hash with the
+artifact when handing over the release.
+
+
 ## Channels and triggers
 
 - **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the **latest published nightly commit** (not `main` HEAD) using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.

@@ -200,13 +200,31 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         "origin",
         "https://dev.azure.com/Acme/Platform/_git/Tool.git",
       ]);
-
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
       expect(identity?.displayName).toBe("Acme/Platform/_git/Tool.git");
       expect(identity?.name).toBe("Tool.git");
       expect(sourceControlDefinitions.repositorySelector(identity)).toBe("Tool.git");
+    }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
+  );
+
+  it.effect("normalizes Arcanum's root HTTPS remote into a stable host key", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-repository-identity-arcanum-test-",
+      });
+
+      yield* git(cwd, ["init"]);
+      yield* git(cwd, ["remote", "add", "origin", "https://a.yandex-team.ru/arc_vcs"]);
+
+      const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
+      const identity = yield* resolver.resolve(cwd);
+
+      expect(identity?.canonicalKey).toBe("a.yandex-team.ru/arc_vcs");
+      expect(identity?.provider).toBe("arcanum");
+      expect(identity?.displayName).toBe("arc_vcs");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
 

@@ -2,6 +2,20 @@
 
 T3 Code integrates with GitHub, GitLab, Forgejo, Gitea, Bitbucket, Azure DevOps, GitCafe, Cursor Origin, Linear, and Jira Cloud to clone/publish repos, review and merge pull requests, manage issues, and watch CI.
 
+## Arc and Arcanum
+
+Add the project directory inside a mounted Arc checkout. The chat shows the current Arc branch, changed files, and the branch's Arcanum review. Use the source control menu in a writable task mount to commit selected files, push the branch, or create a review. Open the review link to inspect it in Arcanum. The Diff pane can show uncommitted changes or compare the current branch against its base. Create or switch task branches and mounts with your usual Arc workflow, then open the resulting project directory in T3. Use the shared trunk mount for inspection.
+
+Work and Personal select the agent's tools. Source control follows the checkout, so a Work project backed by Git still uses its configured Git host.
+
+## Review turn changes
+
+A turn's changed files and diff show only the turn's own work. When a turn pulls, merges, or rebases, the files Git brought in are left out. A file stays in the list when the turn edited it, committed it, or fixed a conflict in it. Use the branch comparison to review everything that changed against your base branch. Restore still returns the complete saved workspace.
+
+On web and desktop, open the Diff pane source picker and choose **Commits** to review one local commit at a time. The list shows the newest 100 commits in the branch comparison. A merge commit shows its changes against its first parent.
+
+A commit link from a supported code host opens in the Diff pane when the thread's repository has that commit locally, on any branch. Otherwise a pull request commit link opens the pull request. Other commit links follow your **Open links in** setting; on web, when that opens a new tab, T3 Code first shows an **Open link** button. Command/Ctrl+Click always opens the link in your browser. Commit links follow the **Open pull requests in T3 Code** setting in **Settings → Diffs**.
+
 ## Connect an account
 
 Install Git and authenticate on the machine running your T3 Code server (for remote environments, do this on the remote machine), then click **Rescan** in **Settings → Source control & issues**.
@@ -68,6 +82,8 @@ Threads can link multiple PRs (even across repos on the same host). Creating a P
 - **Watch / babysit a PR**: Ask an agent to watch or babysit a PR (or toggle it in **Linked items** / click the eye icon in thread details). The server polls every 2 minutes and wakes the agent on failed checks, passed required checks, new comments/reviews from others, conflicts, merge-queue drops, or merge/close.
   - Watched threads stay in the **Working** section while checks run (or until merge/close if the agent is waiting to act) and never auto-settle.
   - Watching stops automatically on merge/close, Stop, settle/archive, 10 comment-only wakes in a row, or 8 consecutive read failures. Subagents cannot watch PRs—the parent thread watches instead.
+
+A thread waiting for a watched pull request appears as **Waiting for PR** between updates.
 
 ## GitHub stacks
 

@@ -1030,7 +1030,6 @@ function CheckoutGitActionsControl({
     serverConfig?.availableEditors ?? [],
   );
   const threadToastData = activeThreadRef ? { threadRef: activeThreadRef } : undefined;
-  const canCreateFeatureBranch = canWriteSourceControl && (branchFollower?.canFollow() ?? true);
   const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
   const [dialogCommitMessage, setDialogCommitMessage] = useState("");
   const [excludedFiles, setExcludedFiles] = useState<ReadonlySet<string>>(new Set());
@@ -1063,8 +1062,12 @@ function CheckoutGitActionsControl({
   const changeRequestTerminology = sourceControlPresentation.terminology;
   const SourceControlIcon = sourceControlPresentation.Icon;
   const isRepo = gitStatus?.isRepo ?? true;
-  const hasPrimaryRemote = gitStatus?.hasPrimaryRemote ?? false;
+  const hasPrimaryRemote = gitStatus?.vcsKind === "arc" || (gitStatus?.hasPrimaryRemote ?? false);
   const gitStatusForActions = gitStatus;
+  const canCreateFeatureBranch =
+    canWriteSourceControl &&
+    gitStatusForActions?.vcsKind !== "arc" &&
+    (branchFollower?.canFollow() ?? true);
   const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
   const ignoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
@@ -1209,7 +1212,9 @@ function CheckoutGitActionsControl({
     if (
       activeEnvironmentId === null ||
       !readEnvironmentScope(activeEnvironmentId, AuthSourceControlWriteScope) ||
-      (featureBranch && branchFollower !== undefined && !branchFollower.canFollow())
+      (featureBranch &&
+        (gitStatusForActions?.vcsKind === "arc" ||
+          (branchFollower !== undefined && !branchFollower.canFollow())))
     )
       return false;
     const actionStatus = statusOverride ?? gitStatusForActions;

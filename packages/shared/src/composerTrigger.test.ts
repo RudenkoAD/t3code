@@ -6,8 +6,23 @@ import { assert, describe, expect, it } from "vite-plus/test";
 import {
   detectComposerTrigger,
   parseSideChatCommand,
+  resolveComposerLocalModeCommand,
   serializeComposerFileLink,
 } from "./composerTrigger.ts";
+
+describe("resolveComposerLocalModeCommand", () => {
+  it.each(["plan", "default"] as const)(
+    "only intercepts standalone /%s without attachments or context",
+    (mode) => {
+      expect(resolveComposerLocalModeCommand(`/${mode}`, "codex")).toBe(mode);
+      expect(
+        resolveComposerLocalModeCommand(`/${mode}`, "codex", { hasAttachments: true }),
+      ).toBeNull();
+      expect(resolveComposerLocalModeCommand(`/${mode}`, "codex", { hasContext: true })).toBeNull();
+      expect(resolveComposerLocalModeCommand(`please /${mode}`, "codex")).toBeNull();
+    },
+  );
+});
 import { resolveMarkdownFileLinkTarget } from "./markdownLinks.ts";
 
 interface MarkdownNode {

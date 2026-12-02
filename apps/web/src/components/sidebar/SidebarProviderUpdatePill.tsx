@@ -71,7 +71,17 @@ export function SidebarProviderUpdatePill() {
   }
 
   const openProviderSettings = () => {
-    void navigate({ to: "/settings/providers" });
+    void navigate({
+      to: "/settings/providers",
+      search: (current) => {
+        const { environmentId, ...rest } = current;
+        return {
+          ...rest,
+          ...(environmentId !== undefined ? { environmentId } : {}),
+          instanceId: current.instanceId,
+        };
+      },
+    });
   };
   const displayedView = renderedView?.key === view?.key ? view : (renderedView ?? view);
   const dismissAfterVisibleMs = displayedView?.dismissAfterVisibleMs;

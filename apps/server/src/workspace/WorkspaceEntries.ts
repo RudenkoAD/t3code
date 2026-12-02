@@ -5,6 +5,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -30,6 +31,7 @@ import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared
 
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import * as RepositoryLocator from "../vcs/RepositoryLocator.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
 
@@ -164,6 +166,7 @@ const MAX_PENDING_SYMLINK_TARGET_STATS = 2;
 /** @public */
 export const make = Effect.gen(function* () {
   const path = yield* Path.Path;
+  const fileSystem = yield* FileSystem.FileSystem;
   const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
   const workspaceSearchIndexes = yield* WorkspaceSearchIndex.WorkspaceSearchIndexMap;
   let pendingSymlinkTargetStats = 0;
@@ -182,6 +185,23 @@ export const make = Effect.gen(function* () {
       });
   };
   const vcsProcess = yield* VcsProcess.VcsProcess;
+
+  const isArcRepository = (cwd: string) =>
+    RepositoryLocator.locateRepositoryMarker(cwd, fileSystem, path).pipe(
+      Effect.map((marker) => marker?.kind === "arc"),
+    );
+
+  // Generic FileFinder scans recursively. Arc's lazy VFS must never be handed to it.
+  const assertRecursiveSearchSupported = Effect.fn(
+    "WorkspaceEntries.assertRecursiveSearchSupported",
+  )(function* (cwd: string) {
+    if (yield* isArcRepository(cwd)) {
+      return yield* new WorkspaceSearchIndex.WorkspaceSearchIndexCreateFailed({
+        cwd,
+        reason: "Recursive workspace search is disabled for Arc repositories.",
+      });
+    }
+  });
 
   const normalizeWorkspaceRoot = Effect.fn("WorkspaceEntries.normalizeWorkspaceRoot")(function* (
     cwd: string,
@@ -206,6 +226,7 @@ export const make = Effect.gen(function* () {
       const normalizedCwd = yield* normalizeWorkspaceRoot(cwd).pipe(
         Effect.orElseSucceed(() => cwd),
       );
+      if (yield* isArcRepository(normalizedCwd)) return;
       for (const variant of WorkspaceSearchIndex.WORKSPACE_SEARCH_INDEX_VARIANTS) {
         const indexKey = WorkspaceSearchIndex.workspaceSearchIndexKey(normalizedCwd, variant);
         if (!(yield* RcMap.has(workspaceSearchIndexes.rcMap, indexKey))) {
@@ -318,6 +339,7 @@ export const make = Effect.gen(function* () {
   const search: WorkspaceEntries["Service"]["search"] = Effect.fn("WorkspaceEntries.search")(
     function* (input) {
       const normalizedCwd = yield* normalizeWorkspaceRoot(input.cwd);
+      yield* assertRecursiveSearchSupported(normalizedCwd);
       const normalizedQuery = normalizeSearchQuery(input.query, {
         trimLeadingPattern: PATH_QUERY_PREFIX_PATTERN,
       });
@@ -421,6 +443,7 @@ export const make = Effect.gen(function* () {
     const normalizedCwd = yield* normalizeWorkspaceRoot(input.cwd);
     const indexKey = WorkspaceSearchIndex.workspaceSearchIndexKey(normalizedCwd, "content");
     markSearched(indexKey, yield* Clock.currentTimeMillis);
+    yield* assertRecursiveSearchSupported(normalizedCwd);
     return yield* Effect.gen(function* () {
       const searchIndex = yield* WorkspaceSearchIndex.WorkspaceSearchIndex;
       return yield* searchIndex.searchContents(input);
@@ -545,19 +568,24 @@ export const make = Effect.gen(function* () {
         let gitPrefix = "";
         // stdin avoids argument limits; ignore classification is optional without git/repositories.
         // ./ avoids leading : pathspec magic; check-ignore rejects --literal-pathspecs.
-        const checkIgnore = (paths: ReadonlyArray<string>) =>
-          vcsProcess
+        const checkIgnore = Effect.fn("WorkspaceEntries.checkIgnore")(function* (
+          paths: ReadonlyArray<string>,
+        ) {
+          const cwd = path.join(normalizedCwd, gitRoot);
+          if (yield* isArcRepository(cwd)) return undefined;
+          return yield* vcsProcess
             .run({
               operation: "WorkspaceEntries.list",
               command: "git",
               args: ["-c", "core.fsmonitor=false", "check-ignore", "-z", "--stdin"],
-              cwd: path.join(normalizedCwd, gitRoot),
+              cwd,
               stdin: `${paths.map((entryPath) => `./${entryPath.slice(gitPrefix.length)}`).join("\0")}\0`,
               allowNonZeroExit: true,
               timeoutMs: 10_000,
               maxOutputBytes: 16 * 1024 * 1024,
             })
             .pipe(Effect.orElseSucceed(() => undefined));
+        });
         // Git refuses paths inside a submodule (128) but still answers for nested clones.
         for (const nestedGitRoot of nestedGitRoots) {
           if ((yield* checkIgnore([`${nestedGitRoot}/.git`]))?.exitCode !== 128) continue;
@@ -598,6 +626,7 @@ export const make = Effect.gen(function* () {
       }
       const indexKey = WorkspaceSearchIndex.workspaceSearchIndexKey(normalizedCwd, "paths");
       markSearched(indexKey, yield* Clock.currentTimeMillis);
+      yield* assertRecursiveSearchSupported(normalizedCwd);
       return yield* Effect.gen(function* () {
         const searchIndex = yield* WorkspaceSearchIndex.WorkspaceSearchIndex;
         return yield* searchIndex.list();
@@ -609,6 +638,9 @@ export const make = Effect.gen(function* () {
     "WorkspaceEntries.listIgnoredFiles",
   )(function* (input) {
     const normalizedCwd = yield* normalizeWorkspaceRoot(input.cwd);
+    if (yield* isArcRepository(normalizedCwd)) {
+      return { files: [], truncated: false };
+    }
     // `--directory` reports a folder holding nothing but ignored files as one
     // `name/` entry, which is how `node_modules` and build output drop out.
     const result = yield* vcsProcess

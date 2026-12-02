@@ -1,3 +1,7 @@
+import * as NirvanaRuns from "../../../nirvana/NirvanaRunSubscriptionService.ts";
+import { parseNirvanaRunReference } from "../../../nirvana/NirvanaRunLaunchCapture.ts";
+import { nirvanaRunProvider } from "../../../nirvana/nirvanaRunAccess.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import {
   type CommandId,
   type RuntimeRequestId,
@@ -112,6 +116,54 @@ const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A,
 ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
 
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
+  t3_nirvana_runs: McpToolAccess.either(
+    (input) => input.action === "list",
+    McpToolAccess.reads(() =>
+      Effect.gen(function* () {
+        const threadId = (yield* readThread(undefined, [])).projection.thread.id;
+        const service = yield* NirvanaRuns.NirvanaRunSubscriptionService;
+        return { runs: yield* service.list({ threadId }).pipe(Effect.mapError(unavailable)) };
+      }),
+    ),
+    McpToolAccess.writesThreads(
+      () => [undefined],
+      (input) =>
+        Effect.gen(function* () {
+          const { thread } = (yield* readThread(undefined, [])).projection;
+          const threadId = thread.id;
+          const service = yield* NirvanaRuns.NirvanaRunSubscriptionService;
+          const runId = yield* required(input.runId, "runId");
+          if (input.action === "watch") {
+            const settings = yield* ServerSettings.ServerSettingsService;
+            const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
+            if (!nirvanaRunProvider(thread, current)) {
+              return yield* new OrchestratorMcpFailure({
+                code: "capability_denied",
+                message:
+                  "Watching a Nirvana run requires an active work-profile chat with Nirvana enabled.",
+              });
+            }
+            const run = parseNirvanaRunReference(runId);
+            if (!run) {
+              return yield* new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message:
+                  "Pass the Nirvana execution URL or the full workflow instance UUID in runId.",
+              });
+            }
+            yield* service.watchRun({ threadId, ...run }).pipe(Effect.mapError(unavailable));
+          } else if (input.action !== "list") {
+            const actions = {
+              hide: service.hide,
+              restore: service.restore,
+              stop: service.stopWatching,
+            };
+            yield* actions[input.action]({ threadId, runId }).pipe(Effect.mapError(unavailable));
+          }
+          return { runs: yield* service.list({ threadId }).pipe(Effect.mapError(unavailable)) };
+        }),
+    ),
+  ),
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;

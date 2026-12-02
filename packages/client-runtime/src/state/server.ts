@@ -9,6 +9,8 @@ import {
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
+  type NirvanaRun,
+  isNirvanaRunTerminal,
   type ProviderInstanceId,
   type ServerConfig,
   type ServerConfigStreamEvent,
@@ -1590,6 +1592,18 @@ export function createServerEnvironmentAtoms<R, E>(
 
   return {
     configValueAtom,
+    profileMcpInventory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:profile-mcp-inventory",
+      tag: WS_METHODS.profileMcpInventory,
+    }),
+    projectToolsInventory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:project:tools-inventory",
+      tag: WS_METHODS.projectToolsInventory,
+    }),
+    profileSetMcpServerEnabled: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:profile-set-mcp-server-enabled",
+      tag: WS_METHODS.profileSetMcpServerEnabled,
+    }),
     runStorageCleanup: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:run-storage-cleanup",
       tag: WS_METHODS.serverRunStorageCleanup,
@@ -1768,6 +1782,14 @@ export function createServerEnvironmentAtoms<R, E>(
         const snapshot = liveWorkflowSnapshot(environmentId);
         return Atom.make((get) => snapshot(get)?.definition?.revision);
       },
+    }),
+    nirvanaRuns: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:nirvana:runs",
+      tag: WS_METHODS.nirvanaRunsSubscribe,
+    }),
+    updateNirvanaRun: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:nirvana:update",
+      tag: WS_METHODS.nirvanaRunsUpdate,
     }),
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",
@@ -2163,4 +2185,14 @@ export function createServerEnvironmentAtoms<R, E>(
       },
     }),
   };
+}
+
+const hideRun = { action: "hide", label: "Hide" } as const;
+const restoreRun = { action: "restore", label: "Restore" } as const;
+const watchRun = { action: "watch", label: "Watch" } as const;
+
+export function nirvanaRunControls(run: NirvanaRun) {
+  if (run.hidden) return [restoreRun];
+  if (!run.watching && !isNirvanaRunTerminal(run.status)) return [watchRun, hideRun];
+  return [hideRun];
 }

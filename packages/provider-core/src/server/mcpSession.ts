@@ -5,6 +5,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 /**
  * Sent by MCP clients that cannot defer tools themselves. `"deferred"` lists a core set plus
@@ -46,6 +47,11 @@ export const EMPTY_MCP_PROVIDER_SESSION_TOOLS: McpProviderSessionTools = {
   fingerprint: "",
 };
 
+export const NativeProjectToolPolicy = Schema.Struct({
+  deniedMcpServers: Schema.Array(Schema.String),
+  deniedSkills: Schema.Array(Schema.String),
+});
+
 export interface McpProviderSessionConfig {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -56,6 +62,7 @@ export interface McpProviderSessionConfig {
   /** Omit preview_* instructions when the user withholds agent browser access. */
   readonly browserToolsAvailable: boolean;
   readonly capabilities?: ReadonlySet<string>;
+  readonly nativeToolPolicy?: typeof NativeProjectToolPolicy.Type | undefined;
   readonly agentDeviceEnvironment?: Readonly<Record<string, string>>;
   /** True while a delegated task this thread started will wake it with its result. */
   readonly hasPendingWake?: Effect.Effect<boolean>;

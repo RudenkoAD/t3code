@@ -188,6 +188,14 @@ export function PullRequestChecksRow(props: RowProps) {
               }
             />
           ) : null}
+          {action.available("start-checks") ? (
+            <PullRequestCardRow
+              title="Start checks (low priority)"
+              icon="checkmark"
+              detail="Run Arcanum CI checks without runtime guarantees."
+              onPress={() => void action.perform("start-checks")}
+            />
+          ) : null}
           {[...props.pr.checks]
             .sort((a, b) => CHECK_PRIORITY[a.status] - CHECK_PRIORITY[b.status])
             .map((check) => {

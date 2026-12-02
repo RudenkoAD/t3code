@@ -74,6 +74,7 @@ export function useNewProject() {
     input: {
       readonly environmentId: EnvironmentId;
       readonly name: string;
+      readonly profile?: "work" | "personal";
       readonly publishTo: NewProjectPublishTarget | null;
     },
     openProject: (projectRef: ScopedProjectRef, project: EnvironmentProject) => Promise<void>,

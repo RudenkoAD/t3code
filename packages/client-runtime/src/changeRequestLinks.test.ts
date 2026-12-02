@@ -128,6 +128,23 @@ describe("resolveChangeRequestLinkTarget", () => {
     ).toEqual({ project: sibling, host: "github.com", repository: "acme/app", number: 7 });
   });
 
+  it("uses an in-scope project for Arcanum even without an Arcadia checkout", () => {
+    expect(
+      resolveChangeRequestLinkTarget({
+        url: "https://a.yandex-team.ru/review/42",
+        projects: [sibling],
+        configLoaded: loaded,
+        environmentId: local,
+        lendHostProject: false,
+      }),
+    ).toEqual({
+      project: sibling,
+      host: "a.yandex-team.ru",
+      repository: "arc_vcs",
+      number: 42,
+    });
+  });
+
   it("only borrows a host project for views that can show any repository on the host", () => {
     expect(
       resolveChangeRequestLinkTarget({

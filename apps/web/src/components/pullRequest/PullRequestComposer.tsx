@@ -67,8 +67,12 @@ export function PullRequestComposer({
   }
 
   const canComment = detail.capabilities.comment && detail.viewerPermissions.comment;
-  const verdicts = detail.capabilities.review.verdicts.filter((verdict) =>
-    detail.viewerPermissions.verdicts.includes(verdict),
+  const verdicts = detail.capabilities.review.verdicts.filter(
+    (verdict) =>
+      detail.viewerPermissions.verdicts.includes(verdict) &&
+      (detail.provider !== "arcanum" ||
+        verdict !== "approve" ||
+        detail.reviewIterationId !== undefined),
   );
   if (!canComment && verdicts.length === 0) return null;
 
@@ -222,9 +226,11 @@ export function PullRequestComposer({
               active={open && mode === "review"}
               environmentId={environmentId}
               reference={reference}
+              reviewIterationId={detail.reviewIterationId}
               headSha={shownHeadSha}
               completionScope={pullRequestCompletionScope(detail, environmentId, reference)}
               term={term}
+              approveLabel={detail.provider === "arcanum" ? "Ship" : undefined}
               verdicts={verdicts}
               requestChangesSummaryRequired={sourceControlClients
                 .get(detail.provider)

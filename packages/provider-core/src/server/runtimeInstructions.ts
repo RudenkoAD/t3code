@@ -19,6 +19,7 @@ If available, call link_issue for each issue you take on or file, even via CLI; 
 export function buildRuntimeInstructions(runtime: {
   readonly harness: string;
   readonly agentFeedback?: AgentFeedbackMode;
+  readonly nirvanaRuns?: boolean;
   readonly model?: string | undefined;
   readonly modelName?: string | undefined;
   readonly reasoningEffort?: string | undefined;
@@ -44,7 +45,12 @@ export function buildRuntimeInstructions(runtime: {
     runtime.pullRequestLinking === false
       ? runtimeInfo
       : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
-  return [linked + feedback, ...(workspace === "" ? [] : [workspace])].join("\n\n");
+  const nirvana = runtime.nirvanaRuns
+    ? "After starting a graph through Nirvana MCP, confirm it is watching with t3_nirvana_runs (list). When asked to watch an existing execution, call t3_nirvana_runs (watch) with the supplied run URL or instance UUID in runId. When waiting is the only work left, end the turn. T3 wakes this chat on actionable errors and final results."
+    : "";
+  return [linked + feedback, nirvana, ...(workspace === "" ? [] : [workspace])]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function toSingleLine(value: string): string {

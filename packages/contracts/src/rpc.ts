@@ -43,10 +43,24 @@ import {
   ChatGptHandoffInput,
   ChatGptHandoffState,
 } from "./providerSetup.ts";
+import { NirvanaRun, NirvanaRunError, NirvanaRunsInput, NirvanaUpdateInput } from "./nirvana.ts";
+import {
+  CodexRealtimeError,
+  CodexRealtimeStartInput,
+  CodexRealtimeStartResult,
+  CodexRealtimeStopInput,
+} from "./codexRealtime.ts";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
+import { ArcActionProgressEvent, ArcRunActionInput, ArcWorkflowError } from "./arc.ts";
+import {
+  ProfileMcpInventoryInput,
+  ProfileMcpInventoryResult,
+  ProfileMcpServerToggleError,
+  ProfileSetMcpServerEnabledInput,
+} from "./profileMcpInventory.ts";
 import {
   EnvironmentId,
   IsoDateTime,
@@ -56,6 +70,11 @@ import {
   TrimmedNonEmptyString,
   TurnItemId,
 } from "./baseSchemas.ts";
+import {
+  ProjectToolsInventoryError,
+  ProjectToolsInventoryInput,
+  ProjectToolsInventoryResult,
+} from "./projectToolsInventory.ts";
 import { SecretSourceCheckResult } from "./settingsSecretValue.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
@@ -556,6 +575,10 @@ export const WS_METHODS = {
   providerInstallCancel: "provider.install.cancel",
   providerInstallSubscribe: "provider.install.subscribe",
   providerInstallRemove: "provider.install.remove",
+  nirvanaRunsSubscribe: "nirvana.runs.subscribe",
+  nirvanaRunsUpdate: "nirvana.runs.update",
+  codexRealtimeStart: "codex.realtime.start",
+  codexRealtimeStop: "codex.realtime.stop",
 
   vcsPull: "vcs.pull",
   vcsRefreshStatus: "vcs.refreshStatus",
@@ -567,6 +590,7 @@ export const WS_METHODS = {
   vcsInit: "vcs.init",
 
   gitRunStackedAction: "git.runStackedAction",
+  arcRunAction: "arc.runAction",
   gitResolvePullRequest: "git.resolvePullRequest",
   gitPreparePullRequestThread: "git.preparePullRequestThread",
 
@@ -605,6 +629,9 @@ export const WS_METHODS = {
 
   serverProbe: "server.probe",
   serverGetConfig: "server.getConfig",
+  profileMcpInventory: "profile.mcpInventory",
+  profileSetMcpServerEnabled: "profile.setMcpServerEnabled",
+  projectToolsInventory: "project.toolsInventory",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
   toolsList: "tools.list",
@@ -796,6 +823,24 @@ const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
   error: Schema.Union([KeybindingsConfigError, ServerSettingsError, EnvironmentAuthorizationError]),
 });
 
+const WsProfileMcpInventoryRpc = Rpc.make(WS_METHODS.profileMcpInventory, {
+  payload: ProfileMcpInventoryInput,
+  success: ProfileMcpInventoryResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsProfileSetMcpServerEnabledRpc = Rpc.make(WS_METHODS.profileSetMcpServerEnabled, {
+  payload: ProfileSetMcpServerEnabledInput,
+  success: ProfileMcpInventoryResult,
+  error: Schema.Union([ProfileMcpServerToggleError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectToolsInventoryRpc = Rpc.make(WS_METHODS.projectToolsInventory, {
+  payload: ProjectToolsInventoryInput,
+  success: ProjectToolsInventoryResult,
+  error: Schema.Union([ProjectToolsInventoryError, EnvironmentAuthorizationError]),
+});
+
 export const WsServerRefreshProvidersRpc = Rpc.make(WS_METHODS.serverRefreshProviders, {
   payload: Schema.Struct({
     instanceId: Schema.optional(ProviderInstanceId),
@@ -909,6 +954,28 @@ const WsProviderAuthRemoveMethodRpc = Rpc.make(WS_METHODS.providerAuthRemoveMeth
   payload: ProviderAuthRemoveMethodInput,
   success: ProviderAuthState,
   error: ProviderSetupRpcError,
+});
+
+const WsNirvanaRunsSubscribeRpc = Rpc.make(WS_METHODS.nirvanaRunsSubscribe, {
+  payload: NirvanaRunsInput,
+  success: Schema.Array(NirvanaRun),
+  error: Schema.Union([NirvanaRunError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+const WsNirvanaRunsUpdateRpc = Rpc.make(WS_METHODS.nirvanaRunsUpdate, {
+  payload: NirvanaUpdateInput,
+  error: Schema.Union([NirvanaRunError, EnvironmentAuthorizationError]),
+});
+
+const WsCodexRealtimeStartRpc = Rpc.make(WS_METHODS.codexRealtimeStart, {
+  payload: CodexRealtimeStartInput,
+  success: CodexRealtimeStartResult,
+  error: Schema.Union([CodexRealtimeError, EnvironmentAuthorizationError]),
+});
+
+const WsCodexRealtimeStopRpc = Rpc.make(WS_METHODS.codexRealtimeStop, {
+  payload: CodexRealtimeStopInput,
+  error: Schema.Union([CodexRealtimeError, EnvironmentAuthorizationError]),
 });
 
 const WsProviderAuthLogoutRpc = Rpc.make(WS_METHODS.providerAuthLogout, {
@@ -1993,6 +2060,13 @@ const WsGitRunStackedActionRpc = Rpc.make(WS_METHODS.gitRunStackedAction, {
   stream: true,
 });
 
+const WsArcRunActionRpc = Rpc.make(WS_METHODS.arcRunAction, {
+  payload: ArcRunActionInput,
+  success: ArcActionProgressEvent,
+  error: Schema.Union([ArcWorkflowError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
 const WsGitResolvePullRequestRpc = Rpc.make(WS_METHODS.gitResolvePullRequest, {
   payload: GitPullRequestRefInput,
   success: GitResolvePullRequestResult,
@@ -2622,6 +2696,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,
+  WsProfileMcpInventoryRpc,
+  WsProfileSetMcpServerEnabledRpc,
+  WsProjectToolsInventoryRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
   WsServerUpdateProviderRpc,
@@ -2634,6 +2711,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderAuthRespondRpc,
   WsProviderAuthCancelRpc,
   WsProviderAuthRemoveMethodRpc,
+  WsNirvanaRunsSubscribeRpc,
+  WsNirvanaRunsUpdateRpc,
+  WsCodexRealtimeStartRpc,
+  WsCodexRealtimeStopRpc,
   WsProviderAuthLogoutRpc,
   WsProviderAuthSubscribeRpc,
   WsProviderInstallStartRpc,
@@ -2804,6 +2885,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsPullRpc,
   WsVcsRefreshStatusRpc,
   WsGitRunStackedActionRpc,
+  WsArcRunActionRpc,
   WsGitResolvePullRequestRpc,
   WsGitPreparePullRequestThreadRpc,
   WsVcsListRefsRpc,

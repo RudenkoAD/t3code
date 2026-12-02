@@ -3,6 +3,17 @@ import { parseMarkdownFileLink } from "./markdownLinks.ts";
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
 export type ComposerSlashCommand = "model" | "plan" | "default";
 
+export function resolveComposerLocalModeCommand(
+  prompt: string,
+  selectedProvider: string | undefined,
+  content: { readonly hasAttachments?: boolean; readonly hasContext?: boolean } = {},
+): "plan" | "default" | null {
+  if (selectedProvider !== "codex") return null;
+  if (content.hasAttachments || content.hasContext) return null;
+  const command = prompt.trim();
+  return command === "/plan" ? "plan" : command === "/default" ? "default" : null;
+}
+
 export interface ComposerTrigger {
   kind: ComposerTriggerKind;
   query: string;

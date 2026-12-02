@@ -47,9 +47,11 @@ import { scopedThreadKey } from "../../lib/scopedEntities";
 import {
   getComposerDraftSnapshot,
   setComposerDraftText,
+  updateComposerDraftSettings,
   composerContextImportsAtom,
   countComposerDraftAttachmentsAfterSelection,
   useComposerDraft,
+  useComposerDraftSettings,
   useComposerDraftResetGeneration,
 } from "../../state/use-composer-drafts";
 import { keptQueuedEditAttachments, type QueuedRunEdit } from "../../state/queued-run-edit";
@@ -59,6 +61,7 @@ import { useMentionableEnvironments } from "../../state/environments";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentScopeDenied } from "../../state/session";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { resolveComposerLocalModeCommand } from "@t3tools/shared/composerTrigger";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -310,6 +313,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     attachments: draftAttachments,
     context: draftContext,
   } = useComposerDraft(composerDraftKey);
+  const composerModeDraft = useComposerDraftSettings(composerDraftKey);
   const queuedEdit = props.queuedEdit ?? null;
   const queuedEditAttachments =
     queuedEdit === null ? [] : keptQueuedEditAttachments(queuedEdit.edit, draftContext);
@@ -462,6 +466,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     modelProviders: props.serverConfig?.providers,
     ...(props.onFreshSession === undefined ? {} : { onFreshSession: props.onFreshSession }),
     offersSideChat: props.offersSideChat === true,
+    offersCodexInteractionModes: selectedProviderStatus?.driver === "codex",
+    hasAttachments:
+      draftAttachments.length > 0 ||
+      queuedEditAttachments.length > 0 ||
+      (draftContext?.records.length ?? 0) > 0,
+    onInteractionModeChange: (mode) =>
+      updateComposerDraftSettings(composerDraftKey, { interactionMode: mode }),
   });
   const voiceInput = useVoiceInputController({
     ownerKey: composerDraftKey,
@@ -582,6 +593,20 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     inFlightThreadIdsRef.current.add(threadKey);
     await inputRef.current?.flushPendingInput();
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
+    const modeCommand = resolveComposerLocalModeCommand(
+      draftAtSend.text,
+      selectedProviderStatus?.driver,
+      {
+        hasAttachments: draftAtSend.attachments.length > 0,
+        hasContext: (draftAtSend.context?.records.length ?? 0) > 0,
+      },
+    );
+    if (modeCommand !== null) {
+      updateComposerDraftSettings(composerDraftKey, { interactionMode: modeCommand });
+      onChangeDraftMessage("");
+      inFlightThreadIdsRef.current.delete(threadKey);
+      return;
+    }
     const stillSendable = () => {
       const draft = getComposerDraftSnapshot(composerDraftKey);
       return (
@@ -1070,6 +1095,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 >
                   {compactControl}
                   {modelControl}
+                  {selectedProviderStatus?.driver === "codex" &&
+                  (composerModeDraft.interactionMode ?? props.selectedThread.interactionMode) ===
+                    "plan" ? (
+                    <Text className="text-foreground-muted px-1.5 text-2xs font-t3-semibold">
+                      Plan
+                    </Text>
+                  ) : null}
                 </Animated.View>
                 <ComposerDictationStartAction
                   ref={dictationStartRef}

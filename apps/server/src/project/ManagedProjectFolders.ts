@@ -2,6 +2,7 @@ import {
   CommandId,
   GitCommandError,
   type GitManagerServiceError,
+  type ProjectProfile,
   ProjectId,
   type ProjectScript,
   type ThreadId,
@@ -125,6 +126,7 @@ export class ManagedProjectFolders extends Context.Service<
     readonly createNamedProject: (input: {
       readonly name: string;
       readonly scripts?: readonly ProjectScript[];
+      readonly profile?: ProjectProfile;
     }) => Effect.Effect<
       {
         readonly projectId: ProjectId;
@@ -491,6 +493,7 @@ const make = Effect.gen(function* () {
         commandId: CommandId.make(`named-project:${id}`),
         projectId: ProjectId.make(id),
         title: input.name,
+        ...(input.profile === undefined ? {} : { profile: input.profile }),
         workspaceRoot,
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
       })

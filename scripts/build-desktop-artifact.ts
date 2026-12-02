@@ -187,6 +187,7 @@ interface BuildCliInput {
   readonly signed: Option.Option<boolean>;
   readonly verbose: Option.Option<boolean>;
   readonly mockUpdates: Option.Option<boolean>;
+  readonly localFork: Option.Option<boolean>;
   readonly mockUpdateServerPort: Option.Option<number>;
   readonly wslRuntime: Option.Option<string>;
 }
@@ -958,6 +959,7 @@ interface ResolvedBuildOptions {
   readonly signed: boolean;
   readonly verbose: boolean;
   readonly mockUpdates: boolean;
+  readonly localFork: boolean;
   readonly mockUpdateServerPort: number | undefined;
   readonly wslRuntime: string | undefined;
 }
@@ -1659,6 +1661,7 @@ const BuildEnvConfig = Config.all({
   signed: Config.Boolean("T3CODE_DESKTOP_SIGNED").pipe(Config.withDefault(false)),
   verbose: Config.Boolean("T3CODE_DESKTOP_VERBOSE").pipe(Config.withDefault(false)),
   mockUpdates: Config.Boolean("T3CODE_DESKTOP_MOCK_UPDATES").pipe(Config.withDefault(false)),
+  localFork: Config.Boolean("T3CODE_DESKTOP_LOCAL_FORK").pipe(Config.withDefault(false)),
   mockUpdateServerPort: Config.String("T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(Config.option),
   wslRuntime: Config.String("T3CODE_DESKTOP_WSL_RUNTIME").pipe(Config.option),
 });
@@ -1740,6 +1743,7 @@ export const resolveBuildOptions = Effect.fn("resolveBuildOptions")(function* (
   const verbose = resolveBooleanFlag(input.verbose, env.verbose);
 
   const mockUpdates = resolveBooleanFlag(input.mockUpdates, env.mockUpdates);
+  const localFork = resolveBooleanFlag(input.localFork, env.localFork);
   const configuredMockUpdateServerPort = Option.getOrUndefined(env.mockUpdateServerPort);
   const mockUpdateServerPort =
     Option.getOrUndefined(input.mockUpdateServerPort) ??
@@ -1765,6 +1769,7 @@ export const resolveBuildOptions = Effect.fn("resolveBuildOptions")(function* (
     signed,
     verbose,
     mockUpdates,
+    localFork,
     mockUpdateServerPort,
     wslRuntime,
   } satisfies ResolvedBuildOptions;
@@ -1806,6 +1811,35 @@ export class DesktopBuildAlreadyRunningError extends Schema.TaggedError<DesktopB
     return `Another desktop build owns '${this.lockPath}'. Wait for it to finish. If a build was killed, confirm no desktop build is running, inspect and restore any changed release manifests, then remove this lock.`;
   }
 }
+
+class LocalForkBuildSourceError extends Schema.TaggedError<LocalForkBuildSourceError>()(
+  "LocalForkBuildSourceError",
+  { message: Schema.String },
+) {}
+
+export const assertLocalForkBuildSource = Effect.fn("assertLocalForkBuildSource")(function* (
+  repoRoot: string,
+  skipBuild: boolean,
+) {
+  if (skipBuild) {
+    return yield* new LocalForkBuildSourceError({
+      message: "Local fork releases must compile the current sources. Disable skip-build.",
+    });
+  }
+  const fs = yield* FileSystem.FileSystem;
+  const result = yield* spawnAndCollectOutput(
+    ChildProcess.make("git", ["rev-parse", "--show-toplevel"], { cwd: repoRoot }),
+  );
+  if (
+    result.exitCode !== 0 ||
+    (yield* fs.realPath(result.stdout.trim())) !== (yield* fs.realPath(repoRoot))
+  ) {
+    return yield* new LocalForkBuildSourceError({
+      message:
+        "Build the local fork from the root of the Git worktree containing the intended changes. Exported source snapshots can omit unstaged files.",
+    });
+  }
+});
 
 const withDesktopBuildLock = Effect.fn("withDesktopBuildLock")(function* <A, E, R>(
   repoRoot: string,
@@ -2762,6 +2796,10 @@ export function isDesktopPreviewVersion(version: string): boolean {
   return /-pr\./.test(version) || /-preview\.\d{8}\.\d+$/.test(version);
 }
 
+export function isDesktopLocalForkVersion(version: string): boolean {
+  return version.endsWith("-local-fork");
+}
+
 export function resolveDesktopWebAssetBrand(version: string): WebAssetBrand {
   return resolveWebAssetBrandForChannel(resolveDesktopUpdateChannel(version));
 }
@@ -2798,6 +2836,7 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 }
 
 export function resolveDesktopProductName(version: string): string {
+  if (isDesktopLocalForkVersion(version)) return "T3 Code (Local Fork)";
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "T3 Code (Nightly)"
     : (desktopPackageJson.productName ?? "T3 Code");
@@ -2818,6 +2857,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     | undefined,
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
+  localFork = false,
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
@@ -2867,7 +2907,16 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
+  if (localFork && signed && platform === "mac") {
+    buildConfig.forceCodeSigning = true;
+    buildConfig.publish = [
+      { provider: "github", owner: "RudenkoAD", repo: "t3code", releaseType: "release" },
+    ];
+  } else if (
+    !localFork &&
+    !isDesktopLocalForkVersion(version) &&
+    !isDesktopPreviewVersion(version)
+  ) {
     const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
@@ -2886,6 +2935,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     const repoRoot = yield* RepoRoot;
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
+      ...(localFork ? { identity: signed ? "T3 Code Local Fork" : "-" } : {}),
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
       extendInfo: {
@@ -2904,7 +2954,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         NSCameraUsageDescription:
           "T3 Code lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents use the microphone.",
+          "T3 Code uses your microphone for dictation, live voice conversations, and commands you run.",
         NSAppleEventsUsageDescription:
           "T3 Code lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
@@ -3746,8 +3796,13 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       }),
   });
 
-  const appVersion =
+  const sourceVersion =
     options.version ?? resolveTaggedSourceVersion(repoRoot, serverPackageJson.version);
+  const appVersion = options.localFork
+    ? isDesktopLocalForkVersion(sourceVersion)
+      ? sourceVersion
+      : `${sourceVersion}-local-fork`
+    : sourceVersion;
   const iconAssets = resolveDesktopBuildIconAssets(appVersion);
   const commitHash = yield* resolveGitCommitHash(repoRoot);
   const mkdir = options.keepStage ? fs.makeTempDirectory : fs.makeTempDirectoryScoped;
@@ -3916,7 +3971,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
   const configuredMacPasskeySigning =
-    options.platform === "mac" && options.signed
+    options.platform === "mac" && options.signed && !options.localFork
       ? yield* Effect.try({
           try: () => resolveMacPasskeySigningConfiguration(loadRepoEnv({ repoRoot })),
           catch: MacPasskeySigningConfigurationResolutionError.fromCause,
@@ -4002,6 +4057,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         : undefined,
       bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
       options.arch,
+      options.localFork,
     ),
     dependencies: stageDependencies,
     devDependencies: {
@@ -4209,6 +4265,7 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
   options: ResolvedBuildOptions,
 ) {
   const repoRoot = yield* RepoRoot;
+  if (options.localFork) yield* assertLocalForkBuildSource(repoRoot, options.skipBuild);
   return yield* withDesktopBuildLock(repoRoot, buildDesktopArtifactUnlocked(options));
 });
 
@@ -4286,12 +4343,18 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
   ),
   signed: Flag.Boolean("signed").pipe(
     Flag.withDescription(
-      "Enable signing/notarization discovery; Windows uses Azure Trusted Signing (env: T3CODE_DESKTOP_SIGNED).",
+      "Enable signing discovery; signed local fork macOS builds use the RudenkoAD update feed. (env: T3CODE_DESKTOP_SIGNED).",
     ),
     Flag.optional,
   ),
   verbose: Flag.Boolean("verbose").pipe(
     Flag.withDescription("Stream subprocess stdout (env: T3CODE_DESKTOP_VERBOSE)."),
+    Flag.optional,
+  ),
+  localFork: Flag.Boolean("local-fork").pipe(
+    Flag.withDescription(
+      "Build a distinct local fork; updates are enabled only with --signed (env: T3CODE_DESKTOP_LOCAL_FORK).",
+    ),
     Flag.optional,
   ),
   mockUpdates: Flag.Boolean("mock-updates").pipe(

@@ -53,6 +53,7 @@ import {
   sameProjectFolders,
 } from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as RepositoryLocator from "../vcs/RepositoryLocator.ts";
 
 export interface ProjectCreateInput extends ProjectCreatePayload {
   readonly commandId: CommandId;
@@ -272,10 +273,9 @@ export const make = Effect.gen(function* () {
     if (row.deletedAt === null) {
       yield* syncFolders(row).pipe(Effect.ignoreCause({ log: true }), Effect.forkIn(scope));
     }
+    // Deleted rows are returned by delete retries; enrichment must not change across retries.
     const enrichment =
-      row.deletedAt === null
-        ? yield* projectEnrichment.getAvailable(row.workspaceRoot)
-        : yield* projectEnrichment.peek(row.workspaceRoot);
+      row.deletedAt === null ? yield* projectEnrichment.getAvailable(row.workspaceRoot) : null;
     return toProject(row, enrichment);
   });
 
@@ -392,6 +392,13 @@ export const make = Effect.gen(function* () {
     });
   });
 
+  const inferProjectProfile = Effect.fn("ProjectService.inferProjectProfile")(function* (
+    workspaceRoot: string,
+  ) {
+    const marker = yield* RepositoryLocator.locateRepositoryMarker(workspaceRoot, fileSystem, path);
+    return marker?.kind === "arc" ? ("work" as const) : ("personal" as const);
+  });
+
   const commit = Effect.fn("ProjectService.commit")(function* (
     initial: ProjectCommand,
     // Decides the command from the row as it is under the project's lock; null commits nothing.
@@ -435,13 +442,33 @@ export const make = Effect.gen(function* () {
         now,
       });
       if (Result.isSuccess(planned)) {
-        const { receipt, committed } = yield* eventSink.commitProjectCommand({
+        const persist = eventSink.commitProjectCommand({
           commandId: command.commandId,
           projectId,
           commandType: command.type,
           acceptedAt: now,
           event: planned.success,
         });
+        const profile = command.type === "project.create" ? command.profile : undefined;
+        if (profile === undefined) {
+          const { receipt, committed } = yield* persist;
+          if (committed && onCommitted !== undefined) yield* onCommitted;
+          return { receipt };
+        }
+        const { receipt, committed } = yield* Effect.acquireUseRelease(
+          Effect.gen(function* () {
+            const previous = (yield* serverSettings.getSettings).projectProfiles[projectId];
+            yield* serverSettings.updateSettings({ projectProfiles: { [projectId]: profile } });
+            return previous;
+          }),
+          () => Effect.uninterruptible(persist),
+          (previous, exit) =>
+            Exit.isSuccess(exit) && exit.value.committed
+              ? Effect.void
+              : serverSettings
+                  .updateSettings({ projectProfiles: { [projectId]: previous ?? null } })
+                  .pipe(Effect.ignoreCause({ log: true })),
+        );
         if (committed && onCommitted !== undefined) yield* onCommitted;
         return { receipt };
       }
@@ -605,12 +632,25 @@ export const make = Effect.gen(function* () {
         workspaceRoot,
         input.trackedFolders ?? [],
       );
+      const settings = yield* serverSettings.getSettings.pipe(
+        Effect.mapError(
+          (cause) =>
+            new ProjectOperationError({
+              operation: "dispatch-project-command",
+              projectId: input.projectId,
+              cause,
+            }),
+        ),
+      );
+      const storedProfile = settings.projectProfiles[input.projectId];
+      const profile = input.profile ?? storedProfile ?? (yield* inferProjectProfile(workspaceRoot));
       yield* commit(
         {
           type: "project.create",
           commandId: input.commandId,
           projectId: input.projectId,
           title: input.title,
+          profile,
           workspaceRoot,
           ...(input.defaultModelSelection === undefined
             ? {}
@@ -838,6 +878,7 @@ export const make = Effect.gen(function* () {
           projectSettingsOverrides: {
             [projectId]: deletedProjectOverridePatch(projectSettingsOverrides[projectId]),
           },
+          projectProfiles: { [projectId]: null },
         }),
       ),
       Effect.asVoid,

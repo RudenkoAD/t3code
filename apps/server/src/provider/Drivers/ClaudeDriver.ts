@@ -1,4 +1,10 @@
-import { ClaudeSettings, ProviderDriverKind, type ServerProvider } from "@t3tools/contracts";
+import {
+  ClaudeSettings,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  profileProviderInstanceBaseId,
+  type ServerProvider,
+} from "@t3tools/contracts";
 import * as Cache from "effect/Cache";
 import type * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -69,6 +75,7 @@ import {
 } from "./ClaudeHome.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeClaudeMaintenanceResolution } from "./ClaudeMaintenance.ts";
+import { profileProviderHomeDirectory } from "../profileProviderHome.ts";
 const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
@@ -136,8 +143,23 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       instanceId,
     });
     const homeDirectory = yield* HostProcess.HomeDirectory;
+    const parsedProfileInstance = profileProviderInstanceBaseId(instanceId);
+    const profile =
+      parsedProfileInstance?.baseId === ProviderInstanceId.make("claudeAgent")
+        ? parsedProfileInstance.profile
+        : undefined;
     const effectiveConfig = {
       ...config,
+      ...(profile === undefined
+        ? {}
+        : {
+            homePath: profileProviderHomeDirectory(
+              path,
+              path.join(stateDir, "profiles"),
+              profile,
+              "claude",
+            ),
+          }),
       enabled,
       binaryPath: expandHomePath(config.binaryPath, homeDirectory),
     } satisfies ClaudeSettings;
@@ -194,7 +216,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         accentColor,
         environment,
         enabled,
-        config,
+        config: effectiveConfig,
       },
       {
         scopedLimitNames,

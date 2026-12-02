@@ -1,4 +1,6 @@
+import * as NirvanaRuns from "../../../nirvana/NirvanaRunSubscriptionService.ts";
 import {
+  NirvanaRun,
   OrchestratorMcpEnvironmentTarget,
   ScheduledTaskId,
   ScheduledTask,
@@ -27,6 +29,7 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -256,7 +259,26 @@ const SubmitOutputTool = Tool.make("t3_submit_output", {
   .annotate(Tool.Destructive, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
+  description:
+    "Watch Nirvana runs in this work thread. When asked to track an existing run, call watch with its full execution URL or instance UUID in runId, even if another chat or person launched it. Runs started here are watched automatically. End the turn when only waiting remains. An actionable failure or final result wakes this thread. List includes hidden runs. Stop or resume monitoring an active run. Hide and restore any run independently of monitoring.",
+  parameters: Schema.Struct({
+    action: Schema.Literals(["list", "hide", "restore", "stop", "watch"]),
+    runId: Schema.optional(TrimmedNonEmptyString),
+  }),
+  success: Schema.Struct({ runs: Schema.Array(NirvanaRun) }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagementService.ThreadManagementService,
+    NirvanaRuns.NirvanaRunSubscriptionService,
+    ServerSettings.ServerSettingsService,
+  ],
+});
+
 export const ThreadToolkit = Toolkit.make(
+  NirvanaRunsTool,
   ScheduledTaskRunTool,
   ThreadSearchTool,
   ThreadConfigureTool,

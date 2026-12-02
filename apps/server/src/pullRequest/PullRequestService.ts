@@ -352,6 +352,9 @@ const ACTION_ACCESS_REFUSALS: Record<PullRequestAction, string> = {
     "You need write access on this repository to stop it being merged for you once it is ready.",
   revert: "You need write access on this repository to open a revert pull request.",
   "delete-branch": "You need write access on the source repository to delete its branch.",
+  "disable-optional-checks":
+    "Arcanum does not allow you to change the optional merge requirements on this review.",
+  "start-checks": "You need write access to start checks on this Arcanum review.",
   "approve-workflows":
     "You need write access on this repository to approve workflows from a fork pull request.",
 };
@@ -2000,6 +2003,9 @@ export const make = Effect.gen(function* () {
             workspaceRoot: project.project.workspaceRoot,
             repository: project.repository,
             number: changeRequest.number,
+            ...(changeRequest.reviewIterationId === undefined
+              ? {}
+              : { reviewIterationId: changeRequest.reviewIterationId }),
             title: changeRequest.title,
             body: changeRequest.body,
             url: changeRequest.url,
@@ -2624,6 +2630,9 @@ export const make = Effect.gen(function* () {
                     host: project.host,
                     number: input.number,
                     verdict: input.verdict,
+                    ...(input.reviewIterationId === undefined
+                      ? {}
+                      : { reviewIterationId: input.reviewIterationId }),
                     body: input.body,
                     comments: input.comments,
                     ...(expectedHeadSha === undefined ? {} : { expectedHeadSha }),

@@ -312,6 +312,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           state: { ...state, pid: process.pid },
         });
 
+        const relayClient = RelayClient.RelayClient.of({
+          resolve: Effect.succeed({
+            status: "available",
+            executablePath: relayClientPath,
+            source: "override",
+            version: RelayClient.CLOUDFLARED_VERSION,
+          }),
+          install: Effect.die("The test must not install cloudflared."),
+          installWithProgress: () => Effect.die("The test must not install cloudflared."),
+          pruneManagedVersions: Effect.void,
+        });
         yield* Command.runWith(makeCli({ cloudEnabled: true }), { version: "0.0.0" })([
           "connect",
           "link",
@@ -319,6 +330,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           "--base-dir",
           baseDir,
         ]).pipe(
+          Effect.provideService(RelayClient.RelayClient, relayClient),
           Effect.provide(
             ConfigProvider.layer(
               ConfigProvider.fromEnv({ env: { T3CODE_CLOUDFLARED_PATH: relayClientPath } }),

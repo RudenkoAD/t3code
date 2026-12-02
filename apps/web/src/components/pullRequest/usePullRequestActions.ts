@@ -123,6 +123,8 @@ const actionSuccessLabels = (term: ChangeRequestTermKind): Record<PullRequestAct
   ),
   "delete-branch": m(msg("Branch deleted")),
   "approve-workflows": m(msg("Workflows approved")),
+  "disable-optional-checks": m(msg("Optional checks deselected")),
+  "start-checks": m(msg("Checks started at low priority")),
 });
 
 const actionFailureLabels = (term: ChangeRequestTermKind): Record<PullRequestAction, string> => ({
@@ -173,6 +175,8 @@ const actionFailureLabels = (term: ChangeRequestTermKind): Record<PullRequestAct
   ),
   "delete-branch": m(msg("Could not delete this branch")),
   "approve-workflows": m(msg("Could not approve workflows")),
+  "disable-optional-checks": m(msg("Could not deselect optional checks")),
+  "start-checks": m(msg("Could not start checks")),
 });
 
 const actionFailureHints = (term: ChangeRequestTermKind): Record<PullRequestAction, string> => ({
@@ -219,6 +223,10 @@ const actionFailureHints = (term: ChangeRequestTermKind): Record<PullRequestActi
     msg(
       "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
     ),
+  ),
+  "disable-optional-checks": m(msg("The host refused to deselect optional checks.")),
+  "start-checks": m(
+    msg("Arcanum may have disabled manual starts, reached its CI start limit, or refused access."),
   ),
 });
 

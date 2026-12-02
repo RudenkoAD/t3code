@@ -1,5 +1,7 @@
 import {
   EnvironmentId,
+  ThreadId,
+  type NirvanaRun,
   ProviderDriverKind,
   ServerSelfUpdateError,
   ProviderInstanceId,
@@ -53,6 +55,7 @@ import type { RpcSession } from "../rpc/session.ts";
 import {
   applyServerWelcomeEvent,
   createServerEnvironmentAtoms,
+  nirvanaRunControls,
   type FetchedMachineCatalog,
   makeEnvironmentServerWelcomeState,
   makeEnvironmentServerConfigState,
@@ -100,6 +103,37 @@ const TARGET = new PrimaryConnectionTarget({
   label: "Test environment",
   httpBaseUrl: "https://environment.example.test",
   wsBaseUrl: "wss://environment.example.test",
+});
+
+describe("Nirvana run controls", () => {
+  const run = (overrides: Partial<NirvanaRun> = {}): NirvanaRun => ({
+    threadId: ThreadId.make("thread-1"),
+    runId: "run-1",
+    hidden: false,
+    watching: false,
+    updatedAt: "2026-12-02T00:00:00.000Z",
+    ...overrides,
+  });
+
+  it("offers watch and hide for active runs, and restore for hidden runs", () => {
+    expect(nirvanaRunControls(run())).toEqual([
+      { action: "watch", label: "Watch" },
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ watching: true }))).toEqual([
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ status: "succeeded" }))).toEqual([
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ hidden: true, status: "succeeded" }))).toEqual([
+      { action: "restore", label: "Restore" },
+    ]);
+  });
+
+  it.each(["failed", "skipped"] as const)("offers hide for terminal %s runs", (status) => {
+    expect(nirvanaRunControls(run({ status }))).toEqual([{ action: "hide", label: "Hide" }]);
+  });
 });
 
 function session(client: WsRpcProtocolClient): RpcSession {

@@ -7,6 +7,7 @@ import type { PullRequestDetail } from "@t3tools/contracts";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useGT, select as gtSelect } from "gt-react-native";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -15,11 +16,16 @@ import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { Toolbar } from "../../components/ui/Toolbar";
 import { Menu } from "../../components/ui/Menu";
+import * as Dialog from "../../components/ui/Dialog";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { useAtomRefresh } from "@effect/atom-react";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { composerPullRequests } from "../../state/pull-requests";
 import type { AppBarMenu, AppBarMenuItem } from "../../components/ui/AppBar.types";
 import { createNativeHeaderMenu } from "../../components/ui/nativeHeaderMenu.ios";
 
 import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
-import { type PullRequestParams } from "./usePullRequestDiff";
+import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff";
 import { usePullRequestPermissions } from "./usePullRequestPermissions";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { usePullRequestReviewDraft } from "./usePullRequestReviewDraft";
@@ -133,6 +139,11 @@ export function PullRequestActionToolbar(props: {
   const insets = useSafeAreaInsets();
   const verticalControls = usePullRequestVerticalControls();
   const permissions = usePullRequestPermissions(props.params, props.pr);
+  const target = pullRequestTarget(props.params);
+  const submitReview = useAtomCommand(composerPullRequests.submitReview, { reportFailure: false });
+  const refreshDetail = useAtomRefresh(composerPullRequests.detail(target));
+  const refreshActivity = useAtomRefresh(composerPullRequests.activity(target));
+  const [shipping, setShipping] = useState(false);
   const agent = usePullRequestAgentActions(props.params, props.pr, props.filePath);
   const canReview = permissions.verdicts.length > 0;
   const pendingReview = canReview && draft.comments.length > 0;
@@ -160,6 +171,37 @@ export function PullRequestActionToolbar(props: {
   const threadMenuItems = agent.threadActions("ask");
   const openFiles =
     props.onOpenFiles ?? (() => navigation.navigate("PullRequestFiles", props.params));
+  const canShip =
+    props.pr?.provider === "arcanum" &&
+    props.pr.state === "open" &&
+    props.pr.reviewIterationId !== undefined &&
+    permissions.verdicts.includes("approve");
+  const ship = async () => {
+    const pr = props.pr;
+    if (!canShip || !pr || shipping) return;
+    setShipping(true);
+    const response = await submitReview({
+      ...target,
+      input: {
+        ...target.input,
+        reviewIterationId: pr.reviewIterationId,
+        verdict: "approve",
+        body: "",
+        comments: [],
+      },
+    });
+    setShipping(false);
+    if (response._tag === "Failure") {
+      const cause = squashAtomCommandFailure(response);
+      Dialog.alert(
+        "Could not ship this review",
+        cause instanceof Error ? cause.message : "Try again.",
+      );
+      return;
+    }
+    refreshDetail();
+    refreshActivity();
+  };
   if (!props.pr)
     return verticalControls ? (
       <Toolbar placement="bottom">{createNativeHeaderMenu(props.menu)}</Toolbar>
@@ -306,6 +348,15 @@ export function PullRequestActionToolbar(props: {
     return (
       <Toolbar placement="bottom">
         {primaryControl}
+        {canShip ? (
+          <Button
+            label={shipping ? "Shipping…" : "Ship"}
+            tone="secondary"
+            size="compact"
+            disabled={shipping}
+            onPress={() => void ship()}
+          />
+        ) : null}
         {createNativeHeaderMenu({
           ...props.menu,
           items: [
@@ -353,6 +404,19 @@ export function PullRequestActionToolbar(props: {
       {agentControl}
       <Toolbar.Spacer flexible />
       {primaryControl}
+      {canShip ? (
+        <Toolbar.Button
+          identifier="arcanum-ship-review"
+          label={shipping ? "Shipping…" : "Ship"}
+          accessibilityLabel="Ship review"
+          variant="prominent"
+          icon="checkmark"
+          tintColor={colors["--color-prominent-action"]}
+          disabled={shipping}
+          onPress={() => void ship()}
+          separateBackground
+        />
+      ) : null}
       <Toolbar.Spacer flexible />
       {filesControl}
     </Toolbar>

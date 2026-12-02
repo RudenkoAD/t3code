@@ -2,7 +2,24 @@
 
 Drive T3 Code from your phone, browser (`app.t3.codes`), or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
 
-## T3 Connect (recommended)
+## Corporate Tunneler (local fork)
+
+On the Mac, open **Settings → Sharing & access → Corporate Tunneler** and choose
+**Start** with **Network access** off. The desktop app uses the installed `ya tool tunneler` and the Tunneler
+role assigned to your corporate account. The phone needs access to the corporate
+network and must trust its HTTPS certificate.
+
+Once an HTTPS address appears, choose **Authorized clients → Create link** and
+select the permissions for the phone. Scan the **Corporate Tunneler** QR code in
+the mobile app, or paste the full pairing link into **Add environment**. For
+an environment already saved on the phone, open its settings and choose
+**Add route** instead. Use **Stop** in the same desktop setting to close the tunnel. Start it again after
+restarting T3, and create a new link if its address changes.
+
+The following T3 Connect instructions apply to upstream hosts. This fork uses
+Corporate Tunneler for its desktop host.
+
+## T3 Connect
 
 T3 Connect links your host to your other devices without router port-forwarding.
 

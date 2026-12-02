@@ -2,6 +2,7 @@
 import { threadRuntimeIsActive, type EnvironmentThreadShell } from "./models.ts";
 import { toSortableTimestamp } from "./threadSort.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
+import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 type WorkingThreadInput = Pick<
   EnvironmentThreadShell,
@@ -13,12 +14,25 @@ type WorkingThreadInput = Pick<
   | "latestRun"
   | "runtime"
   | "remoteWorking"
->;
+> & { pendingBackgroundTasks?: EnvironmentThreadShell["pendingBackgroundTasks"] | undefined };
+
+export function isThreadWaitingForPullRequest(
+  thread: Pick<WorkingThreadInput, "runtime" | "pendingBackgroundTasks">,
+): boolean {
+  if (thread.runtime?.status !== "idle" || thread.runtime.activeRunId != null) return false;
+  let watched = false;
+  for (const task of thread.pendingBackgroundTasks ?? []) {
+    if (task.kind === "monitor" && task.taskId.startsWith("pull-request-watch:")) watched = true;
+    else if (backgroundWorkHoldsCompletion([task])) return false;
+  }
+  return watched;
+}
 
 export function isThreadWorking(thread: WorkingThreadInput): boolean {
   if (thread.hasPendingApprovals || thread.hasPendingUserInput) return false;
   if (thread.pendingSubagentRequest != null) return false;
   if (thread.remoteWorking) return true;
+  if (isThreadWaitingForPullRequest(thread)) return false;
   if (!threadRuntimeIsActive(thread.runtime) && thread.runtime?.status !== "idle") return false;
   const run = thread.latestRun;
   const runSettled =

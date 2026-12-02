@@ -74,8 +74,10 @@ export const PullRequestAction = Schema.Literals([
   "update-branch",
   "enable-auto-merge",
   "disable-auto-merge",
+  "disable-optional-checks",
   "revert",
   "approve-workflows",
+  "start-checks",
 ]);
 export type PullRequestAction = typeof PullRequestAction.Type;
 
@@ -652,6 +654,7 @@ export const PullRequestMergeQueueRemoval = Schema.Struct({
 export type PullRequestMergeQueueRemoval = typeof PullRequestMergeQueueRemoval.Type;
 
 export const PullRequestDetail = Schema.Struct({
+  reviewIterationId: Schema.optional(PositiveInt),
   provider: SourceControlProviderKind,
   capabilities: PullRequestCapabilities,
   viewerPermissions: PullRequestViewerPermissions,
@@ -922,6 +925,7 @@ export type PullRequestReviewCommentDraft = typeof PullRequestReviewCommentDraft
 
 export const PullRequestSubmitReviewInput = Schema.Struct({
   ...PullRequestRef.fields,
+  reviewIterationId: Schema.optional(PositiveInt),
   /** Reviews refuse when the head commit is no longer this one. */
   expectedHeadSha: Schema.optional(TrimmedNonEmptyString),
   verdict: PullRequestReviewVerdict,

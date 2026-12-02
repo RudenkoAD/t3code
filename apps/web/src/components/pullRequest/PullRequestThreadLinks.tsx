@@ -42,13 +42,16 @@ interface PullRequestThreadLinksProps {
   threadRef: ScopedThreadRef | null;
   display: "count" | "menu-item" | "picker";
   onPickerOpenChange?: (open: boolean) => void;
+  onThreadSelected?: (threadId: ThreadId) => void;
+  selectionOnly?: boolean;
 }
 
 export function PullRequestThreadLinks(props: PullRequestThreadLinksProps) {
   const configs = useServerConfigs();
   if (
     threadPullRequestLinkMode(configs.get(props.environmentId)?.environment.capabilities) ===
-    "unsupported"
+      "unsupported" &&
+    (props.display !== "picker" || !props.selectionOnly)
   ) {
     return null;
   }
@@ -62,6 +65,8 @@ function EnabledPullRequestThreadLinks({
   threadRef,
   display,
   onPickerOpenChange,
+  onThreadSelected,
+  selectionOnly = false,
 }: PullRequestThreadLinksProps) {
   const parsedUrl = sourceControlClients.parseChangeRequestUrl(url);
   const parsed = parsedUrl?.link ?? null;
@@ -94,8 +99,8 @@ function EnabledPullRequestThreadLinks({
   }
   const [pending, setPending] = useState(false);
 
-  const changeLink = async (threadId: ThreadId, remove: boolean) => {
-    if (parsed === null || pending) return;
+  const changeLink = async (threadId: ThreadId, remove: boolean): Promise<boolean> => {
+    if (parsed === null || pending) return false;
     setPending(true);
     const result = await settlePromise(() =>
       linking.changeLink(scopeThreadRef(environmentId, threadId), url, !remove),
@@ -128,7 +133,7 @@ function EnabledPullRequestThreadLinks({
             ),
         description: thrownErrorMessage(error, m) ?? String(error),
       });
-      return;
+      return false;
     }
     if (linking.mode === "multiple") {
       appAtomRegistry.refresh(
@@ -139,9 +144,10 @@ function EnabledPullRequestThreadLinks({
       );
     }
     onPickerOpenChange?.(false);
+    return true;
   };
 
-  if (parsed === null || (!linkedHere && !linking.canLink(url))) return null;
+  if (parsed === null || (!selectionOnly && !linkedHere && !linking.canLink(url))) return null;
   const linkedThreads = visibleLinkedThreads(
     linking.mode === "multiple" ? ((relations.data ?? lastRelations)?.threads ?? []) : [],
     environmentId,
@@ -211,19 +217,30 @@ function EnabledPullRequestThreadLinks({
         <Dialog open onOpenChange={onPickerOpenChange}>
           <DialogPopup className="max-w-md" showCloseButton={false}>
             <DialogTitle className="sr-only">
-              <T>
-                Link{" "}
-                <Select value={term} mr="merge request" cr="change request">
-                  pull request
-                </Select>{" "}
-                to a thread
-              </T>
+              {selectionOnly ? (
+                <T>Open Essential checks in a thread</T>
+              ) : (
+                <T>
+                  Link{" "}
+                  <Select value={term} mr="merge request" cr="change request">
+                    pull request
+                  </Select>{" "}
+                  to a thread
+                </T>
+              )}
             </DialogTitle>
             <ThreadLinkPicker
               environmentId={environmentId}
               pending={pending}
-              isLinked={(candidate) => linking.isLinked(candidate, url)}
-              onSelect={(threadId) => void changeLink(threadId, false)}
+              isLinked={(candidate) => !selectionOnly && linking.isLinked(candidate, url)}
+              onSelect={(threadId) => {
+                if (selectionOnly) {
+                  onThreadSelected?.(threadId);
+                  onPickerOpenChange?.(false);
+                } else {
+                  void changeLink(threadId, false);
+                }
+              }}
             />
           </DialogPopup>
         </Dialog>

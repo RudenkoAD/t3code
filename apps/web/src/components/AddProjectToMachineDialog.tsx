@@ -247,7 +247,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
           title: project.title,
           remoteUrl,
           destinationPath: destinationPath.trim(),
-          files: [...selectedFiles.keys()],
+          files: files.filter((file) => selectedFiles.has(file.path)).map((file) => file.path),
         },
         request.onReady ? { waitUntilReady: true } : undefined,
       );

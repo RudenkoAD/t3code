@@ -134,14 +134,18 @@ export function buildMenuItems(
   const hasChanges = gitStatus.hasWorkingTreeChanges;
   const hasOpenPr = gitStatus.pr?.state === "open";
   const isBehind = gitStatus.behindCount > 0;
-  const hasDefaultBranchDelta = (gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) > 0;
+  const trackingCountsUnknown = gitStatus.trackingCountsKnown === false;
+  const hasDefaultBranchDelta = trackingCountsUnknown
+    ? !gitStatus.isDefaultRef
+    : (gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) > 0;
   const canPushWithoutUpstream = hasPrimaryRemote && !gitStatus.hasUpstream;
   const canCommit = !isBusy && hasChanges;
   const canPush =
     !isBusy &&
     hasBranch &&
+    !hasChanges &&
     !isBehind &&
-    gitStatus.aheadCount > 0 &&
+    (trackingCountsUnknown ? !gitStatus.isDefaultRef : gitStatus.aheadCount > 0) &&
     (gitStatus.hasUpstream || canPushWithoutUpstream);
   const canCreatePr =
     !isBusy &&
@@ -188,6 +192,7 @@ export function buildMenuItems(
           {
             mr: "MR",
             cr: "change request",
+            review: "review",
             other: "PR",
           },
         )}`,
@@ -254,6 +259,7 @@ export function getMenuActionDisabledReason(
         {
           mr: "merge request",
           cr: "change request",
+          review: "review",
           other: "pull request",
         },
       )}.`,
@@ -266,6 +272,7 @@ export function getMenuActionDisabledReason(
         {
           mr: "merge request",
           cr: "change request",
+          review: "review",
           other: "pull request",
         },
       )}.`,
@@ -278,6 +285,7 @@ export function getMenuActionDisabledReason(
         {
           mr: "merge request",
           cr: "change request",
+          review: "review",
           other: "pull request",
         },
       )}.`,
@@ -290,6 +298,7 @@ export function getMenuActionDisabledReason(
         {
           mr: "merge request",
           cr: "change request",
+          review: "review",
           other: "pull request",
         },
       )}.`,
@@ -301,6 +310,7 @@ export function getMenuActionDisabledReason(
       {
         mr: "merge request",
         cr: "change request",
+        review: "review",
         other: "pull request",
       },
     )} is currently unavailable.`,
@@ -348,8 +358,11 @@ export function resolveQuickAction(
   const hasBranch = gitStatus.refName !== null;
   const hasChanges = gitStatus.hasWorkingTreeChanges;
   const hasOpenPr = gitStatus.pr?.state === "open";
-  const isAhead = gitStatus.aheadCount > 0;
-  const hasDefaultBranchDelta = (gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) > 0;
+  const trackingCountsUnknown = gitStatus.trackingCountsKnown === false;
+  const isAhead = trackingCountsUnknown ? !isDefaultRef : gitStatus.aheadCount > 0;
+  const hasDefaultBranchDelta = trackingCountsUnknown
+    ? !isDefaultRef
+    : (gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) > 0;
   const isBehind = gitStatus.behindCount > 0;
   const isDiverged = isAhead && isBehind;
   const terminology = changeRequestTerminologyFor(gitStatus);
@@ -365,6 +378,7 @@ export function resolveQuickAction(
           {
             mr: "merge request",
             cr: "change request",
+            review: "review",
             other: "pull request",
           },
         )}.`,
@@ -396,6 +410,7 @@ export function resolveQuickAction(
           {
             mr: "MR",
             cr: "change request",
+            review: "review",
             other: "PR",
           },
         )}`,
@@ -445,6 +460,7 @@ export function resolveQuickAction(
           {
             mr: "MR",
             cr: "change request",
+            review: "review",
             other: "PR",
           },
         )}`,
@@ -488,6 +504,7 @@ export function resolveQuickAction(
           {
             mr: "MR",
             cr: "change request",
+            review: "review",
             other: "PR",
           },
         )}`,
@@ -515,6 +532,7 @@ export function resolveQuickAction(
           {
             mr: "MR",
             cr: "change request",
+            review: "review",
             other: "PR",
           },
         )}`,
@@ -567,7 +585,7 @@ export function resolveDefaultBranchActionDialogCopy(
   if (input.includesCommit) {
     return {
       title: resolve(
-        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} from default ref?`,
+        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", review: "review", other: "PR" })} from default ref?`,
       ),
       description: resolve(
         msg`This action will commit, push, and create a ${select(
@@ -575,18 +593,19 @@ export function resolveDefaultBranchActionDialogCopy(
           {
             mr: "merge request",
             cr: "change request",
+            review: "review",
             other: "pull request",
           },
         )} on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
       ),
       continueLabel: resolve(
-        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
+        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", review: "review", other: "PR" })}`,
       ),
     };
   }
   return {
     title: resolve(
-      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} from default ref?`,
+      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", review: "review", other: "PR" })} from default ref?`,
     ),
     description: resolve(
       msg`This action will push local commits and create a ${select(
@@ -594,12 +613,13 @@ export function resolveDefaultBranchActionDialogCopy(
         {
           mr: "merge request",
           cr: "change request",
+          review: "review",
           other: "pull request",
         },
       )} on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
     ),
     continueLabel: resolve(
-      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
+      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", review: "review", other: "PR" })}`,
     ),
   };
 }

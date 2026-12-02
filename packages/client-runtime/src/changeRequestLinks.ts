@@ -75,8 +75,9 @@ export function resolveChangeRequestLinkTarget<Project extends ChangeRequestProj
   readonly number: number;
   readonly host?: string;
 } | null {
-  const link = sourceControlClients.parseChangeRequestUrl(url)?.link;
-  if (link === undefined) return null;
+  const parsed = sourceControlClients.parseChangeRequestUrl(url);
+  if (parsed === null) return null;
+  const { link, definition: linkProvider } = parsed;
   // Matching remotes do not make project ids usable outside the link's environment.
   const candidates = (
     environmentId === undefined
@@ -94,7 +95,10 @@ export function resolveChangeRequestLinkTarget<Project extends ChangeRequestProj
       ? (findProjectOnChangeRequestHost(candidates, link) ??
         // A folder of several repositories has no remote of its own; the server reads its
         // pull requests through its tracked folders.
-        candidates.find((candidate) => candidate.id === projectId && !candidate.repositoryIdentity))
+        candidates.find(
+          (candidate) => candidate.id === projectId && !candidate.repositoryIdentity,
+        ) ??
+        (linkProvider.readsPublicHostWithoutCheckout === true ? candidates[0] : undefined))
       : undefined);
   if (project === undefined || !configLoaded(project.environmentId)) return null;
   return {

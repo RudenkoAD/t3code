@@ -310,6 +310,154 @@ describe("pull request toolkit handlers", () => {
     }),
   );
 
+  it.effect("links and watches by host/repository/number or URL", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const explicitLink = yield* harness.call("link_pull_request", {
+        host: "github.com",
+        repository: "T3Tools/T3Code",
+        number: 123,
+      });
+      const urlLink = yield* harness.call("link_pull_request", {
+        url: "https://github.com/t3tools/t3code/pull/124",
+      });
+      const explicitWatch = yield* harness.call("watch_pull_request", {
+        host: "github.com",
+        repository: "T3Tools/T3Code",
+        number: 125,
+      });
+      const urlWatch = yield* harness.call("watch_pull_request", {
+        url: "https://github.com/t3tools/t3code/pull/126",
+      });
+
+      expect(explicitLink).toMatchObject({
+        host: "github.com",
+        repository: "t3tools/t3code",
+        number: 123,
+        url: "https://github.com/t3tools/t3code/pull/123",
+      });
+      expect(urlLink).toMatchObject({
+        number: 124,
+        url: "https://github.com/t3tools/t3code/pull/124",
+      });
+      expect(explicitWatch).toMatchObject({ number: 125, watching: false });
+      expect(urlWatch).toMatchObject({ number: 126, watching: false });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        {
+          type: "thread.pull-request.link",
+          host: "github.com",
+          repository: "t3tools/t3code",
+          number: 123,
+        },
+        {
+          type: "thread.pull-request.link",
+          host: "github.com",
+          repository: "t3tools/t3code",
+          number: 124,
+        },
+        {
+          type: "thread.pull-request.watch",
+          host: "github.com",
+          repository: "t3tools/t3code",
+          number: 125,
+        },
+        {
+          type: "thread.pull-request.watch",
+          host: "github.com",
+          repository: "t3tools/t3code",
+          number: 126,
+        },
+      ]);
+    }),
+  );
+
+  it.effect("watching an unlinked pull request links it first", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const result = yield* harness.call("watch_pull_request", {
+        url: "https://github.com/t3tools/t3code/pull/9",
+      });
+      expect(result).toMatchObject({ number: 9, watching: false, wasWatching: false });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        {
+          type: "thread.pull-request.watch",
+          number: 9,
+          watching: true,
+          link: { url: "https://github.com/t3tools/t3code/pull/9", source: "agent" },
+        },
+      ]);
+    }),
+  );
+
+  it.effect("refuses to watch a merged pull request and stops an existing watch", () =>
+    Effect.gen(function* () {
+      const watch = {
+        startedAt: "2026-08-20T00:00:00.000Z",
+        headSha: null,
+        failedChecks: [],
+        passed: false,
+        passedChecks: [],
+        remarksThrough: "2026-08-20T00:00:00.000Z",
+        remarkIds: [],
+        conflicting: false,
+        wakes: 0,
+      };
+      const merged = makeLink(1, { headBranch: "done" });
+      const harness = yield* makeHarness({
+        thread: makeThread([
+          { ...merged, snapshot: merged.snapshot && { ...merged.snapshot, state: "merged" } },
+          makeLink(2, { headBranch: "idle" }),
+          makeLink(3, { headBranch: "watched", watch }),
+        ]),
+      });
+      const error = yield* harness
+        .call("watch_pull_request", { repository: "t3tools/t3code", number: 1 })
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "PullRequestNotOpenError", state: "merged" });
+      expect(
+        yield* harness.call("unwatch_pull_request", { repository: "t3tools/t3code", number: 3 }),
+      ).toMatchObject({ wasWatching: true });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        { type: "thread.pull-request.watch", number: 3, watching: false },
+      ]);
+    }),
+  );
+
+  it.effect("watches a pull request saved as closed, since it may have reopened", () =>
+    Effect.gen(function* () {
+      const closed = makeLink(1, { headBranch: "closed" });
+      const harness = yield* makeHarness({
+        thread: makeThread([
+          { ...closed, snapshot: closed.snapshot && { ...closed.snapshot, state: "closed" } },
+        ]),
+      });
+      yield* harness.call("watch_pull_request", { repository: "t3tools/t3code", number: 1 });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        { type: "thread.pull-request.watch", number: 1, watching: true },
+      ]);
+    }),
+  );
+
+  it.effect("refuses a watch from a subagent thread, whose parent owns the pull request", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        thread: {
+          ...makeThread([makeLink(1, { headBranch: "feature" })]),
+          lineage: {
+            rootThreadId: ThreadId.make("parent"),
+            parentThreadId: ThreadId.make("parent"),
+            relationshipToParent: "subagent",
+          },
+        },
+      });
+      const error = yield* harness
+        .call("watch_pull_request", { repository: "t3tools/t3code", number: 1 })
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "PullRequestWatchFromSubagentError" });
+      expect(yield* Ref.get(harness.commands)).toEqual([]);
+    }),
+  );
+
   it.effect("asks a subagent thread to end with its PR report after it links", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
@@ -326,6 +474,29 @@ describe("pull request toolkit handlers", () => {
         url: "https://github.com/t3tools/t3code/pull/124",
       });
       expect(result).toMatchObject({ number: 124, next: CHILD_PULL_REQUEST_REPORT_NEXT });
+    }),
+  );
+
+  it.effect("links an Arcanum review using its parsed host, repository, and number", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const result = yield* harness.call("link_pull_request", {
+        url: "https://a.yandex-team.ru/review/17236921",
+      });
+      expect(result).toMatchObject({
+        host: "a.yandex-team.ru",
+        repository: "arc_vcs",
+        number: 17236921,
+        url: "https://a.yandex-team.ru/review/17236921",
+      });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        {
+          type: "thread.pull-request.link",
+          host: "a.yandex-team.ru",
+          repository: "arc_vcs",
+          number: 17236921,
+        },
+      ]);
     }),
   );
 

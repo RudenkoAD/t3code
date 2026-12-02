@@ -1,8 +1,21 @@
-import type { EnvironmentId, ThreadContextRecord } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInteractionMode,
+  ThreadContextRecord,
+} from "@t3tools/contracts";
 import { msg } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { collectInlineContextIds } from "../../lib/composerContextReferences";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
+
+/** Plan mode is supported only by Codex. */
+export function interactionModeForProvider(
+  provider: ProviderDriverKind | null,
+  mode: ProviderInteractionMode,
+): ProviderInteractionMode {
+  return provider === "codex" ? mode : "default";
+}
 
 /** Compare user content, including edited image bytes, without treating upload metadata as an edit. */
 export function composerDraftContentChanged(

@@ -211,31 +211,44 @@ describe("DesktopUpdates", () => {
       feedVersions: ["1.2.5-nightly.20261102.1", "1.2.4"],
       expected: [{ version: "1.2.4", items: ["1.2.4 change"], totalItems: 1 }],
     },
-  ])("$name", ({ runningVersion, feedVersions, expected }) => {
-    const harness = makeHarness();
+    {
+      name: "offers newer local-fork releases from the Stable feed",
+      appVersion: "0.1.9-local-fork",
+      runningVersion: "0.1.9-local-fork",
+      updateVersion: "0.1.10-local-fork",
+      feedVersions: ["0.1.10-local-fork"],
+      expected: [
+        { version: "0.1.10-local-fork", items: ["0.1.10-local-fork change"], totalItems: 1 },
+      ],
+    },
+  ])(
+    "$name",
+    ({ appVersion = "1.2.3", runningVersion, updateVersion = "1.2.4", feedVersions, expected }) => {
+      const harness = makeHarness({ appVersion });
 
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const updates = yield* DesktopUpdates.DesktopUpdates;
-        yield* updates.configure;
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
 
-        harness.emit(
-          "update-available",
-          stableUpdateInfo(
-            releaseFeed(...feedVersions),
-            "1.2.4",
-            runningVersion,
-            harness.fullChangelog(),
-          ),
-        );
-        yield* flushCallbacks;
+          harness.emit(
+            "update-available",
+            stableUpdateInfo(
+              releaseFeed(...feedVersions),
+              updateVersion,
+              runningVersion,
+              harness.fullChangelog(),
+            ),
+          );
+          yield* flushCallbacks;
 
-        const state = yield* updates.getState;
-        assert.equal(state.availableVersion, "1.2.4");
-        assert.deepEqual(state.releaseNotes, expected);
-      }),
-    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
-  });
+          const state = yield* updates.getState;
+          assert.equal(state.availableVersion, updateVersion);
+          assert.deepEqual(state.releaseNotes, expected);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect("preserves a queued installer when the feed has no update", () => {
     const harness = makeHarness();

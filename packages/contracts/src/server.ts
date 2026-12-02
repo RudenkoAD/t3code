@@ -747,6 +747,7 @@ export const ServerConfig = Schema.Struct({
   /** The machine's own name, which file URIs from its shells may carry. Older servers omit it. */
   hostname: Schema.optionalKey(Schema.String),
   keybindingsConfigPath: TrimmedNonEmptyString,
+  profileHomeDirectory: Schema.optionalKey(TrimmedNonEmptyString),
   keybindings: ResolvedKeybindingsConfig,
   issues: ServerConfigIssues,
   providers: ServerProviders,

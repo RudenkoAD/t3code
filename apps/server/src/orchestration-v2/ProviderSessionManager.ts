@@ -1,6 +1,14 @@
 import { AgentScope } from "@t3tools/shared/AgentScope";
+import {
+  projectNativeToolPolicy,
+  routeProfileProviderSelection,
+} from "./profileProviderRouting.ts";
+import {
+  NativeProjectToolPolicy,
+  type McpProviderSessionConfig,
+} from "@t3tools/provider-core/server/mcpSession";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { resolveProjectToolAccess } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
@@ -55,7 +63,6 @@ import {
 } from "../observability/Metrics.ts";
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
-import * as ProjectService from "../project/ProjectService.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   EMPTY_MCP_PROVIDER_SESSION_TOOLS,
@@ -82,6 +89,7 @@ import {
 import * as CommandOutputHub from "./CommandOutputHub.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
+import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import {
@@ -94,6 +102,7 @@ import * as ProjectionStore from "./ProjectionStore.ts";
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 // Without native resume, a released session comes back as a summary of the thread, so it stays longer.
 const NO_NATIVE_RESUME_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const sameNativeToolPolicy = Schema.toEquivalence(Schema.UndefinedOr(NativeProjectToolPolicy));
 const DEFAULT_MAX_IDLE_PIN_MS = 4 * 60 * 60 * 1000;
 const RELEASE_SCOPE_CLOSE_TIMEOUT_MS = 30 * 1000;
 /** Past adapters' own 10 s stop fallbacks, so they settle first when the provider answers at all. */
@@ -554,43 +563,47 @@ export const layerWithOptions = (
             Effect.orElseSucceed(() => "off" as const),
           );
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
-        function* (threadId: ThreadId) {
+        function* (threadId: ThreadId, instanceId: ProviderInstanceId) {
           if (Option.isNone(serverSettings))
             return {
               browser: true,
               device: false,
               tools: EMPTY_MCP_PROVIDER_SESSION_TOOLS,
+              nativeToolPolicy: undefined,
             };
           return yield* Effect.gen(function* () {
             const settings = yield* serverSettings.value.getSettings;
             const thread = yield* projectionStore.getThread(threadId);
-            const entries = Object.values(settings.projectSettingsOverrides);
-            const browserOverridden = entries.some(
-              (entry) => entry.enableAgentBrowserAccess !== undefined,
+            const nativeToolPolicy = projectNativeToolPolicy(
+              settings,
+              thread.projectId,
+              instanceId,
             );
-            const deviceOverridden = entries.some(
-              (entry) => entry.enableAgentDeviceAccess !== undefined,
-            );
+            const effective = resolveProjectToolAccess(settings, thread.projectId);
+            const projectOverrides = settings.projectSettingsOverrides[thread.projectId];
+            const browserOverridden = projectOverrides?.enableAgentBrowserAccess !== undefined;
+            const deviceOverridden = projectOverrides?.enableAgentDeviceAccess !== undefined;
             if (browserOverridden || deviceOverridden) {
               const project = Option.isSome(projectService)
                 ? yield* projectService.value.getById(thread.projectId)
                 : Option.none();
-              if (Option.isNone(project))
+              if (Option.isNone(project)) {
                 return {
-                  browser: browserOverridden ? false : settings.enableAgentBrowserAccess,
+                  nativeToolPolicy,
+                  browser: browserOverridden ? false : effective.enableAgentBrowserAccess,
                   device:
                     settings.enableDeviceSupport &&
                     !deviceOverridden &&
-                    settings.enableAgentDeviceAccess,
-                  // Project tool settings are keyed by id, so they apply without the project.
+                    effective.enableAgentDeviceAccess,
                   tools: yield* withEnvironmentReferences(
                     threadId,
                     resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
                   ),
                 };
+              }
             }
-            const effective = resolveProjectSettings(settings, thread.projectId).settings;
             return {
+              nativeToolPolicy,
               browser: effective.enableAgentBrowserAccess,
               device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
               tools: yield* withEnvironmentReferences(
@@ -605,9 +618,9 @@ export const layerWithOptions = (
                   "Could not resolve agent access; withholding browser, device and user MCP servers.",
                   { threadId, cause },
                 );
-                // Servers can be withheld, but skills belong to the provider: every skill still
-                // known to be off stays off.
-                const lastKnown = (yield* mcpSessions.read(threadId))?.tools?.disabledSkills ?? [];
+                // Keep known denials and skill switches while withholding newly resolved tools.
+                const previous = yield* mcpSessions.read(threadId);
+                const lastKnown = previous?.tools?.disabledSkills ?? [];
                 const threadOff = yield* projectionStore.getThread(threadId).pipe(
                   Effect.map((thread) =>
                     Object.entries(thread.toolOverrides?.skills ?? {}).flatMap(([name, on]) =>
@@ -620,6 +633,7 @@ export const layerWithOptions = (
                   browser: false,
                   device: false,
                   tools: agentTools([], [...lastKnown, ...threadOff]),
+                  nativeToolPolicy: previous?.nativeToolPolicy,
                 };
               }),
             ),
@@ -700,6 +714,7 @@ export const layerWithOptions = (
       const prepareMcpSession = (
         threadId: ThreadId,
         providerInstanceId: ProviderInstanceId,
+        validated?: Pick<McpProviderSessionConfig, "nativeToolPolicy">,
       ): Effect.Effect<PreparedMcpCredential> =>
         options.configureMcp === false
           ? mcpSessions
@@ -713,7 +728,9 @@ export const layerWithOptions = (
                   browser: browserToolsAvailable,
                   device: deviceToolsAvailable,
                   tools,
-                } = yield* agentAccessSettings(threadId);
+                  nativeToolPolicy: currentPolicy,
+                } = yield* agentAccessSettings(threadId, providerInstanceId);
+                const nativeToolPolicy = validated ? validated.nativeToolPolicy : currentPolicy;
                 const capabilities = new Set<
                   import("../mcp/McpInvocationContext.ts").McpCapability
                 >(["orchestration", "worktree", "pull-requests", "issues"]);
@@ -758,9 +775,8 @@ export const layerWithOptions = (
                     // A credential issued while the lineage read failed is replaced once it works.
                     (resolved.thread.subagent === true) === subagent
                   ) {
-                    // The credential stays; the user's tools are re-read on
-                    // every prepare so a reopened process picks up an edit.
-                    yield* mcpSessions.set({ ...existing, tools });
+                    // The credential stays; user tools and native policy are re-read on each prepare.
+                    yield* mcpSessions.set({ ...existing, tools, nativeToolPolicy });
                     return { mcpCredentialId: existing.providerSessionId, issued: false };
                   }
                   dropMcpCredentialReservation(threadId, existing.providerSessionId);
@@ -775,6 +791,7 @@ export const layerWithOptions = (
                 });
                 yield* mcpSessions.set({
                   ...credential.config,
+                  ...(nativeToolPolicy === undefined ? {} : { nativeToolPolicy }),
                   tools,
                   hasPendingWake: projectionStore
                     .getThreadRecords(threadId, ["runs", "subagents"])
@@ -3461,6 +3478,40 @@ export const layerWithOptions = (
           sessionOpen.withLock(
             input.providerSessionId,
             Effect.gen(function* () {
+              let nativeToolPolicy: McpProviderSessionConfig["nativeToolPolicy"];
+              if (Option.isSome(serverSettings)) {
+                const [settings, thread] = yield* Effect.all([
+                  serverSettings.value.getSettings,
+                  projectionStore.getThread(input.threadId),
+                ]).pipe(
+                  Effect.mapError(
+                    (cause) =>
+                      new ProviderSessionOpenError({
+                        instanceId: input.modelSelection.instanceId,
+                        providerSessionId: input.providerSessionId,
+                        cause,
+                      }),
+                  ),
+                );
+                const routed = routeProfileProviderSelection(
+                  settings,
+                  thread.projectId,
+                  input.modelSelection,
+                );
+                nativeToolPolicy = projectNativeToolPolicy(
+                  settings,
+                  thread.projectId,
+                  input.modelSelection.instanceId,
+                );
+                if (routed === undefined || routed.instanceId !== input.modelSelection.instanceId) {
+                  return yield* new ProviderSessionOpenError({
+                    instanceId: input.modelSelection.instanceId,
+                    providerSessionId: input.providerSessionId,
+                    cause:
+                      "Provider session selection does not match the project's active profile.",
+                  });
+                }
+              }
               const cwd = input.runtimePolicy.cwd;
               if (cwd !== null) {
                 const workspaceIsDirectory = yield* fileSystem.stat(cwd).pipe(
@@ -3499,6 +3550,46 @@ export const layerWithOptions = (
                   threadId: input.threadId,
                   providerInstanceId: existing.runtime.instanceId,
                 });
+                // A reused native thread needs to resume with the next turn's policy.
+                yield* mcpPrepareLock.withLock(
+                  input.threadId,
+                  Effect.gen(function* () {
+                    const current = yield* mcpSessions.read(input.threadId);
+                    if (
+                      !current ||
+                      current.providerInstanceId !== existing.runtime.instanceId ||
+                      sameNativeToolPolicy(current.nativeToolPolicy, nativeToolPolicy)
+                    )
+                      return;
+                    const liveEntry = (yield* Ref.get(sessions)).get(key);
+                    if (!liveEntry) return;
+                    if (liveEntry.busyTurns.size > 0) {
+                      const records = yield* Effect.option(
+                        projectionStore.getThreadRecords(input.threadId, ["providerThreads"]),
+                      );
+                      if (
+                        Option.isNone(records) ||
+                        records.value.providerThreads.some(
+                          (thread) =>
+                            thread.providerSessionId === input.providerSessionId &&
+                            hasBusyTurn(liveEntry, thread.id),
+                        )
+                      )
+                        return;
+                    }
+                    yield* mcpSessions.set({ ...current, nativeToolPolicy });
+                    yield* Ref.update(sessions, (entries) => {
+                      const entry = entries.get(key);
+                      if (!entry) return entries;
+                      const loaded = new Map(entry.loadedProviderThreadKeyByThread);
+                      loaded.delete(input.threadId);
+                      return new Map(entries).set(key, {
+                        ...entry,
+                        loadedProviderThreadKeyByThread: loaded,
+                      });
+                    });
+                  }),
+                );
                 yield* touchActivity(input.providerSessionId);
                 return existing.exposedRuntime;
               }
@@ -3509,6 +3600,7 @@ export const layerWithOptions = (
               const prepared = yield* prepareMcpSession(
                 input.threadId,
                 input.modelSelection.instanceId,
+                { nativeToolPolicy },
               );
               const mcpCredentialId = prepared.mcpCredentialId;
               let reservationDropped = mcpCredentialId === undefined;

@@ -136,6 +136,7 @@ import Migration0122 from "./Migrations/122_WorkflowOpenedRunReceipts.ts";
 import Migration0123 from "./Migrations/123_WorkflowRunTagIndex.ts";
 import Migration0124 from "./Migrations/124_PullRequestThreadIndex.ts";
 import Migration0125 from "./Migrations/125_WorkflowRunReferenceLookup.ts";
+import NirvanaRunSubscriptions from "./forkMigrations/NirvanaRunSubscriptions.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
@@ -298,14 +299,14 @@ export function skippedV2Migrations(
 }
 
 // Migrators skip ids up to the highest recorded; reject collisions that would skip V2 schema.
-const assertV2MigrationsCanRun = Effect.fn("assertV2MigrationsCanRun")(function* (
+const reconcileV2MigrationHistory = Effect.fn("reconcileV2MigrationHistory")(function* (
   throughId?: number,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const tables = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
-  if (tables.length === 0) return;
+  if (tables.length === 0) return false;
   const recorded = yield* sql<{
     readonly migration_id: number;
     readonly name: string;
@@ -315,11 +316,24 @@ const assertV2MigrationsCanRun = Effect.fn("assertV2MigrationsCanRun")(function*
     throughId,
   );
   const latestRecordedId = Math.max(0, ...recorded.map((row) => row.migration_id));
-  if (skipped.length === 0) return;
-  return yield* new Migrator.MigrationError({
-    kind: "BadState",
-    message: `This database's migration history would skip required schema migrations: ${skipped.join(", ")}. The migrator skips every id up to the highest recorded id (${latestRecordedId}), regardless of name. It was probably written by a different build. Start the build that wrote it, or report this migration history so an upgrade path can be added.`,
-  });
+  const recordedNames = new Map(recorded.map((row) => [row.migration_id, row.name]));
+  const legacyNirvana =
+    (throughId === undefined || throughId >= 82) &&
+    recordedNames.get(82) === "NirvanaRunSubscriptions";
+  const incompatible = legacyNirvana
+    ? skipped.filter((entry) => !entry.startsWith("82_TurnItemConversationIndex "))
+    : skipped;
+  if (incompatible.length > 0) {
+    return yield* new Migrator.MigrationError({
+      kind: "BadState",
+      message: `This database's migration history would skip required schema migrations: ${incompatible.join(", ")}. The migrator skips every id up to the highest recorded id (${latestRecordedId}), regardless of name. It was probably written by a different build. Start the build that wrote it, or report this migration history so an upgrade path can be added.`,
+    });
+  }
+  if (legacyNirvana) {
+    yield* Migration0082;
+    yield* sql`UPDATE effect_sql_migrations SET name = 'TurnItemConversationIndex' WHERE migration_id = 82`;
+  }
+  return legacyNirvana;
 });
 
 const latestMigrationId = Math.max(...migrationEntries.map(([id]) => id));
@@ -356,42 +370,50 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   if (hasPending) yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
   const includesV2 =
     toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
-  // The reconcile takes the write lock; CLI startup must not contend with the server for a no-op.
+  // Preview reconciliation and the history rewrite must happen before the shared migrator skips ids.
   const previewMigrations = includesV2 && hasPending ? yield* reconcileV2PreviewMigration() : [];
-  if (includesV2) {
-    yield* assertV2MigrationsCanRun(toMigrationInclusive);
-  }
+  const legacyNirvana = includesV2
+    ? yield* reconcileV2MigrationHistory(toMigrationInclusive)
+    : false;
   const sql = yield* SqlClient.SqlClient;
+  const forkLedger = yield* sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'local_fork_migrations'
+  `;
+  const forkSchemaRecorded = forkLedger.length > 0
+    ? yield* sql`
+        SELECT migration_id FROM local_fork_migrations
+        WHERE migration_id = 1 AND name = 'NirvanaRunSubscriptions'
+      `.pipe(Effect.map((rows) => rows.length > 0))
+    : false;
+  if ((toMigrationInclusive === undefined || toMigrationInclusive >= 82) && !forkSchemaRecorded) {
+    const forkMigrations = yield* run({
+      table: "local_fork_migrations",
+      loader: Migrator.fromRecord({
+        "1_NirvanaRunSubscriptions": legacyNirvana ? Effect.void : NirvanaRunSubscriptions,
+      }),
+    });
+    if (forkMigrations.length > 0)
+      yield* Effect.log("Registered local fork Nirvana subscriptions schema");
+  }
   const ledger = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
   const [latest] =
     ledger.length === 0
       ? []
-      : yield* sql<{
-          readonly id: number | null;
-        }>`SELECT MAX(migration_id) AS id FROM effect_sql_migrations`;
+      : yield* sql<{ readonly id: number | null }>`SELECT MAX(migration_id) AS id FROM effect_sql_migrations`;
   const latestRecordedId = latest?.id ?? 0;
   const pending = migrationEntries.filter(
-    ([id]) =>
-      id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
+    ([id]) => id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
   );
-  // One transaction per migration: an index build on a large database can take minutes, and a
-  // restart then resumes after the last finished migration instead of rolling all of them back.
   const executedMigrations: Array<readonly [id: number, name: string]> = [...previewMigrations];
   yield* Effect.gen(function* () {
     for (const [index, [id, name]] of pending.entries()) {
-      if (Option.isSome(progress)) {
+      if (Option.isSome(progress))
         yield* Ref.set(progress.value.current, { current: index + 1, total: pending.length });
-      }
       if (latestRecordedId > 0) {
-        yield* Effect.log(
-          `${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`,
-        ).pipe(
-          Effect.annotateLogs({
-            migration: `${id}_${name}`,
-            progress: `${index + 1} of ${pending.length}`,
-          }),
+        yield* Effect.log(`${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`).pipe(
+          Effect.annotateLogs({ migration: `${id}_${name}`, progress: `${index + 1} of ${pending.length}` }),
         );
       }
       executedMigrations.push(...(yield* run({ loader: makeMigrationLoader(id) })));

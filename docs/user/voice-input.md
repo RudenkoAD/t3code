@@ -2,6 +2,16 @@
 
 Dictate into the composer, citation comments, diff/file annotations, PR comments, and desktop browser annotations. Transcripts land in your draft for review—nothing is sent to an agent until you submit.
 
+## Talk to Codex on web and desktop
+
+Open a thread where Codex has already responded and select **Start live voice** beside
+the dictation microphone. Allow microphone access to speak with Codex and hear its
+replies. You can interrupt an answer or give Codex work in the current thread.
+Use **Mute live voice** to pause your microphone or **Stop live voice** to end the call.
+
+Live voice uses the Codex sign-in on the thread’s environment. Your device sends
+call audio directly to OpenAI over WebRTC. Web access requires HTTPS or localhost.
+
 ## Choose where audio goes
 
 - **Web and desktop**: Nothing is recorded or sent until you choose a destination in **Settings → Voice → Transcribe with**:
