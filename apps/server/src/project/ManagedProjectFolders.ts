@@ -287,17 +287,38 @@ const make = Effect.gen(function* () {
     Effect.onInterrupt(() => invalidate),
   );
   // A symlinked scratch folder lets the No project live at either the link or its target.
-  const scratchProjectRoot = (root: string) =>
-    fileSystem.realPath(root).pipe(
-      Effect.flatMap((target) =>
-        target === root
-          ? Effect.succeed(root)
-          : projects
-              .getByWorkspaceRoot(target)
-              .pipe(Effect.map((project) => (Option.isSome(project) ? target : root))),
+  const scratchProjectRoot = (root: string) => {
+    const projectRootForTarget = (target: string) =>
+      projects
+        .getByWorkspaceRoot(target)
+        .pipe(Effect.map((project) => (Option.isSome(project) ? target : root)));
+    const canonicalFallback = (lexicalTarget?: string) =>
+      fileSystem
+        .realPath(root)
+        .pipe(
+          Effect.flatMap((target) =>
+            target === root || target === lexicalTarget
+              ? Effect.succeed(root)
+              : projectRootForTarget(target),
+          ),
+        );
+    return fileSystem.readLink(root).pipe(
+      Effect.flatMap((linkTarget) => {
+        const lexicalTarget = path.resolve(path.dirname(root), linkTarget);
+        return projectRootForTarget(lexicalTarget).pipe(
+          Effect.filterOrElse(
+            (projectRoot) => projectRoot !== root,
+            () => canonicalFallback(lexicalTarget),
+          ),
+        );
+      }),
+      Effect.catchCauseIf(
+        (cause) => !Cause.hasInterrupts(cause),
+        () => canonicalFallback(),
       ),
       Effect.orElseSucceed(() => root),
     );
+  };
   const scratchRoot = scratchProbe.pipe(
     Effect.flatMap((probed) =>
       Result.isSuccess(probed)

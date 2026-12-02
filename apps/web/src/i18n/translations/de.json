@@ -7091,6 +7091,11 @@
     ["remote"],
     "“ ist eingerichtet. Erstelle einen Commit und pushe ihn, um deinen Code zu teilen."
   ],
+  "ba8cfc02cd31ac53": "Arc actions",
+  "dd0d376a9100cb49": ["Git-Aktionen für ", ["name"]],
+  "2baafdd458681dbe": "Git-Aktionen",
+  "44cde5ea84978168": "Arc action options",
+  "ef55448144914e38": "Optionen für Git-Aktionen",
   "5a73088ccb8d2596": ["vs. ", ["ref"]],
   "9ca614fdc51fd59d": "Diese Verbindung kann die Versionskontrolle nicht ändern.",
   "dd20b2bcee55a644": "Diese Aktion ist derzeit nicht verfügbar.",
@@ -7126,9 +7131,6 @@
       }
     ]
   ],
-  "dd0d376a9100cb49": ["Git-Aktionen für ", ["name"]],
-  "2baafdd458681dbe": "Git-Aktionen",
-  "ef55448144914e38": "Optionen für Git-Aktionen",
   "8f4547d7366e4b98": "(Detached HEAD)",
   "3e3cc42a6d8bb601": "Alle Dateien einbeziehen",
   "0e45d94d1401d20c": ["(", ["selected"], " von ", ["total"], ")"],
@@ -7167,7 +7169,6 @@
   "895e269833827873": "Hinter dem Upstream. Zuerst pullen/rebasen.",
   "f1f3d81d2a97f0ed": "Wird initialisiert...",
   "463a465f7da99e88": "Git initialisieren",
-  "f138b297bd462725": "Optionen für Git-Aktionen",
   "52a49c91029053f0": "Ordner",
   "49ab62abc64e7594": "Standard-Branch",
   "105f99a4e5b6c362": "Dateien",

@@ -88,7 +88,9 @@ it("shows Arc actions and the dirty branch's Arcanum review in thread details", 
     useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", true);
   });
   await expect.element(page.getByRole("group", { name: "Arc actions" })).toBeVisible();
-  await expect.element(page.getByRole("button", { name: REVIEW_URL })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Pull request #42, open: Arc chat toolbar" }))
+    .toBeVisible();
   await expect.element(page.getByRole("combobox")).toBeDisabled();
   await expect.element(page.getByText("+0", { exact: true })).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Arc action options" }).click();

@@ -1062,8 +1062,15 @@ function CheckoutGitActionsControl({
   const changeRequestTerminology = sourceControlPresentation.terminology;
   const SourceControlIcon = sourceControlPresentation.Icon;
   const isRepo = gitStatus?.isRepo ?? true;
+  const isArcVcs = gitStatus?.vcsKind === "arc";
   const hasPrimaryRemote = gitStatus?.vcsKind === "arc" || (gitStatus?.hasPrimaryRemote ?? false);
   const gitStatusForActions = gitStatus;
+  const actionsLabel = isArcVcs
+    ? gt`Arc actions`
+    : target
+      ? gt`Git actions for ${{ name: target.name }}`
+      : gt`Git actions`;
+  const actionOptionsLabel = isArcVcs ? gt`Arc action options` : gt`Git action options`;
   const canCreateFeatureBranch =
     canWriteSourceControl &&
     gitStatusForActions?.vcsKind !== "arc" &&
@@ -1599,7 +1606,7 @@ function CheckoutGitActionsControl({
       ) : quietEmptyDraft || (compact && !gitActionProgress && !visibleInlineSuccess) ? null : (
         <div
           role="group"
-          aria-label={target ? gt`Git actions for ${{ name: target.name }}` : gt`Git actions`}
+          aria-label={actionsLabel}
           ref={panelAnchorRef}
           onPointerEnter={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
           onFocus={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
@@ -1702,7 +1709,7 @@ function CheckoutGitActionsControl({
                     <MenuTrigger
                       render={
                         <ThreadDetailsControl
-                          aria-label={gt`Git action options`}
+                          aria-label={actionOptionsLabel}
                           data-toolbar-control=""
                           size="sm"
                           variant="ghost"
@@ -1713,11 +1720,7 @@ function CheckoutGitActionsControl({
                       disabled={isGitActionRunning || !hasGitMenuContent}
                     />
                   }
-                  label={
-                    <>
-                      <T>Git action options</T>
-                    </>
-                  }
+                  label={actionOptionsLabel}
                 >
                   <ChevronDownIcon
                     aria-hidden="true"
@@ -1978,14 +1981,16 @@ function CheckoutGitActionsControl({
             >
               <T>Cancel</T>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!canCreateFeatureBranch || noneSelected}
-              onClick={() => void runDialogAction(true)}
-            >
-              <T>Commit on new branch</T>
-            </Button>
+            {canCreateFeatureBranch ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={noneSelected}
+                onClick={() => void runDialogAction(true)}
+              >
+                <T>Commit on new branch</T>
+              </Button>
+            ) : null}
             <Button
               size="sm"
               disabled={!canWriteSourceControl || noneSelected}

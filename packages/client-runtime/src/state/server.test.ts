@@ -39,7 +39,7 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import * as TestClock from "effect/testing/TestClock";
 import { RpcClientError } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
-import { mFallback } from "gt-i18n";
+import { mFallback, type M, type Msg } from "gt-i18n";
 
 import {
   AVAILABLE_CONNECTION_STATE,
@@ -115,6 +115,8 @@ describe("Nirvana run controls", () => {
     updatedAt: "2026-12-02T00:00:00.000Z",
     ...overrides,
   });
+  const localizedFallback = ((message: string | Msg) =>
+    `localized:${mFallback(message)}`) as unknown as M;
 
   it("offers watch and hide for active runs, and restore for hidden runs", () => {
     expect(nirvanaRunControls(run())).toEqual([
@@ -130,7 +132,7 @@ describe("Nirvana run controls", () => {
     expect(nirvanaRunControls(run({ hidden: true, status: "succeeded" }))).toEqual([
       { action: "restore", label: "Restore" },
     ]);
-    expect(nirvanaRunControls(run(), (message) => `localized:${mFallback(message)}`)).toEqual([
+    expect(nirvanaRunControls(run(), localizedFallback)).toEqual([
       { action: "watch", label: "localized:Watch" },
       { action: "hide", label: "localized:Hide" },
     ]);

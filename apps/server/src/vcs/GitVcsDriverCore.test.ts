@@ -167,12 +167,16 @@ it.effect("runs background Git in its own lane so user commands never queue behi
   Effect.gen(function* () {
     const gate = yield* Deferred.make<void>();
     const starts = yield* Queue.unbounded<string>();
+    const startedCount = yield* Ref.make(0);
+    const expectedStarted = yield* Deferred.make<void>();
     const spawner = ChildProcessSpawner.make((command) =>
       Effect.gen(function* () {
         yield* Queue.offer(
           starts,
           ChildProcess.isStandardCommand(command) ? String(command.args[0]) : "",
         );
+        const count = yield* Ref.updateAndGet(startedCount, (value) => value + 1);
+        if (count === 6) yield* Deferred.succeed(expectedStarted, undefined);
         return ChildProcessSpawner.makeHandle({
           ...makeSuccessfulHandle("ok"),
           exitCode: Deferred.await(gate).pipe(Effect.as(ChildProcessSpawner.ExitCode(0))),
@@ -197,6 +201,7 @@ it.effect("runs background Git in its own lane so user commands never queue behi
     }).pipe(Effect.forkChild);
 
     yield* TestClock.adjust("2 seconds");
+    yield* Deferred.await(expectedStarted);
     const started = yield* Queue.takeAll(starts);
     assert.deepStrictEqual([...started].toSorted(), [
       "background",
