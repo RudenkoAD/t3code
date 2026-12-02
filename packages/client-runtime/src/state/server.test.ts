@@ -55,7 +55,7 @@ import type { RpcSession } from "../rpc/session.ts";
 import {
   applyServerWelcomeEvent,
   createServerEnvironmentAtoms,
-  nirvanaRunControl,
+  nirvanaRunControls,
   type FetchedMachineCatalog,
   makeEnvironmentServerWelcomeState,
   makeEnvironmentServerConfigState,
@@ -115,24 +115,24 @@ describe("Nirvana run controls", () => {
     ...overrides,
   });
 
-  it("offers watch, stop, hide, and restore controls for the corresponding run states", () => {
-    expect(nirvanaRunControl(run())).toEqual({ action: "watch", label: "Watch" });
-    expect(nirvanaRunControl(run({ watching: true }))).toEqual({
-      action: "stop",
-      label: "Stop watching",
-    });
-    expect(nirvanaRunControl(run({ status: "succeeded" }))).toEqual({
-      action: "hide",
-      label: "Hide",
-    });
-    expect(nirvanaRunControl(run({ hidden: true, status: "succeeded" }))).toEqual({
-      action: "restore",
-      label: "Restore",
-    });
+  it("offers watch and hide for active runs, and restore for hidden runs", () => {
+    expect(nirvanaRunControls(run())).toEqual([
+      { action: "watch", label: "Watch" },
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ watching: true }))).toEqual([
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ status: "succeeded" }))).toEqual([
+      { action: "hide", label: "Hide" },
+    ]);
+    expect(nirvanaRunControls(run({ hidden: true, status: "succeeded" }))).toEqual([
+      { action: "restore", label: "Restore" },
+    ]);
   });
 
-  it.each(["failed", "skipped"] as const)("offers no action for terminal %s runs", (status) => {
-    expect(nirvanaRunControl(run({ status }))).toBeNull();
+  it.each(["failed", "skipped"] as const)("offers hide for terminal %s runs", (status) => {
+    expect(nirvanaRunControls(run({ status }))).toEqual([{ action: "hide", label: "Hide" }]);
   });
 });
 
