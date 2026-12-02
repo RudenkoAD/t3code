@@ -1,12 +1,13 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import { nirvanaRunControls } from "@t3tools/client-runtime/state/server";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { nirvanaRunCanonicalUrl, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { useState } from "react";
 import {
   WorkflowIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ExternalLinkIcon,
   EyeIcon,
   EyeOffIcon,
   PlayIcon,
@@ -93,40 +94,37 @@ export function NirvanaRuns({
               return (
                 <div
                   key={run.runId}
-                  className="group/run grid min-h-8 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-2 hover:bg-muted/35"
+                  className="flex items-center gap-1 rounded-md pr-1 hover:bg-muted/35"
                 >
                   <Tooltip>
                     <TooltipTrigger
                       render={
-                        run.canonicalUrl ? (
-                          <a
-                            href={run.canonicalUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Open Nirvana run ${run.runId}`}
-                            className="truncate font-mono text-xs text-foreground/90 hover:underline"
-                          >
-                            {label}
-                          </a>
-                        ) : (
-                          <span className="truncate font-mono text-xs">{label}</span>
-                        )
+                        <a
+                          className="group/link flex min-h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 focus-visible:outline-ring"
+                          href={run.canonicalUrl ?? nirvanaRunCanonicalUrl(run.runId, run.flowId)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open Nirvana run ${run.runId}`}
+                        />
                       }
-                    />
-                    <TooltipPopup>{run.runId}</TooltipPopup>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-medium capitalize ${tone}`}
-                        >
-                          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                          {status}
-                        </span>
-                      }
-                    />
-                    <TooltipPopup>{run.readError ?? run.actionableError ?? status}</TooltipPopup>
+                    >
+                      <span className="truncate font-mono text-xs text-foreground/90 group-hover/link:underline">
+                        {label}
+                      </span>
+                      <ExternalLinkIcon
+                        aria-hidden
+                        className="size-3 shrink-0 text-muted-foreground"
+                      />
+                      <span
+                        className={`ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-medium capitalize ${tone}`}
+                      >
+                        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                        {status}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipPopup>
+                      {run.runId} · {run.readError ?? run.actionableError ?? status}
+                    </TooltipPopup>
                   </Tooltip>
                   {canUpdate && (
                     <div className="flex items-center">

@@ -154,4 +154,18 @@ describe("buildRuntimeInstructions", () => {
     assert.include(block, `\n- Not listed: ${128 - shown} more\n</workspace_folders>`);
     assert.isBelow(new TextEncoder().encode(block).length, 4000);
   });
+
+  it("includes supplied-run watching guidance without dropping upstream instructions", () => {
+    const instructions = buildRuntimeInstructions({
+      harness: "Codex",
+      nirvanaRuns: true,
+      agentFeedback: "on-request",
+    });
+
+    assert.include(instructions, "t3_nirvana_runs (list)");
+    assert.include(instructions, "t3_nirvana_runs (watch)");
+    assert.include(instructions, "supplied run URL or instance UUID in runId");
+    assert.include(instructions, "Use `t3_feedback` only when the user asks");
+    assert.include(instructions, "Link each PR you create, take over, or push to");
+  });
 });

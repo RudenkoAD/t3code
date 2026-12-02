@@ -21,7 +21,7 @@ it("parses explicit Nirvana run references without harvesting ids from text or u
   });
   expect(parseNirvanaRunReference(`https://nirvana.yandex-team.ru/runs/${runId}`)).toEqual({
     runId,
-    canonicalUrl: `https://nirvana.yandex-team.ru/runs/${runId}`,
+    canonicalUrl: `https://nirvana.yandex-team.ru/process/${runId}`,
   });
   expect(parseNirvanaRunReference(`run ${runId}`)).toBeNull();
   expect(parseNirvanaRunReference("https://nirvana.attacker.example/runs/" + runId)).toBeNull();
@@ -52,7 +52,7 @@ it("captures a started workflow instance from the MCP text result", () => {
     }),
   ).toEqual({
     runId: "550e8400-e29b-41d4-a716-446655440000",
-    canonicalUrl: "https://nirvana.example/runs/550e8400-e29b-41d4-a716-446655440000",
+    canonicalUrl: "https://nirvana.yandex-team.ru/process/550e8400-e29b-41d4-a716-446655440000",
   });
 });
 
@@ -97,7 +97,7 @@ it("accepts the same launch response through Codex dynamic tools and Claude's MC
     "Workflow started successfully (instance: 550e8400-e29b-41d4-a716-446655440000, status: running).\nURL: https://nirvana.example/run";
   const expected = {
     runId: "550e8400-e29b-41d4-a716-446655440000",
-    canonicalUrl: "https://nirvana.example/run",
+    canonicalUrl: "https://nirvana.yandex-team.ru/process/550e8400-e29b-41d4-a716-446655440000",
   };
   expect(
     nirvanaRunLaunchFromCodexDynamicTool({
