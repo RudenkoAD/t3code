@@ -317,9 +317,9 @@ export function useOpenPrLink(threadRef?: ScopedThreadRef) {
       const toastId = toastManager.add(
         stackedThreadToast({
           type: "info",
-          title: "This pull request is not available in the app yet",
+          title: m(msg("This pull request is not available in the app yet")),
           actionProps: {
-            children: "Open link",
+            children: m(msg("Open link")),
             onClick: () => {
               toastManager.close(toastId);
               void openLink(prUrl, { event, threadRef: targetThreadRef }).catch((error: unknown) =>

@@ -419,7 +419,6 @@ const forkSideChat = (
     .pipe(Effect.as(targetThreadId));
 };
 
-
 it.effect("scopes a legacy Codex selection to the project's profile on launch", () => {
   const harness = makeHarness();
   const legacySelection = {
@@ -1327,10 +1326,22 @@ it.effect.each([
 it.effect(
   "starts a worktree with the default temporary name when settings secrets cannot be read",
   () => {
+    let settingsReads = 0;
     const harness = makeHarness({
-      getLaunchSettings: Effect.fail(
-        new ServerSettingsError({ settingsPath: "/settings.json", operation: "read-secret" }),
-      ),
+      getLaunchSettings: Effect.suspend(() => {
+        settingsReads += 1;
+        return settingsReads === 1
+          ? Effect.succeed({
+              ...DEFAULT_SERVER_SETTINGS,
+              profileProviderSettings: {
+                personal: { codexEnabled: true, claudeEnabled: true },
+                work: { codexEnabled: true, claudeEnabled: true },
+              },
+            })
+          : Effect.fail(
+              new ServerSettingsError({ settingsPath: "/settings.json", operation: "read-secret" }),
+            );
+      }),
     });
     return Effect.gen(function* () {
       const launches = yield* ThreadLaunch.ThreadLaunchService;
@@ -2936,7 +2947,8 @@ it.effect("creates a strong provider-thread mapping for an imported native sessi
 });
 
 it.effect("imports a native ACP session again after its T3 thread is deleted", () => {
-  const instanceId = ProviderInstanceId.make("acpRegistry");
+  // OpenCode is the shared provider identity that project profiles allow; the adapter remains ACP.
+  const instanceId = ProviderInstanceId.make("opencode");
   const driver = ProviderDriverKind.make("acpRegistry");
   const harness = makeHarness({
     adapters: [{ ...adapter, instanceId, driver }],

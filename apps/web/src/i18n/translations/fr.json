@@ -3400,6 +3400,9 @@
     "."
   ],
   "bea831d808c58a30": "Échec de la mise à jour du serveur :",
+  "acb2dde56f6e0bf1": "Masquer",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
   "1f18ce565b54190e": [
     [
@@ -6430,6 +6433,7 @@
     ]
   ],
   "e45dcf348dd8213e": "Cette connexion ne peut pas modifier les fils.",
+  "4cf9f622f256004d": "Dossier de travail introuvable",
   "4a57287a5c4bd4c6": "Préparation de la machine",
   "0d6d366bbbfd7ebe": "Retour en arrière dans la conversation",
   "5fe8a6634a3529f6": "Envoi des commentaires",
@@ -6514,6 +6518,9 @@
   "e4bcec8832791e02": "Échec de l’ouverture du projet",
   "2ec3448d40aa5a90": "Impossible d’ajouter le projet",
   "5082405bb2a3d920": "Cette connexion ne peut pas ajouter de projets.",
+  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
+  "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
+  "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
   "e6aeb62f76f62ea7": "Nom du dépôt incomplet",
   "981cff7e9d5799b3": "Échec de la recherche du dépôt",
   "24f2dbfdf9fed41a": "Clonage indisponible",
@@ -6526,6 +6533,8 @@
   "ad9786acbc987855": "Créer un dépôt privé",
   "6e384a750c45e36f": ["Créer un dépôt privé sur ", ["host"]],
   "8fba2e6a4e322633": ["Votre compte ", ["host"]],
+  "e7bd97e7e42f893c": "Choisir un dossier de travail",
+  "39db243430e8a76e": "Utiliser ce dossier",
   "afeb64b247fd2852": "Créer et cloner",
   "5af4328e261126f1": "Cloner",
   "81afb4e119ef782b": "Créer et ajouter",
@@ -6536,6 +6545,7 @@
   "e830dd7964291ac8": "Mettez à jour le serveur pour l’activer.",
   "e42d269c5e4530d6": "Impossible d’exécuter la commande",
   "e0e454ea066773e1": "Une erreur inattendue s’est produite.",
+  "58dcadb35e8e5fce": "Choisissez un dossier sur la machine de la conversation.",
   "cf90179b9f9ca510": "Impossible d’ajouter le projet WSL",
   "8d2f1c8737f1706f": "Démarrez le backend WSL correspondant, puis choisissez à nouveau le dossier.",
   "8d74df14454ea6d5": "Choisissez un dossier dans l’environnement où le dépôt est cloné.",
@@ -6543,6 +6553,7 @@
   "50438f6f8c6a1bfd": "Créer",
   "034129c5fe38c1ab": ["Créer (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
+  "3d7f0127e2fee356": "Enregistrement…",
   "3de978c3bdd21ee5": "Clonage",
   "a43f59dc4c63b58f": "Basculer",
   "31b2ff2fd55d999b": "Sélectionner",
@@ -6805,7 +6816,7 @@
   "e72aa4c8d6e56a06": "Station de travail",
   "02f954df6654aca8": "Récupération des dernières modifications...",
   "d200c02e56cb9211": "Lancement de l’action de gestion de versions...",
-  "ee305820609daa52": [
+  "ac061f4245f3fffa": [
     "Créer une ",
     [
       "term",
@@ -6813,12 +6824,13 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ]
   ],
   "fc9af00a3347422a": "HEAD détachée : basculez sur une branche avant de pousser.",
-  "0e4a55bdfb0b9fb0": [
+  "c5edd7bce208773d": [
     "HEAD détachée : basculez sur une branche avant de créer une ",
     [
       "term",
@@ -6826,12 +6838,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     "."
   ],
-  "3c4da94a008519d5": [
+  "898f9f917d218cfc": [
     "Ajoutez un remote « origin » avant de créer une ",
     [
       "term",
@@ -6839,12 +6852,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     "."
   ],
-  "65cef200492b607e": [
+  "a6cb7bd5c6736ad6": [
     "Aucun commit local à inclure dans une ",
     [
       "term",
@@ -6852,12 +6866,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     "."
   ],
-  "189b1a906df3d964": [
+  "5934bdb725dfed6e": [
     "La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer une ",
     [
       "term",
@@ -6865,12 +6880,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     "."
   ],
-  "0dd8d1a75035a47b": [
+  "250d52ae2060cad3": [
     "La création de ",
     [
       "term",
@@ -6878,12 +6894,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     " est actuellement indisponible."
   ],
-  "b87a3af9ef659e2f": [
+  "03692d34252338d9": [
     "Créez une ref et basculez dessus avant de pousser ou d’ouvrir une ",
     [
       "term",
@@ -6891,12 +6908,13 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     "."
   ],
-  "3df90f5b06721f36": [
+  "81c357e9d09571f1": [
     "Commiter, pousser et ",
     [
       "term",
@@ -6904,12 +6922,13 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ]
   ],
   "c81b748d11429657": "Publier le dépôt",
-  "7f15d170cbbd82d3": [
+  "df35fa83c1ad0bd8": [
     "Pousser et créer une ",
     [
       "term",
@@ -6917,7 +6936,8 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ]
   ],
@@ -6935,7 +6955,7 @@
     ["branch"],
     " ». Vous pouvez continuer sur cette ref ou créer une ref de fonctionnalité et y lancer la même action."
   ],
-  "50530ad975161ce8": [
+  "708673e963aeb213": [
     "Commiter, pousser et créer une ",
     [
       "term",
@@ -6943,12 +6963,13 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ],
     " depuis la ref par défaut ?"
   ],
-  "a4f25ab910bc2f7d": [
+  "cc7f0bfbea4e3148": [
     "Cette action va commiter, pousser et créer une ",
     [
       "term",
@@ -6956,14 +6977,15 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     " sur « ",
     ["branch"],
     " ». Vous pouvez continuer sur cette ref ou créer une ref de fonctionnalité et y lancer la même action."
   ],
-  "18592efd7024bc8e": [
+  "c803e45ae912662f": [
     "Commiter, pousser et créer une ",
     [
       "term",
@@ -6971,11 +6993,12 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ]
   ],
-  "65af7e4aff7b9ddf": [
+  "d07028c18691e909": [
     "Pousser et créer une ",
     [
       "term",
@@ -6983,12 +7006,13 @@
       {
         "cr": "demande de modification",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "revue"
       }
     ],
     " depuis la ref par défaut ?"
   ],
-  "69977e7278a417ed": [
+  "cad4f4cacfe00ac3": [
     "Cette action va pousser les commits locaux et créer une ",
     [
       "term",
@@ -6996,7 +7020,8 @@
       {
         "cr": "demande de modification",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "revue"
       }
     ],
     " sur « ",
@@ -7231,6 +7256,14 @@
   "e201f553d62bbf4f": ["Désépingler ", ["name"]],
   "6f912b1f808787d4": ["Épingler ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
+  "e08ada22db96e51a": "All profiles",
+  "53f9c8e2d790a3a5": "Work",
+  "bb3d45845cb2f870": "Personnel",
+  "817708b5d1180502": ["Project profile: ", ["label"]],
+  "879cf0c06a44f5f3": "Filter projects by profile",
+  "0ff72af5fbb1cafa": "All profiles",
+  "2713e2918ae87fcc": "Work",
+  "53aa9d1471a982c5": "Personal",
   "f1dbe77128fab63a": ["Échec de l’import de « ", ["name"], " »."],
   "4cd9e3c9e76dcc21": "Échec de l’import de l’action.",
   "3988622e7c9694b3": "Importer",
@@ -7644,14 +7677,23 @@
   "81637e5d81ca080e": "Connexion",
   "290697130e4e1406": "Reconnexion",
   "63017a5a1c6eb4e8": "Hors ligne",
+  "996fbd9fc543392f": "Waiting for PR",
   "6268469827bc3657": "Plan prêt",
   "1afc6188772d29dd": "Impossible de reporter le fil",
   "feb74aaaa671c005": "Cette heure de report est passée. Choisissez-en une autre.",
   "9fc9c45ad6a9bd17": "Action sur le fil indisponible",
   "c09ae2eda0c0bdb5": "Cette connexion ne peut pas modifier un ou plusieurs des fils sélectionnés.",
-  "b80b9f86f2172c46": "Tous les projets",
+  "3ac7358856b6c990": "Project profile not changed",
+  "8b5328c07ff403ad": ["You do not have settings permission on ", ["environment"], "."],
   "7f1ecb85ce32596b": "Échec de la copie de la branche",
   "373e4ba119612e4e": "Échec de la copie de l’ID du fil",
+  "b80b9f86f2172c46": "Tous les projets",
+  "35476a1f347d0fb2": "The setting could not be saved.",
+  "3880e1a00fa8bd82": ["Moved ", ["project"], " to ", ["profile"]],
+  "61080014a354e885": "Move to Personal",
+  "55df040511e9b9e1": "Move to Work",
+  "542fa0ecbc383a1f": "Move all to Work",
+  "56f6271d94ad04d7": "Move all to Personal",
   "98fc8937fe327596": "Le titre du fil ne peut pas être vide",
   "44d341907571bd4f": "Échec du renommage du fil",
   "19180f7cff28da58": "Échec de la clôture du fil",
@@ -8384,6 +8426,7 @@
   "3c857a9759c68dc6": "Régénération…",
   "a63790d180d14271": "Régénérer le titre",
   "9d28d58651b90271": "Marquer comme non lu",
+  "37217296b2d03faf": "Déplacer vers un projet…",
   "73b1134b02efda15": "Continuer sur une autre machine…",
   "c3f232dde5df8094": "Afficher tous les projets",
   "67e4f470a455ad23": ["Filtrer par ", ["project"]],
@@ -8812,6 +8855,7 @@
   "8569960e816d2e9b": "Échec de la lecture de l’image.",
   "c60e1bdea6022614": "Ce commit n’est pas dans l’espace de travail du fil",
   "a480b18658a30b68": "Ouvrir le lien",
+  "889a6710821cd33a": "This pull request is not available in the app yet",
   "012159ac7b90ba7c": "Impossible d’ouvrir le lien de la pull request",
   "de1be67854b45646": "Raccourci clavier non valide.",
   "d8c1d99f74954d77": "Aucun environnement n’est sélectionné.",
@@ -8862,8 +8906,13 @@
   "a1c2e064ead9e88d": "Impossible de démarrer un nouveau fil",
   "c9f0735ef91f895b": "Le projet est toujours disponible. Essayez de rouvrir le brouillon.",
   "b3036052b23a9f21": "Impossible d’ouvrir le lien",
+  "a2ee8d0cbcbd0ccd": [["profile"], " profile tools"],
+  "896c55fa743611f8": "Work and Personal profile tools",
   "967eb96bfc72256f": ["Reconnectez ", ["label"], " pour configurer ses fournisseurs."],
   "e005ab50ede7a5e6": "Connectez un environnement pour configurer ses fournisseurs.",
+  "b1f8643f4a9014ea": "These tool permissions apply to projects in this profile. Provider credentials and native MCP configuration are isolated by the selected profile.",
+  "553421e803e8a093": "Environment providers",
+  "58c645c9f1561679": "Work and Personal profile tools",
   "a960069362011d15": [
     ["title"],
     " nécessite un environnement compatible. Choisissez-en un pour continuer."
@@ -9225,6 +9274,7 @@
   "94722bcbd8fb621e": "Activez un fournisseur dans les Paramètres pour envoyer un message",
   "aa043d5d3cbc027c": "Utiliser le prompt suggéré",
   "1729510a38d64340": "Transcription en direct",
+  "8cdaa373324f7b4b": "Codex plan mode",
   "f8f53a7be3e36bb7": [
     "Passer à",
     " ",
@@ -9233,6 +9283,7 @@
       "v": "v"
     }
   ],
+  "0faf657712a9d10a": "Plan",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
   "5c0eb4217bb673bd": "Forfait ChatGPT utilisé",
   "5ccdfad88d67abce": "Fil d’Ariane du fil",
@@ -9291,6 +9342,19 @@
     }
   ],
   "1b1131295f62c44c": "Le processus du fournisseur n’existe plus. Interrompez ou redémarrez le fil enfant pour répondre.",
+  "c48a61330151f6e9": "Unmute live voice",
+  "72c50d85dfa8d317": "Mute live voice",
+  "077f9ec884e17e9e": "Unmute microphone",
+  "7777229329a92acb": "Mute microphone",
+  "642075e1392a39b9": "Stop live voice",
+  "8f01b645e29b5c6a": "Cancel live voice startup",
+  "b9bd6a2f0d9aca4f": ["Live voice error: ", ["error"]],
+  "5479be0be707a237": "Start live voice",
+  "eb26e97bbaf4c16e": "Start live voice with Codex",
+  "08ed96ecefe2e752": "Dismiss live voice error",
+  "b9c4a61c74fe8aee": "Could not start live voice.",
+  "a8c18d2498f51112": "Could not play Codex audio.",
+  "09de49fadbecafd9": "Live voice disconnected.",
   "410ca2b79a82f31f": [
     "Impossible de charger la sortie : ",
     {
@@ -9959,6 +10023,13 @@
   "893bb44a7b9c9094": "Actualiser",
   "9c1ae7fa9c9b2d0d": "Les étapes précédentes ne sont pas affichées.",
   "19074843c7d134dc": "Pas encore de transcription.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "f84335cc451694e4": "Nirvana runs",
+  "05e5383690b4164d": ["Open Nirvana run ", ["runId"]],
+  "8c586c71516cc7b9": [["action"], " ", ["run"]],
+  "989ffdee1426881c": "Hide hidden runs",
+  "7dcb19e73a81d474": ["Show hidden (", ["count"], ")"],
+  "811394ce15a9b43c": "Nirvana",
   "fa0f26ad5ff3153c": "Ouvrir",
   "e305f798ec528d2f": ["Aucune route SSH vers ", ["environment"]],
   "9ca43e8bca70373f": "Aucune route SSH vers cette machine",
@@ -10655,6 +10726,20 @@
   ],
   "92347683e33e9f02": "Rediriger vers cette machine, pour toute app ici",
   "3c7763243445b28d": "Arrêter le serveur",
+  "98221e86b713e652": "Vérification…",
+  "82bae19370780d87": "Vérifier à nouveau",
+  "16a8dea865f34121": "Projet de destination",
+  "0ee67c40e79362f8": "Dossier de travail introuvable",
+  "32cfc1bf9dd250a7": "Changer le dossier du projet",
+  "23e7449cfd05fb45": "Choisir un dossier",
+  "9f7c800f44d9f94c": "Continuer sans projet",
+  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
+  "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
+  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
+  "6837963e9a802a65": "Dossier actuel",
+  "cf13d3cec58613fb": "Aucun projet",
+  "7ac4455553fe632a": "Continuer",
+  "dbdefddd97dbdbac": "Déplacer le fil",
   "2eb5dc55455e0d27": "(réponse vide)",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "11fc20f20336b19a": "Répondre à cette réponse",
@@ -11209,6 +11294,8 @@
   "0eb20c05c6f7254f": "La limite de pièces jointes est atteinte.",
   "ee0fa654072fd5eb": "Le brouillon a refusé cette pièce jointe (doublon ou limite de pièces jointes atteinte).",
   "9b9e4718603d7ee4": "Changer le modèle de réponse de ce fil",
+  "6b581714238686e3": "Switch to plan mode for this thread",
+  "8679ee944698f46a": "Switch to default mode for this thread",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
   "cdba0f49a3696806": "Démarrer une nouvelle session ; les messages précédents restent visibles",
@@ -11610,7 +11697,6 @@
   "0ed43d49be8a8631": "État du relais indisponible",
   "2972f2817ea47c52": "Connexion…",
   "8ac7383058617d75": "Disponible",
-  "98221e86b713e652": "Vérification…",
   "4e2581faaf504db5": "Vérification de l’état du relais",
   "26f1c8878ff5e122": "Ajout…",
   "b7839c9072cf0aa7": "Ajouter une route",
@@ -11721,7 +11807,6 @@
     ". T3 Code transmet votre réponse au processus SSH local et la garde en mémoire pour la réutiliser avec cet hôte. T3 Code ne l’écrit pas sur le disque."
   ],
   "1c26f62937f27d39": "Des clés SSH peuvent remplacer un mot de passe, mais votre serveur peut toujours exiger un code de vérification.",
-  "7ac4455553fe632a": "Continuer",
   "542ef10ed251b050": "Délai dépassé pour la commande de pliage.",
   "f3e4e502366e1243": "Impossible de changer la position de pliage.",
   "0529864c1b04faee": "Commandes de pliage Android",
@@ -11850,13 +11935,11 @@
   "fe07417ad744e88c": "Accès des agents",
   "aef0117743a4cfda": "Activer le hub d’appareils",
   "3e49cb6102c735e1": "Autoriser les agents à contrôler les appareils",
-  "3d7f0127e2fee356": "Enregistrement…",
   "bb13948928f4ce11": "Installation…",
   "f2a8281b4b9a0ea7": "Installation du hub d’appareils…",
   "6167b12a3a0fa3de": "Démarrage du hub d’appareils…",
   "ddca2d2d63ab2f5e": "Mise à jour du hub d’appareils…",
   "c56f3a08b145b57d": "Le hub d’appareils est prêt.",
-  "82bae19370780d87": "Vérifier à nouveau",
   "991c8c9cf2049469": "Installation des outils de l’agent…",
   "d29cec697cb73237": "Démarrage des outils de l’agent…",
   "ac676312546f0910": "Mise à jour de l’accès des agents…",
@@ -12845,7 +12928,6 @@
     ]
   ],
   "c58ba8b3cb30b7ea": "Importer les projets et leurs fils",
-  "acb2dde56f6e0bf1": "Masquer",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -13263,6 +13345,10 @@
   "41fe38af8bdc565f": "Prompt lié prêt",
   "714402c8d99aa6d8": "Ce fil a déjà un brouillon. Le remplacer par le prompt lié ?",
   "dde8a7d665e59257": "Remplacer le brouillon",
+  "494c6bbe97fc89e9": "Could not ship this review",
+  "804981309f49dfdf": "Review shipped",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "c2191f40bcabaa52": "Ship",
   "a5f8407d3022c4c2": "Code",
   "25aabb11cf5057a7": "Tests",
   "5adf6b20efd9050f": "Mocks",
@@ -13302,6 +13388,9 @@
       }
     ]
   ],
+  "91c2a58360898a40": "Could not open Essential checks in T3",
+  "50bca178cc556bdd": "The integrated browser is unavailable for this environment.",
+  "3e4d0c9fac09ccdd": "This environment has not granted browser access for this thread.",
   "0999a23aa5a1ee97": [
     "Actualisation de la ",
     [
@@ -13376,6 +13465,9 @@
   "4da923a8a4e1a3ee": "Fusionner maintenant",
   "d795226536612d09": "Confirmer la fusion automatique ?",
   "407cf5c07f44ac11": "Activer la fusion automatique",
+  "c4478a01bda96a1a": "Confirm deselection (reason “-” if required)?",
+  "de1a66c52431d524": "Deselect optional checks",
+  "f0b972ec8161bd70": "Start checks (low priority)",
   "b820d1850204d197": "Confirmer la fermeture ?",
   "1b4dcafee2f07c18": [
     "Fermer la ",
@@ -13399,6 +13491,7 @@
   "8b4eec0d51aba17c": "Autoriser les modifications des mainteneurs",
   "536e6b51857fe979": "Les mainteneurs peuvent pousser sur cette branche. Si votre fork a des workflows, cela peut aussi donner accès à ses secrets.",
   "23ffc2d4097c7026": "Désactiver la fusion automatique",
+  "7d7d8a21425cfede": "Open Essential checks in Arcanum",
   "2d5b2e803ad5f7d5": [
     "Copier le numéro de la",
     " ",
@@ -13688,6 +13781,7 @@
   "d5028d0a82898ae7": "Revue",
   "23185f14edb9c8ae": "Abandonner les commentaires de ligne en attente",
   "9864e63ca4ff358a": "Fermer la zone de saisie",
+  "69511793a2d008aa": "Ship",
   "29fb3b6df867952f": "Commentaire",
   "ea920c951eb5d3d8": "Résoudre les conflits",
   "d5c847f276c0b2f0": [
@@ -13797,6 +13891,8 @@
   ],
   "178a00c897fe2d25": "Impossible de supprimer cette branche",
   "06aefab4ead61303": "Impossible d’approuver les workflows",
+  "8037b00b430ba8cb": "Could not deselect optional checks",
+  "22dc504548f6fc4f": "Could not start checks",
   "2b820a4804d61410": "L’hôte a refusé la fusion. Vérifiez que vous avez l’accès en écriture, que les checks requis sont passés et que la branche n’est pas en conflit.",
   "e2f91d4dfb703df5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture à ce dépôt.",
   "774af37e90d640ec": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture, ou que vous en êtes l’auteur.",
@@ -13819,6 +13915,8 @@
   ],
   "2dc7537ebf8980d5": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture au dépôt source et que la branche n’a pas bougé depuis le chargement de cette page.",
   "5562b950268e9d66": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture à Actions et que ces exécutions de workflows attendent toujours une approbation.",
+  "b6b1ce78dd2a5f26": "The host refused to deselect optional checks.",
+  "353f6d93c8cb139e": "Arcanum may have disabled manual starts, reached its CI start limit, or refused access.",
   "372cde75448ab688": "Fusion automatique (merge)",
   "9e62c26a8d0c4593": "Fusion automatique (squash and merge)",
   "7b189b6efd157f6b": "Fusion automatique (rebase and merge)",
@@ -13829,6 +13927,7 @@
   "74e3163daa24f352": "Chronologie",
   "260d3f90ee2189e8": "Code",
   "2b93a48530141456": "Impossible de copier la commande de checkout",
+  "112adb5661765a44": "The integrated browser is unavailable for this thread.",
   "3024842038c65a19": [
     "L’API Presse-papiers n’est pas disponible pour copier la référence de la ",
     [
@@ -14776,6 +14875,7 @@
   ],
   "5a33c5e987d76f57": "Dissocier de ce fil",
   "571dc3b42c0c2dfc": "Associer à ce fil",
+  "91b29b05f3c96bbc": "Open Essential checks in a thread",
   "50dad6540af5b344": [
     "Associer la",
     " ",
@@ -15195,6 +15295,8 @@
   "b700ff2af8ed3e44": "Fusion automatique activée",
   "b92f8d767141ea49": "Fusion automatique désactivée",
   "93259773fdc92700": "Workflows approuvés",
+  "4648bc82f38542db": "Optional checks deselected",
+  "e1c7e53a2744f50f": "Checks started at low priority",
   "2d388b5fe6a02fcc": "Impossible d’activer la fusion automatique",
   "739c6af9b23c2762": "Impossible de désactiver la fusion automatique",
   "4567f447ab644255": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture et que la branche de base n’a pas divergé d’une manière que l’hôte ne peut pas fusionner.",
@@ -16133,6 +16235,8 @@
       }
     ]
   ],
+  "4518f6403248604a": "Corporate Tunneler",
+  "d244d5970de086b7": "Tunneler",
   "4ee96a892dc0c0d9": "Ouvre l’app hébergée, sans installation",
   "a5352b78d2b927b7": "Appareils sur le même réseau",
   "bcc6fe6a75afe4c6": "Appareils sur votre réseau privé",
@@ -16209,6 +16313,10 @@
   "7bc4713b617218c1": "serveur",
   "a6fb12d3c1a0859c": "Réessayer la mise à jour",
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
+  "ae8f9a0cf4231667": "Waiting for Tunneler to publish the address…",
+  "680d7ebdcb5a2cd7": "Pair a device on the corporate network using an HTTPS link.",
+  "d7d74ac6a9f96f6a": "Arrêter",
+  "b72e8f72cbb9e9b3": "Start",
   "8989a7161d9ee018": "Permet à d’autres appareils d’ouvrir les serveurs locaux de cette machine : onglets de navigateur chargés sur l’appareil, Ouvrir sur cet appareil et redirection de ports. Désactivé : les onglets du navigateur sont diffusés depuis cette machine.",
   "5eb790ca0f90e09a": "Autoriser le tunnel d’aperçu",
   "a353886ba6693ab7": "Clients autorisés",
@@ -17452,6 +17560,57 @@
       "v": "v"
     }
   ],
+  "6b086db8022ad346": [["target"], " copied"],
+  "8e3264075f3d8b35": ["Could not copy ", ["target"]],
+  "41a9b6e631f16da4": "Could not update this MCP server. Check permissions and try again.",
+  "24dff8019c2117fd": "Profile native providers",
+  "69057a9e88a7a39f": "Select a connected environment to show its isolated home path.",
+  "60981aed3efdf9d8": "Codex sign in",
+  "67ba5348b4ce0f3b": "Claude Code sign in",
+  "af1115facc023493": "Codex MCP docs",
+  "8658272f88dac361": "Claude Code MCP docs",
+  "cd35fb82e53804cc": "Configured MCP servers",
+  "8676fbc50befea02": "Could not update this MCP server. Try again.",
+  "2c0d06fef51338f4": "Configuration file missing",
+  "fc147b6fe77066ec": "No MCP servers configured",
+  "5cd7bd6c6df2d577": "Configured servers",
+  "9096f6c086aef3ff": "Configuration could not be read",
+  "d5042c871aa6729a": "Activé",
+  "e42fd25c651cf773": "Désactivé",
+  "22b5731f05a6c89e": ["Disable ", ["server"], " in ", ["name"]],
+  "ed75ff8ea99fc8ed": ["Enable ", ["server"], " in ", ["name"]],
+  "ea764ed2626eb4fc": [["name"], " for profile"],
+  "b51eba7b6ee328e7": [["name"], " MCP command"],
+  "de5900003e7866e9": "Codex and Claude configuration",
+  "609833fcc7617df1": "Each profile gets separate credentials and native MCP configuration. Sign in separately inside each home; T3 does not copy credentials between profiles.",
+  "84902b4954e24fb7": "Select or connect an environment to reveal its profile homes and native setup commands.",
+  "e5067dcfbfb34c6a": "Sign in to the native provider",
+  "790303e95ef954da": "These commands sign in only to the selected profile’s isolated home.",
+  "49b0954635da3999": "Add an MCP server",
+  "634f03de33c331f3": "Use the matching profile home in the command. Replace placeholders with your MCP server name, transport details and URL.",
+  "967114a0e0bec53c": "Configured MCP servers",
+  "cd1293343b3c4c04": "Names and enabled state from this profile’s Codex and Claude configuration.",
+  "b7107034de1e9383": "Select a connected environment to inspect its profile.",
+  "f026c758d33b533b": "Could not read MCP configuration. Try refreshing.",
+  "434c795c57c45033": "Refresh to inspect configured servers.",
+  "f914c30930b93e8f": "Restart T3 Code, or the T3 server for remote environments, to apply changes to active provider sessions.",
+  "2f327af49de95c53": "Configure tool permissions and isolated native provider setup for Work or Personal projects.",
+  "fc10788656788849": "Work tools",
+  "de66d6759496d524": "Personal tools",
+  "129eae2fe2ea00ab": "Shared browser",
+  "0b94e62bfe0fd6ff": "Allow agents assigned to this profile to use the shared browser.",
+  "98da05c2fa7e7c3b": "Device control",
+  "4a2f2dfba034fc36": "Allow agents assigned to this profile to control configured devices.",
+  "60661be7b4ef5584": "Built-in agent tools",
+  "42597c1ee63abb10": [
+    "Projects assigned to ",
+    ["profile"],
+    " use these values unless a project has its own override. Unset values follow environment settings."
+  ],
+  "4eea39cba3d755fd": ["Inherits environment: ", ["state"]],
+  "e538a38b425cdd9b": ["Inherit environment ", ["title"], " setting"],
+  "efc2eb36edee473b": "Hériter",
+  "d60f064545a4a222": [["title"], " for ", ["profile"], " profile"],
   "1a63f2163cf122a4": "setup",
   "cb07d6a2663a0d1d": "Aucune action configurée.",
   "b6153d9339da71e2": "à la clôture",
@@ -17615,6 +17774,33 @@
   "d2ad2df4c015f417": "La règle de regroupement décide comment chaque checkout rejoint les groupes de projets de la barre latérale. La modifier peut déplacer un checkout vers un autre projet.",
   "0bdf6ae2117b6c23": "Vous ne trouvez pas un paramètre ? Gardez ce projet sélectionné ci-dessus et passez à n’importe quelle autre page de paramètres.",
   "3310e10f1efdc9bd": "Choisir une icône",
+  "6d094f19f872ffda": "Tools",
+  "960523a9dcf0cff1": "Checkout",
+  "7288bb6c78fcb50b": "Tools checkout",
+  "57aee58edc5da4b1": "Choose a checkout",
+  "d398a047797592cd": "Choose a checkout to manage its inherited tools.",
+  "223c865407072f66": "Loading project settings…",
+  "920e632682fad20e": "Tool provider",
+  "a12681f0d19ba2b9": "Tool type",
+  "cd030247a70f0e9c": "Filter tools",
+  "d1e8bf2b8fa7520d": "Filter…",
+  "3c76c393986cce31": "Reset this list",
+  "e2f8dd3030daf409": "Could not load or save project tools. Check access and try again.",
+  "c6064bd2d3edb8b4": "This tool list is unavailable for the selected provider.",
+  "8b81959fbae7020f": "No MCP servers are configured for this provider.",
+  "c4d210ab8b30043c": [["provider"], " is disabled in the ", ["profile"], " profile."],
+  "c492682648bd3925": ["No matching ", ["kind"], "."],
+  "de8964358c4777f6": "No longer configured · project override",
+  "f8ee2d1da25fe7a2": "Project override · list not loaded",
+  "17a3f716071b5900": "Disabled for this project",
+  "b00874a3ebbe6587": ["Disabled in ", ["profile"]],
+  "8bd25e42adf83b3a": "Disabled in project configuration",
+  "1cdf6212cd41fed8": "From project configuration",
+  "003d388abdca74a5": "Inherits profile setting",
+  "22d625810072b6d4": [["name"], " enabled"],
+  "3dc50aef816ef24f": "Project settings can disable inherited tools. Profile-disabled tools stay off.",
+  "d11beda88dc3fc1a": "MCP servers",
+  "4ebad3a0708124a9": "Skills",
   "c2a156c79373dce9": "Commande de création",
   "bdcdd717b7d6bdb4": "Commande de suppression",
   "fde32582280275c3": "Disposition des worktrees",
@@ -18095,8 +18281,6 @@
   "d2163c2201ff8bd5": "Batterie",
   "422555fc3d8132fd": "Alimentation externe",
   "964dfac8128e3c84": "Mode économie d’énergie",
-  "d5042c871aa6729a": "Activé",
-  "e42fd25c651cf773": "Désactivé",
   "8d60a0a27c146cab": "Inactif",
   "2cca418a60f63106": "Actif",
   "e55b6868eba798d4": "Session",
@@ -18478,7 +18662,6 @@
   "75302d75e5939d6a": "Un fournisseur de secrets porte déjà ce nom.",
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
   "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
-  "bb3d45845cb2f870": "Personnel",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "8fce5b783b71ed3f": [
     "Les variables de fournisseur sur ",
@@ -18550,7 +18733,6 @@
   "f9f3f5a213e56730": "Jamais",
   "747a2a601e144c99": "Modèle de génération de texte",
   "a0eb7688cfcce321": "Modèle de rédaction pour la gestion de versions",
-  "efc2eb36edee473b": "Hériter",
   "2cceb4a0925c8b62": "Activé",
   "a11352ac52199199": "Désactivé",
   "999562c318a5feab": [
@@ -20899,6 +21081,8 @@
     ["label"],
     " pour l’instant. Seul le canal est enregistré."
   ],
+  "69a8112348816056": "Could not read Tunneler status.",
+  "498d11cc090b9157": "Could not change Tunneler state.",
   "1591611d81463719": "Cette connexion ne peut pas tester les hôtes d’appareils.",
   "abf442f5d96ccc55": "Échec de l’enregistrement des actions du projet",
   "6e3ed65e6d847101": "Aucune machine disponible, ou une autre modification d’action est en cours d’enregistrement.",
@@ -21914,7 +22098,6 @@
   "381cb077d77f652c": "Annulée",
   "44d2da5f43eb82da": "Retour à la liste des exécutions",
   "653d4c0672c71cf7": "Annuler l’exécution",
-  "d7d74ac6a9f96f6a": "Arrêter",
   "3ef72248aecef948": ["a duré ", ["duration"]],
   "4de86ef104523c56": [["duration"], " jusqu’ici"],
   "21e5f768537773a1": "Ce que l’exécution a touché",
@@ -22326,24 +22509,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "4cf9f622f256004d": "Dossier de travail introuvable",
-  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
-  "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
-  "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
-  "e7bd97e7e42f893c": "Choisir un dossier de travail",
-  "39db243430e8a76e": "Utiliser ce dossier",
-  "58dcadb35e8e5fce": "Choisissez un dossier sur la machine de la conversation.",
-  "37217296b2d03faf": "Déplacer vers un projet…",
-  "16a8dea865f34121": "Projet de destination",
-  "0ee67c40e79362f8": "Dossier de travail introuvable",
-  "32cfc1bf9dd250a7": "Changer le dossier du projet",
-  "23e7449cfd05fb45": "Choisir un dossier",
-  "9f7c800f44d9f94c": "Continuer sans projet",
-  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
-  "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
-  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
-  "6837963e9a802a65": "Dossier actuel",
-  "cf13d3cec58613fb": "Aucun projet",
-  "dbdefddd97dbdbac": "Déplacer le fil"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

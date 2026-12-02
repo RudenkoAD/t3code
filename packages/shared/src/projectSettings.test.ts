@@ -171,7 +171,7 @@ describe("resolveProjectSettings", () => {
     },
   );
 
-  it("resolves a project default on an instance named constructor without model preferences", () => {
+  it("keeps a global instance named constructor outside a project profile", () => {
     const instanceId = ProviderInstanceId.make("constructor");
     const selection = createModelSelection(instanceId, "gpt-5.4");
     const settings = {
@@ -186,8 +186,8 @@ describe("resolveProjectSettings", () => {
       projectSettingsOverrides: { [projectId]: { defaultModelSelection: selection } },
     };
     const resolved = resolveProjectSettings(settings, projectId);
-    expect(resolved.settings.defaultModelSelection).toEqual(selection);
-    expect(resolved.sources.defaultModelSelection).toBe("project");
+    expect(resolved.settings.defaultModelSelection).toBeNull();
+    expect(resolved.sources.defaultModelSelection).toBe("environment");
   });
 
   it("moves text generation off an instance the project turned off", () => {

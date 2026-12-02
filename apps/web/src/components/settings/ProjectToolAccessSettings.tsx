@@ -11,6 +11,7 @@ import {
   type ProjectToolsInventoryResult,
 } from "@t3tools/contracts";
 import { useEffect, useRef, useState } from "react";
+import { T, useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { serverEnvironment } from "../../state/server";
@@ -44,6 +45,7 @@ export function ProjectToolAccessSettings({
 }: {
   readonly projects: ReadonlyArray<ProjectTarget>;
 }) {
+  const gt = useGT();
   const [selectedKey, setSelectedKey] = useState(
     projects.length === 1 ? targetKey(projects[0]!) : "",
   );
@@ -214,18 +216,18 @@ export function ProjectToolAccessSettings({
   };
 
   return (
-    <SettingsSection title="Tools">
+    <SettingsSection title={gt`Tools`}>
       {projects.length > 1 ? (
         <div className="mb-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Checkout</span>
+          <span className="text-xs text-muted-foreground">{gt`Checkout`}</span>
           <Select
             value={selectedKey}
             onValueChange={(value) => {
               if (value !== null) setSelectedKey(value);
             }}
           >
-            <SelectTrigger size="sm" aria-label="Tools checkout">
-              <SelectValue placeholder="Choose a checkout" />
+            <SelectTrigger size="sm" aria-label={gt`Tools checkout`}>
+              <SelectValue placeholder={gt`Choose a checkout`} />
             </SelectTrigger>
             <SelectPopup>
               {projects.map((project) => (
@@ -239,10 +241,10 @@ export function ProjectToolAccessSettings({
       ) : null}
       {!target ? (
         <p className="py-2 text-xs text-muted-foreground">
-          Choose a checkout to manage its inherited tools.
+          {gt`Choose a checkout to manage its inherited tools.`}
         </p>
       ) : !settingsReady ? (
-        <p className="py-2 text-xs text-muted-foreground">Loading project settings…</p>
+        <p className="py-2 text-xs text-muted-foreground">{gt`Loading project settings…`}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -252,7 +254,7 @@ export function ProjectToolAccessSettings({
                 if (value === "codex" || value === "claude") setProvider(value);
               }}
             >
-              <SelectTrigger size="sm" aria-label="Tool provider">
+              <SelectTrigger size="sm" aria-label={gt`Tool provider`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -269,18 +271,22 @@ export function ProjectToolAccessSettings({
                 if (value === "mcpServers" || value === "skills") setKind(value);
               }}
             >
-              <SelectTrigger size="sm" aria-label="Tool type">
+              <SelectTrigger size="sm" aria-label={gt`Tool type`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
-                <SelectItem value="mcpServers">MCP servers</SelectItem>
-                <SelectItem value="skills">Skills</SelectItem>
+                <SelectItem value="mcpServers">
+                  <T>MCP servers</T>
+                </SelectItem>
+                <SelectItem value="skills">
+                  <T>Skills</T>
+                </SelectItem>
               </SelectPopup>
             </Select>
             <Input
               className="h-8 min-w-36 flex-1"
-              aria-label="Filter tools"
-              placeholder="Filter…"
+              aria-label={gt`Filter tools`}
+              placeholder={gt`Filter…`}
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             />
@@ -290,7 +296,7 @@ export function ProjectToolAccessSettings({
               disabled={loadingKey === scopeKey || busyName !== null}
               onClick={() => void refresh(scopeKey)}
             >
-              Refresh
+              {gt`Refresh`}
             </Button>
             <Button
               size="xs"
@@ -298,17 +304,17 @@ export function ProjectToolAccessSettings({
               disabled={!canManage || busyName !== null || !Object.values(denied).some(Boolean)}
               onClick={() => void resetAll()}
             >
-              Reset this list
+              {gt`Reset this list`}
             </Button>
           </div>
           {loadingKey === scopeKey && !inventory ? (
-            <p className="py-3 text-xs text-muted-foreground">Loading…</p>
+            <p className="py-3 text-xs text-muted-foreground">{gt`Loading…`}</p>
           ) : null}
           {errorKey === scopeKey ? (
             <div className="flex items-center gap-2 py-2 text-xs text-destructive">
-              <span>Could not load or save project tools. Check access and try again.</span>
+              <span>{gt`Could not load or save project tools. Check access and try again.`}</span>
               <Button size="xs" variant="outline" onClick={() => void refresh(scopeKey)}>
-                Retry
+                {gt`Retry`}
               </Button>
             </div>
           ) : null}
@@ -316,23 +322,22 @@ export function ProjectToolAccessSettings({
             <div className="mt-2 max-h-72 divide-y overflow-y-auto rounded-md border px-3">
               {inventoryUnavailable ? (
                 <p className="py-2 text-xs text-muted-foreground">
-                  This tool list is unavailable for the selected provider.
+                  {gt`This tool list is unavailable for the selected provider.`}
                 </p>
               ) : null}
               {kind === "mcpServers" && inventory?.providerStatus[provider] === "missing" ? (
                 <p className="py-2 text-xs text-muted-foreground">
-                  No MCP servers are configured for this provider.
+                  {gt`No MCP servers are configured for this provider.`}
                 </p>
               ) : null}
               {inventory?.providerEnabled[provider] === false ? (
                 <p className="py-2 text-xs text-muted-foreground">
-                  {PROVIDERS.find((item) => item.value === provider)?.label} is disabled in the{" "}
-                  {profile === "work" ? "Work" : "Personal"} profile.
+                  {gt`${{ provider: PROVIDERS.find((item) => item.value === provider)?.label ?? provider }} is disabled in the ${{ profile: profile === "work" ? "Work" : "Personal" }} profile.`}
                 </p>
               ) : null}
               {filtered.length === 0 ? (
                 <p className="py-2 text-xs text-muted-foreground">
-                  No matching {kind === "skills" ? "skills" : "MCP servers"}.
+                  {gt`No matching ${{ kind: kind === "skills" ? "skills" : "MCP servers" }}.`}
                 </p>
               ) : (
                 filtered.map((row) => {
@@ -345,21 +350,21 @@ export function ProjectToolAccessSettings({
                     row.enabled;
                   const stateLabel = row.orphan
                     ? inventory
-                      ? "No longer configured · project override"
-                      : "Project override · list not loaded"
+                      ? gt`No longer configured · project override`
+                      : gt`Project override · list not loaded`
                     : isDenied
-                      ? "Disabled for this project"
+                      ? gt`Disabled for this project`
                       : inventory?.providerEnabled[provider] === false
-                        ? `Disabled in ${profile === "work" ? "Work" : "Personal"}`
+                        ? gt`Disabled in ${{ profile: profile === "work" ? "Work" : "Personal" }}`
                         : row.source === "project" && !row.enabled
-                          ? "Disabled in project configuration"
+                          ? gt`Disabled in project configuration`
                           : !row.enabled
-                            ? `Disabled in ${profile === "work" ? "Work" : "Personal"}`
+                            ? gt`Disabled in ${{ profile: profile === "work" ? "Work" : "Personal" }}`
                             : row.source === "project"
                               ? row.enabled
-                                ? "From project configuration"
-                                : "Disabled in project configuration"
-                              : "Inherits profile setting";
+                                ? gt`From project configuration`
+                                : gt`Disabled in project configuration`
+                              : gt`Inherits profile setting`;
                   return (
                     <div
                       key={`${row.provider}:${row.name}`}
@@ -377,14 +382,14 @@ export function ProjectToolAccessSettings({
                             disabled={!canManage || busyName !== null}
                             onClick={() => void toggle(row.name, true)}
                           >
-                            Inherit
+                            {gt`Inherit`}
                           </Button>
                         ) : null}
                         <Switch
                           size="sm"
                           checked={enabled}
                           disabled={!canToggle || busyName !== null}
-                          aria-label={`${row.name} enabled`}
+                          aria-label={gt`${{ name: row.name }} enabled`}
                           onCheckedChange={(checked) => void toggle(row.name, checked)}
                         />
                       </div>
@@ -395,7 +400,7 @@ export function ProjectToolAccessSettings({
             </div>
           ) : null}
           <p className="mt-2 text-2xs text-muted-foreground">
-            Project settings can disable inherited tools. Profile-disabled tools stay off.
+            {gt`Project settings can disable inherited tools. Profile-disabled tools stay off.`}
           </p>
         </>
       )}

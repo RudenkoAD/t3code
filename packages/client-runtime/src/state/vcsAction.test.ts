@@ -450,7 +450,10 @@ describe("vcsActionState", () => {
         const arcActionId = "invalidate-arc-success";
         const failedActionId = "invalidate-failure";
         const interruptedActionId = "invalidate-interrupted";
-        const successfulTransportActionId = createVcsActionTransportId(targetKey, successfulActionId);
+        const successfulTransportActionId = createVcsActionTransportId(
+          targetKey,
+          successfulActionId,
+        );
         const arcTransportActionId = createVcsActionTransportId(targetKey, arcActionId);
         const failedTransportActionId = createVcsActionTransportId(targetKey, failedActionId);
         const interruptedTransportActionId = createVcsActionTransportId(

@@ -230,7 +230,7 @@ export function PullRequestComposer({
               headSha={shownHeadSha}
               completionScope={pullRequestCompletionScope(detail, environmentId, reference)}
               term={term}
-              approveLabel={detail.provider === "arcanum" ? "Ship" : undefined}
+              approveLabel={detail.provider === "arcanum" ? gt`Ship` : undefined}
               verdicts={verdicts}
               requestChangesSummaryRequired={sourceControlClients
                 .get(detail.provider)

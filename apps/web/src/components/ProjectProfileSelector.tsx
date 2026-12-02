@@ -1,4 +1,5 @@
 import { BriefcaseBusinessIcon, HeartIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
 
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import {
@@ -25,7 +26,8 @@ export function ProjectProfileSelector({
   readonly onChange: (value: ProjectProfileViewType) => void;
   readonly className?: string;
 }) {
-  const label = value === "all" ? "All profiles" : value === "work" ? "Work" : "Personal";
+  const gt = useGT();
+  const label = value === "all" ? gt`All profiles` : value === "work" ? gt`Work` : gt`Personal`;
   return (
     <Select
       value={value}
@@ -37,18 +39,20 @@ export function ProjectProfileSelector({
         size="sm"
         variant="ghost"
         className={className}
-        aria-label={`Project profile: ${label}`}
-        title="Filter projects by profile"
+        aria-label={gt`Project profile: ${{ label }}`}
+        title={gt`Filter projects by profile`}
       >
         <SelectValue>{label}</SelectValue>
       </SelectTrigger>
       <SelectPopup align="start">
-        <SelectItem value="all">All profiles</SelectItem>
+        <SelectItem value="all">
+          <T>All profiles</T>
+        </SelectItem>
         <SelectItem value="work">
-          <BriefcaseBusinessIcon className="size-4" /> Work
+          <BriefcaseBusinessIcon className="size-4" /> <T>Work</T>
         </SelectItem>
         <SelectItem value="personal">
-          <HeartIcon className="size-4" /> Personal
+          <HeartIcon className="size-4" /> <T>Personal</T>
         </SelectItem>
       </SelectPopup>
     </Select>

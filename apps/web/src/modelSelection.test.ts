@@ -1142,14 +1142,20 @@ describe("resolveAppModelSelectionState in a project scope", () => {
       unavailableClaude,
       provider({ instanceId: "lab", models: ["gpt-6-sol"] }),
     ];
-    const environmentSettings: UnifiedSettings = {
-      ...DEFAULT_UNIFIED_SETTINGS,
+    // Exercise the legacy provider override path used by this regression case.
+    const {
+      projectProfiles: _projectProfiles,
+      profileProviderSettings: _profileProviderSettings,
+      ...legacySettings
+    } = DEFAULT_UNIFIED_SETTINGS;
+    const environmentSettings = {
+      ...legacySettings,
       providerInstances: { [lab]: { driver: ProviderDriverKind.make("codex"), enabled: true } },
       projectSettingsOverrides: {
         [projectId]: { providerInstances: { [codex]: { enabled: false } } },
       },
       textGenerationModelSelection: createModelSelection(codex, "gpt-6-luna"),
-    };
+    } as UnifiedSettings;
     // What Settings → Threads receives for the project scope.
     const settings = {
       ...environmentSettings,

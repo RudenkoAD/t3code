@@ -218,9 +218,7 @@ export const CodexDriver: ProviderDriver<
     );
     const environmentHome = processEnv.CODEX_HOME;
     const homeConfig =
-      !runtimeConfig.homePath.trim() &&
-      !runtimeConfig.shadowHomePath.trim() &&
-      environmentHome?.trim()
+      !runtimeConfig.homePath.trim() && environmentHome?.trim()
         ? { ...runtimeConfig, homePath: environmentHome }
         : runtimeConfig;
     const homeLayout = yield* resolveCodexHomeLayout(homeConfig);

@@ -3346,6 +3346,9 @@
     " igen."
   ],
   "bea831d808c58a30": "Serveruppdateringen misslyckades:",
+  "acb2dde56f6e0bf1": "Dölj",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "Kunde inte synkronisera miljöns data.",
   "1f18ce565b54190e": [
     [
@@ -7678,6 +7681,7 @@
   "e5303c69b96c06dc": "Granska ändringar",
   "d06b4f34bb41ab30": "Kopiera PR-länk eller tråd",
   "ee6c5844f9bfa854": "Dela med en gäst",
+  "37217296b2d03faf": "Flytta till projekt…",
   "338147cdb95ab166": "Fortsätt på en annan dator",
   "4e5476e3ca5fb3ab": ["Ny tråd · ", ["environment"]],
   "f101ed3586e8039c": "Stäng kommandopaletten",
@@ -7720,6 +7724,7 @@
   "b7dc7d87177ab427": "Projektet skapades men har inte nått den här enheten än. Det visas i projektlistan när anslutningen har kommit ikapp.",
   "f547f83be0bbe900": "Skapat utan en första commit",
   "9311d191093f2b50": ["Kunde inte skapa ", ["provider"], "-repot"],
+  "3b89afbe41e33667": "Sökväg till mappen",
   "ea5758af01cd62b9": "Starta eller återanslut en miljö innan du lägger till ett projekt.",
   "e0d8f72e5eb2c0a9": [["provider"], "-repo"],
   "50202720d8a9c7b6": "Klona från en fjärr-URL",
@@ -7743,6 +7748,9 @@
   "47d6ff1f1ce9259b": "Skapa projekt",
   "773b27e0db18f18e": "Lägg till befintligt projekt",
   "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
+  "a2b6a9bf7a33afb7": "Byt projektmapp",
+  "e7bd97e7e42f893c": "Välj en arbetsmapp",
+  "39db243430e8a76e": "Använd mapp",
   "a0f6a0dbc5d114e1": "Ett meddelande väntar fortfarande på att skickas från den här enheten. Skicka eller kasta det först.",
   "36ece9a6a959f73c": "Det gick inte att starta kloningen.",
   "314c0ce228e82d6e": "Mål för kloning",
@@ -7848,8 +7856,12 @@
       }
     ]
   ],
+  "494c6bbe97fc89e9": "Could not ship this review",
   "d771ac9f7be68c82": "AI-hjälpare",
   "0ad6e26fba455611": "Ändrade filer",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "69511793a2d008aa": "Ship",
+  "ed4f629c4b553267": "Ship review",
   "ad03131bb7d27eb4": "Fäll ihop beskrivningen",
   "da1a1a1b707bd671": "Fäll ut beskrivningen",
   "a23adc330fb9a3a3": "Visa mindre",
@@ -8123,6 +8135,7 @@
   "4933250bfa58a326": "Uppdatera stacken innan du mergar.",
   "39a66c878b4e7a04": "Kunde inte kontrollera stackens medlemskap. Uppdatera innan du mergar.",
   "6b9d2b7e175ebfa0": "Kontrollerar medlemskap i stacken…",
+  "68a83908757e93b3": "Merge when ready",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -8193,6 +8206,7 @@
     ],
     "?"
   ],
+  "6453c8bdea196710": "Merge when ready?",
   "bea462493b01cdc4": "Aktivera automatisk merge?",
   "9fa1f2b28f48c18f": "Inaktivera automatisk merge?",
   "1f0bc13704e0a537": [
@@ -8215,6 +8229,11 @@
     ". Lager ovanför #",
     ["number"],
     " förblir öppna."
+  ],
+  "d1f6528fe2572f86": [
+    "Merge #",
+    ["number"],
+    " when its required checks pass. This may happen immediately."
   ],
   "d24097eb8bc4fdcd": [
     "Merga ",
@@ -8572,6 +8591,8 @@
     ],
     " körs? Granska ändringarna i arbetsflödena först."
   ],
+  "f0b972ec8161bd70": "Start checks (low priority)",
+  "2a6bfae637498d24": "Run Arcanum CI checks without runtime guarantees.",
   "45694dc925ebd69f": "Öppna kontroller hos leverantören",
   "d1bc613329880d96": ["Gren, ", ["summary"]],
   "1b609c308e4c1f1d": [
@@ -8751,6 +8772,7 @@
     ]
   ],
   "24894c6827082fb9": "Ta bort gren",
+  "de1a66c52431d524": "Deselect optional checks",
   "9437e95c405d5f5b": [
     "Den här ",
     [
@@ -10454,7 +10476,6 @@
   "840a2c62208b6191": "Ta med konversationen",
   "3c1b66a2c683daa3": "Skicka",
   "931fd6b251190295": "Skicka inte",
-  "acb2dde56f6e0bf1": "Dölj",
   "ed0e83be5c4c238b": "Visa",
   "4e0710d19dfc2e7e": "Skicka den här rapporten till T3-teamet?",
   "bddfc683c21e1362": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
@@ -10780,6 +10801,13 @@
   "f2114d3e53c54952": "Starta en uppgift utan projekt",
   "7299e21472c048ce": "Inga matchande projekt",
   "d99c1065f27bc4be": "Prova ett annat projektnamn eller en annan sökväg till arbetsytan.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "6c1acacdc77c7e03": "Nirvana",
+  "2b9ee4e57ca27b3e": "Waiting for status",
+  "d6541884fdc023c9": [["runId"], ", ", ["status"]],
+  "2c055424c3a903ba": ["Could not open Nirvana run ", ["runId"], "."],
+  "989ffdee1426881c": "Hide hidden runs",
+  "a0ef2fb5f16960b5": ["Show hidden Nirvana runs (", ["count"], ")"],
   "47e42d183b693f86": "Tillåt en gång",
   "24f078c46b1fd531": "Tillåt för sessionen",
   "92c2bd8b839ab9ac": "Avböj",
@@ -10945,6 +10973,7 @@
   "9b670a4e1fb62e4a": "Ta bort lite text eller en bilaga och klistra sedan in igen.",
   "3731005840e1f431": "Stoppa agenten",
   "80391d61ed9e0839": "Återuppta tråd",
+  "0faf657712a9d10a": "Plan",
   "c19358bac32e58e8": "Den här anslutningen kan inte styra uppgiften. Du kan fortfarande redigera ditt utkast.",
   "9c285087ff3b7120": "Redigera uppgift",
   "2269639b96d04225": "Kunde inte starta uppgiften",
@@ -10994,6 +11023,7 @@
   "2d70e3b344c65591": "Konversationen kunde inte visas",
   "84f4cf2931251360": "Skicka feedback för att avböja den här begäran",
   "071b8c1c6ac06f60": "Skicka ett meddelande för att avböja och styra om agenten",
+  "4cf9f622f256004d": "Arbetsmappen saknas",
   "3931dd33281646aa": "Startar uppgiften…",
   "1e4799a24780496c": "Kopiera promptlänk",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
@@ -11354,6 +11384,16 @@
   ],
   "ad759f5617a56aad": "Dess tråd är inte tillgänglig än",
   "2a61b633ec5035a5": "Inga agenter än",
+  "16b4c53c12aac779": "Välj mapp",
+  "73ec94623d406aa9": "Fortsätt utan projekt",
+  "82bae19370780d87": "Kontrollera igen",
+  "498701a5b08b60f0": "Flytta tråden till ett projekt",
+  "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
+  "6984eaf8ef935d1e": "Flytta tråd",
+  "0ee67c40e79362f8": "Arbetsmappen saknas",
+  "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
+  "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
+  "6837963e9a802a65": "Nuvarande mapp",
   "d78f456d2f703d4b": ["Återupptas ", ["date"], "."],
   "d9bd02973d2041d5": ["Återställdes ", ["date"], "."],
   "08dda9f2f412fd4b": ["Återställs ", ["date"], "."],
@@ -11641,6 +11681,7 @@
   "2dc9aa6d357cd5bd": "Ta bort köat meddelande",
   "34a59f5a86403a52": "Kunde inte göra om tråden till ett projekt",
   "4dd0ee6dfdf759be": "Byt modell",
+  "c0bf41ad1302d246": ["Switch to ", ["command"], " mode"],
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "1569c234ac53787a": "Starta en ny session",
@@ -12666,21 +12707,5 @@
   "729aee320c60dae6": "Dölj alla",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Verktygsanrop i chatten",
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
-  "37217296b2d03faf": "Flytta till projekt…",
-  "3b89afbe41e33667": "Sökväg till mappen",
-  "a2b6a9bf7a33afb7": "Byt projektmapp",
-  "e7bd97e7e42f893c": "Välj en arbetsmapp",
-  "39db243430e8a76e": "Använd mapp",
-  "4cf9f622f256004d": "Arbetsmappen saknas",
-  "16b4c53c12aac779": "Välj mapp",
-  "73ec94623d406aa9": "Fortsätt utan projekt",
-  "82bae19370780d87": "Kontrollera igen",
-  "498701a5b08b60f0": "Flytta tråden till ett projekt",
-  "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
-  "6984eaf8ef935d1e": "Flytta tråd",
-  "0ee67c40e79362f8": "Arbetsmappen saknas",
-  "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
-  "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
-  "6837963e9a802a65": "Nuvarande mapp"
+  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
 }

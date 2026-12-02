@@ -3290,6 +3290,9 @@
     "."
   ],
   "bea831d808c58a30": "Server update failed:",
+  "acb2dde56f6e0bf1": "Hide",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
   "1f18ce565b54190e": [
     [
@@ -7586,6 +7589,7 @@
   "e5303c69b96c06dc": "Review changes",
   "d06b4f34bb41ab30": "Copy PR link or thread",
   "ee6c5844f9bfa854": "Share with guest",
+  "37217296b2d03faf": "Move to project…",
   "338147cdb95ab166": "Continue on another machine",
   "4e5476e3ca5fb3ab": ["New thread · ", ["environment"]],
   "f101ed3586e8039c": "Close command palette",
@@ -7628,6 +7632,7 @@
   "b7dc7d87177ab427": "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
   "f547f83be0bbe900": "Created without a first commit",
   "9311d191093f2b50": ["Could not create the ", ["provider"], " repository"],
+  "3b89afbe41e33667": "Folder path",
   "ea5758af01cd62b9": "Start or reconnect an environment before adding a project.",
   "e0d8f72e5eb2c0a9": [["provider"], " repository"],
   "50202720d8a9c7b6": "Clone from a remote URL",
@@ -7651,6 +7656,9 @@
   "47d6ff1f1ce9259b": "Create project",
   "773b27e0db18f18e": "Add existing project",
   "ba013365eeb16a3c": "Open a folder or clone a repository",
+  "a2b6a9bf7a33afb7": "Change project folder",
+  "e7bd97e7e42f893c": "Choose a workspace folder",
+  "39db243430e8a76e": "Use folder",
   "a0f6a0dbc5d114e1": "A message is still waiting to send from this device. Send or discard it first.",
   "36ece9a6a959f73c": "Could not start the clone.",
   "314c0ce228e82d6e": "Clone destination",
@@ -7756,8 +7764,12 @@
     ],
     " agent actions"
   ],
+  "494c6bbe97fc89e9": "Could not ship this review",
   "d771ac9f7be68c82": "AI helpers",
   "0ad6e26fba455611": "Changed files",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "69511793a2d008aa": "Ship",
+  "ed4f629c4b553267": "Ship review",
   "ad03131bb7d27eb4": "Collapse description",
   "da1a1a1b707bd671": "Expand description",
   "a23adc330fb9a3a3": "Show less",
@@ -8045,6 +8057,7 @@
   "4933250bfa58a326": "Refresh the stack before merging.",
   "39a66c878b4e7a04": "Couldn't check stack membership. Refresh before merging.",
   "6b9d2b7e175ebfa0": "Checking stack membership…",
+  "68a83908757e93b3": "Merge when ready",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -8116,6 +8129,7 @@
     ],
     "?"
   ],
+  "6453c8bdea196710": "Merge when ready?",
   "bea462493b01cdc4": "Enable auto-merge?",
   "9fa1f2b28f48c18f": "Disable auto-merge?",
   "1f0bc13704e0a537": [
@@ -8138,6 +8152,11 @@
     ". Layers above #",
     ["number"],
     " stay open."
+  ],
+  "d1f6528fe2572f86": [
+    "Merge #",
+    ["number"],
+    " when its required checks pass. This may happen immediately."
   ],
   "d24097eb8bc4fdcd": [
     "Merge ",
@@ -8494,6 +8513,8 @@
     ],
     "'s workflows to run? Review the workflow changes first."
   ],
+  "f0b972ec8161bd70": "Start checks (low priority)",
+  "2a6bfae637498d24": "Run Arcanum CI checks without runtime guarantees.",
   "45694dc925ebd69f": "Open checks on provider",
   "d1bc613329880d96": ["Branch, ", ["summary"]],
   "1b609c308e4c1f1d": [
@@ -8672,6 +8693,7 @@
     ]
   ],
   "24894c6827082fb9": "Delete branch",
+  "de1a66c52431d524": "Deselect optional checks",
   "9437e95c405d5f5b": [
     "This ",
     [
@@ -10359,7 +10381,6 @@
   "840a2c62208b6191": "Include the conversation",
   "3c1b66a2c683daa3": "Send",
   "931fd6b251190295": "Don't send",
-  "acb2dde56f6e0bf1": "Hide",
   "ed0e83be5c4c238b": "Show",
   "4e0710d19dfc2e7e": "Send this report to the T3 team?",
   "bddfc683c21e1362": "This is everything that leaves your machine. Nothing is sent unless you tap Send.",
@@ -10683,6 +10704,13 @@
   "f2114d3e53c54952": "Start a task without a project",
   "7299e21472c048ce": "No matching projects",
   "d99c1065f27bc4be": "Try a different project name or workspace path.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "6c1acacdc77c7e03": "Nirvana",
+  "2b9ee4e57ca27b3e": "Waiting for status",
+  "d6541884fdc023c9": [["runId"], ", ", ["status"]],
+  "2c055424c3a903ba": ["Could not open Nirvana run ", ["runId"], "."],
+  "989ffdee1426881c": "Hide hidden runs",
+  "a0ef2fb5f16960b5": ["Show hidden Nirvana runs (", ["count"], ")"],
   "47e42d183b693f86": "Allow once",
   "24f078c46b1fd531": "Allow session",
   "92c2bd8b839ab9ac": "Decline",
@@ -10847,6 +10875,7 @@
   "9b670a4e1fb62e4a": "Remove some text or an attachment, then paste again.",
   "3731005840e1f431": "Stop agent",
   "80391d61ed9e0839": "Resume thread",
+  "0faf657712a9d10a": "Plan",
   "c19358bac32e58e8": "This connection cannot control this task. You can still edit your draft.",
   "9c285087ff3b7120": "Edit task",
   "2269639b96d04225": "Could not start task",
@@ -10896,6 +10925,7 @@
   "2d70e3b344c65591": "The conversation couldn't be displayed",
   "84f4cf2931251360": "Send feedback to decline this request",
   "071b8c1c6ac06f60": "Send a message to decline and redirect the agent",
+  "4cf9f622f256004d": "Workspace folder missing",
   "3931dd33281646aa": "Starting the task…",
   "1e4799a24780496c": "Copy prompt link",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
@@ -11254,6 +11284,16 @@
   ],
   "ad759f5617a56aad": "Its thread is not available yet",
   "2a61b633ec5035a5": "No agents yet",
+  "16b4c53c12aac779": "Choose folder",
+  "73ec94623d406aa9": "Continue without project",
+  "82bae19370780d87": "Check again",
+  "498701a5b08b60f0": "Move thread to project",
+  "fcd156036dc2d6e9": "Could not change the workspace.",
+  "6984eaf8ef935d1e": "Move thread",
+  "0ee67c40e79362f8": "Workspace folder missing",
+  "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
+  "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
+  "6837963e9a802a65": "Current folder",
   "d78f456d2f703d4b": ["Resumes ", ["date"], "."],
   "d9bd02973d2041d5": ["Reset ", ["date"], "."],
   "08dda9f2f412fd4b": ["Resets ", ["date"], "."],
@@ -11543,6 +11583,7 @@
   "2dc9aa6d357cd5bd": "Remove queued message",
   "34a59f5a86403a52": "Could not turn thread into a project",
   "4dd0ee6dfdf759be": "Switch model",
+  "c0bf41ad1302d246": ["Switch to ", ["command"], " mode"],
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "fc03ea4f0b8998b7": "Same as /side",
   "1569c234ac53787a": "Start a fresh session",
@@ -12593,21 +12634,5 @@
   "729aee320c60dae6": "Hide all",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool calls in chat",
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
-  "37217296b2d03faf": "Move to project…",
-  "3b89afbe41e33667": "Folder path",
-  "a2b6a9bf7a33afb7": "Change project folder",
-  "e7bd97e7e42f893c": "Choose a workspace folder",
-  "39db243430e8a76e": "Use folder",
-  "4cf9f622f256004d": "Workspace folder missing",
-  "16b4c53c12aac779": "Choose folder",
-  "73ec94623d406aa9": "Continue without project",
-  "82bae19370780d87": "Check again",
-  "498701a5b08b60f0": "Move thread to project",
-  "fcd156036dc2d6e9": "Could not change the workspace.",
-  "6984eaf8ef935d1e": "Move thread",
-  "0ee67c40e79362f8": "Workspace folder missing",
-  "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
-  "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
-  "6837963e9a802a65": "Current folder"
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
 }

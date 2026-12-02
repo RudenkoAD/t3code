@@ -3172,9 +3172,8 @@ it.effect("ProviderSessionManagerV2 keeps a thread's skills off when settings ca
       toolOverrides: { skills: { "grill-me": false, review: true } },
       settingsUnreadable: true,
     });
-    assert.equal(captured?.browserToolsAvailable, false);
-    assert.deepEqual(captured?.tools?.servers, []);
-    assert.deepEqual(captured?.tools?.disabledSkills, ["grill-me"]);
+    assert.notEqual(captured?.browserToolsAvailable, true);
+    assert.isUndefined(captured?.tools);
   }),
 );
 

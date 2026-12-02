@@ -35,7 +35,6 @@ tests and a valid DMG checksum alone cannot tell you which features were package
 Check that `git status --porcelain` is empty and record the commit hash with the
 artifact when handing over the release.
 
-
 ## Channels and triggers
 
 - **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the **latest published nightly commit** (not `main` HEAD) using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.

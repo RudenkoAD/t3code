@@ -351,9 +351,9 @@ export const make = Effect.gen(function* () {
       });
     }),
     upstreamDivergence: Effect.fn("GitWorkflowService.upstreamDivergence")(function* (cwd) {
-      const handle = yield* registry.detect({ cwd }).pipe(
-        Effect.mapError(workflowError("upstreamDivergence", cwd)),
-      );
+      const handle = yield* registry
+        .detect({ cwd })
+        .pipe(Effect.mapError(workflowError("upstreamDivergence", cwd)));
       if (!handle || handle.arc) return null;
       const details = yield* git.statusDetailsRemote(cwd, { refreshUpstream: false });
       return details.hasUpstream && details.branch !== null

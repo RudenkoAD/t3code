@@ -225,67 +225,71 @@ vi.mock("./PortalCaptureShortcut.ts", async (original) => ({
     }
   },
 }));
-vi.mock("node:child_process", () => ({
-  spawn: (_command: string, args: ReadonlyArray<string>) => {
-    const stderrListeners: Array<(chunk: Buffer) => void> = [];
-    const onceListeners = new Map<string, Array<(value?: unknown) => void>>();
-    const record = {
-      args,
-      kill: vi.fn(() => true),
-      emitStderr: (text: string) => {
-        for (const listener of stderrListeners) listener(Buffer.from(text));
-      },
-      emitExit: (code: number) => {
-        for (const listener of onceListeners.get("exit") ?? []) listener(code);
-      },
-    };
-    spawnedPollers.push(record);
-    const child = {
-      stderr: {
-        on: (_event: "data", listener: (chunk: Buffer) => void) => {
-          stderrListeners.push(listener);
+vi.mock(import("node:child_process"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    spawn: ((_command: string, args: ReadonlyArray<string>) => {
+      const stderrListeners: Array<(chunk: Buffer) => void> = [];
+      const onceListeners = new Map<string, Array<(value?: unknown) => void>>();
+      const record = {
+        args,
+        kill: vi.fn(() => true),
+        emitStderr: (text: string) => {
+          for (const listener of stderrListeners) listener(Buffer.from(text));
+        },
+        emitExit: (code: number) => {
+          for (const listener of onceListeners.get("exit") ?? []) listener(code);
+        },
+      };
+      spawnedPollers.push(record);
+      const child = {
+        stderr: {
+          on: (_event: "data", listener: (chunk: Buffer) => void) => {
+            stderrListeners.push(listener);
+            return child;
+          },
+        },
+        once: (event: string, listener: (value?: unknown) => void) => {
+          onceListeners.set(event, [...(onceListeners.get(event) ?? []), listener]);
           return child;
         },
-      },
-      once: (event: string, listener: (value?: unknown) => void) => {
-        onceListeners.set(event, [...(onceListeners.get(event) ?? []), listener]);
-        return child;
-      },
-      kill: record.kill,
-    };
-    queueMicrotask(() => record.emitStderr("ready\n"));
-    return child;
-  },
-  fork: (_path: string, args: ReadonlyArray<string>, options: { env?: NodeJS.ProcessEnv }) => {
-    const listeners = new Map<string, Array<(value: unknown) => void>>();
-    const process = {
-      emit: (event: string, value?: unknown) => {
-        for (const listener of listeners.get(event) ?? []) listener(value);
-      },
-      kill: vi.fn(() => true),
-      on: (event: string, listener: (value: unknown) => void) => {
-        listeners.set(event, [...(listeners.get(event) ?? []), listener]);
-        return process;
-      },
-      once: (event: string, listener: (value: unknown) => void) => {
-        const wrapped = (value: unknown) => {
-          listeners.set(
-            event,
-            (listeners.get(event) ?? []).filter((candidate) => candidate !== wrapped),
-          );
-          listener(value);
-        };
-        listeners.set(event, [...(listeners.get(event) ?? []), wrapped]);
-        return process;
-      },
-    };
-    shortcutForkArgs.push(args);
-    shortcutForkOptions.push(options);
-    shortcutProcesses.push(process);
-    queueMicrotask(() => process.emit("message", "ready"));
-    return process;
-  },
-}));
+        kill: record.kill,
+      };
+      queueMicrotask(() => record.emitStderr("ready\n"));
+      return child;
+    }) as unknown as typeof actual.spawn,
+    fork: ((_path: string, args: ReadonlyArray<string>, options: { env?: NodeJS.ProcessEnv }) => {
+      const listeners = new Map<string, Array<(value: unknown) => void>>();
+      const process = {
+        emit: (event: string, value?: unknown) => {
+          for (const listener of listeners.get(event) ?? []) listener(value);
+        },
+        kill: vi.fn(() => true),
+        on: (event: string, listener: (value: unknown) => void) => {
+          listeners.set(event, [...(listeners.get(event) ?? []), listener]);
+          return process;
+        },
+        once: (event: string, listener: (value: unknown) => void) => {
+          const wrapped = (value: unknown) => {
+            listeners.set(
+              event,
+              (listeners.get(event) ?? []).filter((candidate) => candidate !== wrapped),
+            );
+            listener(value);
+          };
+          listeners.set(event, [...(listeners.get(event) ?? []), wrapped]);
+          return process;
+        },
+      };
+      shortcutForkArgs.push(args);
+      shortcutForkOptions.push(options);
+      shortcutProcesses.push(process);
+      queueMicrotask(() => process.emit("message", "ready"));
+      return process;
+    }) as unknown as typeof actual.fork,
+  } as unknown as Partial<typeof actual>;
+});
 vi.mock("electron", () => {
   class BaseWindow {
     protected readonly state: (typeof flashWindows)[number];

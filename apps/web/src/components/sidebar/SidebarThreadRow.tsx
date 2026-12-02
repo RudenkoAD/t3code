@@ -915,7 +915,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       : status === "waiting"
         ? {
             label: isThreadWaitingForPullRequest(thread)
-              ? "Waiting for PR"
+              ? gt`Waiting for PR`
               : gt({ context: "thread status" })`Waiting`,
             icon: "waiting" as const,
             className: "text-muted-foreground",

@@ -3047,9 +3047,13 @@ export const layerWsRpc = (
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
           ),
         [WS_METHODS.nirvanaRunsSubscribe]: (input) =>
-          nirvanaRuns.changes(input).pipe(
-            Stream.mapError(() => new NirvanaRunError({ message: "Could not read Nirvana runs." })),
-          ),
+          nirvanaRuns
+            .changes(input)
+            .pipe(
+              Stream.mapError(
+                () => new NirvanaRunError({ message: "Could not read Nirvana runs." }),
+              ),
+            ),
         [WS_METHODS.nirvanaRunsUpdate]: (input) => {
           const update = {
             hide: nirvanaRuns.hide,
@@ -3058,7 +3062,9 @@ export const layerWsRpc = (
             watch: nirvanaRuns.resumeWatching,
           };
           return update[input.action](input).pipe(
-            Effect.mapError(() => new NirvanaRunError({ message: "Could not update Nirvana run." })),
+            Effect.mapError(
+              () => new NirvanaRunError({ message: "Could not update Nirvana run." }),
+            ),
           );
         },
         [WS_METHODS.codexRealtimeStart]: codexRealtime.start,

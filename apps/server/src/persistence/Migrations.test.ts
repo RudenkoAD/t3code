@@ -325,18 +325,15 @@ describe("runMigrations", () => {
       const failedUpgrade = yield* Effect.exit(runMigrations());
       assert.isTrue(Exit.isFailure(failedUpgrade));
       yield* sql`DROP TABLE orchestration_v2_projection_turn_item_counts`;
-      assert.deepStrictEqual(
-        yield* history,
-        [
-          ...legacyHistory.map(([id, name]) =>
-            id === 82 && name === "NirvanaRunSubscriptions"
-              ? ([82, "TurnItemConversationIndex"] as const)
-              : ([id, name] as const),
-          ),
-          [83, "CommandReadIndexes"],
-          [84, "LastExecutedRunIndex"],
-        ],
-      );
+      assert.deepStrictEqual(yield* history, [
+        ...legacyHistory.map(([id, name]) =>
+          id === 82 && name === "NirvanaRunSubscriptions"
+            ? ([82, "TurnItemConversationIndex"] as const)
+            : ([id, name] as const),
+        ),
+        [83, "CommandReadIndexes"],
+        [84, "LastExecutedRunIndex"],
+      ]);
       assert.deepStrictEqual(
         yield* sql<{ readonly name: string }>`
           SELECT name FROM sqlite_schema WHERE type = 'index'

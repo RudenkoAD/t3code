@@ -259,7 +259,8 @@ export function threadWithHistory(
   turns: number,
   modelSelectionOrBranch: ModelSelection | string = MODEL,
 ): FakeThread {
-  const modelSelection = typeof modelSelectionOrBranch === "string" ? MODEL : modelSelectionOrBranch;
+  const modelSelection =
+    typeof modelSelectionOrBranch === "string" ? MODEL : modelSelectionOrBranch;
   const branch = typeof modelSelectionOrBranch === "string" ? modelSelectionOrBranch : undefined;
   const id = ThreadId.make(name);
   const runs: OrchestrationV2Run[] = [];

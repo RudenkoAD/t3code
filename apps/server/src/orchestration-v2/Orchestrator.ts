@@ -17148,19 +17148,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             cause: "Continue the limited thread before resuming its queue.",
           });
         }
-        if (
-          selectedRun !== undefined &&
-          instanceDisabledForProject(
-            yield* serverSettings.getSettings.pipe(Effect.orDie),
-            projection.thread.projectId,
-            nextInstanceId,
-          )
-        ) {
-          return yield* new OrchestratorDispatchError({
-            commandId: command.commandId,
-            commandType: command.type,
-            cause: `Provider instance ${nextInstanceId} is disabled for this project. Choose another provider or enable it before sending this message.`,
-          });
+        if (selectedRun !== undefined) {
+          const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+          const modelSelection = queuedRunModelSelection(projection, selectedRun);
+          if (
+            instanceDisabledForProject(settings, projection.thread.projectId, nextInstanceId) ||
+            routeProfileProviderSelection(settings, projection.thread.projectId, modelSelection) ===
+              undefined
+          ) {
+            return yield* new OrchestratorDispatchError({
+              commandId: command.commandId,
+              commandType: command.type,
+              cause: `Provider instance ${nextInstanceId} is not available for this project. Choose another provider or enable it before sending this message.`,
+            });
+          }
         }
         if (worktreeSetupPending(projection)) {
           return yield* new OrchestratorDispatchError({

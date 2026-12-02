@@ -168,7 +168,7 @@ export function PullRequestReviewForm({
       type: "success",
       title:
         verdict.value === "approve" && approveLabel === "Ship"
-          ? "Review shipped"
+          ? m(msg("Review shipped"))
           : verdict.sent(term),
     });
     onSubmitted();

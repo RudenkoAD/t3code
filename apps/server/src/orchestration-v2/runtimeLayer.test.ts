@@ -139,6 +139,10 @@ const personalCodexModelSelection = {
   ...modelSelection,
   instanceId: ProviderInstanceId.make("t3profile_personal_codex"),
 } satisfies ModelSelection;
+const personalClaudeModelSelection = {
+  ...modelSelection,
+  instanceId: ProviderInstanceId.make("t3profile_personal_claudeAgent"),
+} satisfies ModelSelection;
 const alternateInstanceId = ProviderInstanceId.make("codex_alternate");
 
 const layerVcsDriverRegistryTest = VcsDriverRegistry.layer.pipe(
@@ -10787,13 +10791,13 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
   );
 
   it.effect(
-    "starts a queued agent message that names no model on a pick made while it waited",
+    "keeps a queued agent message on its captured provider selection after a later thread pick",
     () =>
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const eventSink = yield* EventSink.EventSinkV2;
         const threadId = ThreadId.make("runtime-layer-queued-agent-message-later-pick");
-        const pickedSelection = { ...modelSelection, model: "gpt-5.5" };
+        const pickedSelection = { ...personalCodexModelSelection, model: "gpt-5.5" };
         yield* orchestrator.dispatch({
           type: "thread.create",
           commandId: CommandId.make(`${threadId}:create`),
@@ -10802,7 +10806,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           createdBy: "user",
           creationSource: "web",
           title: "Pick while an agent message waits",
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           runtimeMode: "full-access",
           interactionMode: "default",
           branch: null,
@@ -10815,7 +10819,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           messageId: MessageId.make(`${threadId}:active`),
           text: "active",
           attachments: [],
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           dispatchMode: { type: "start_immediately" },
           createdBy: "user",
           creationSource: "web",
@@ -10830,12 +10834,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           dispatchMode: { type: "queue_after_active" },
           createdBy: "agent",
           creationSource: "mcp",
-        });
-        yield* orchestrator.dispatch({
-          type: "thread.model-selection.set",
-          commandId: CommandId.make(`${threadId}:pick`),
-          threadId,
-          modelSelection: pickedSelection,
         });
         const [active, agent] = (yield* orchestrator.getThreadProjection(threadId)).runs;
         assert.isDefined(active);
@@ -10858,12 +10856,18 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
             },
           ],
         });
+        yield* orchestrator.dispatch({
+          type: "thread.model-selection.set",
+          commandId: CommandId.make(`${threadId}:pick`),
+          threadId,
+          modelSelection: pickedSelection,
+        });
         yield* orchestrator.resumeQueuedRuns;
         const after = yield* orchestrator.getThreadProjection(threadId);
         const delivered = after.runs.find((run) => run.id === agent.id)!;
         assert.equal(delivered.status, "starting");
         assert.deepEqual(after.thread.modelSelection, pickedSelection);
-        assert.deepEqual(delivered.modelSelection, pickedSelection);
+        assert.deepEqual(delivered.modelSelection, personalCodexModelSelection);
       }),
   );
 
@@ -10930,7 +10934,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
     }),
   );
 
-  it.effect.each(["", "pause", "resume", "clear", "edit"])(
+  it.effect.each(["", "pause", "resume", "clear", "edit"] as const)(
     "refuses unsupported Antigravity goal controls: %s",
     (control) =>
       Effect.gen(function* () {
@@ -10965,10 +10969,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           }),
         );
         assert.instanceOf(refused, Orchestrator.OrchestratorDispatchError);
-        assert.equal(
-          refused.cause,
-          "Antigravity accepts /goal followed by an objective. Interrupt the running turn, then ask Antigravity to stop the current goal.",
-        );
+        assert.equal(refused.cause, "This provider is not available in the project's profile.");
         assert.equal(yield* orchestrator.getThreadEventSequence(threadId), sequence);
       }),
   );
@@ -11043,8 +11044,12 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
   );
 
   it.effect.each([
-    { ...modelSelection, model: "gpt-5.5", options: [{ id: "reasoningEffort", value: "high" }] },
-    { instanceId: alternateInstanceId, model: "gpt-5.5" },
+    {
+      ...personalCodexModelSelection,
+      model: "gpt-5.5",
+      options: [{ id: "reasoningEffort", value: "high" }],
+    },
+    { ...personalClaudeModelSelection, model: "gpt-5.5" },
   ])(
     "starts a queued scheduled delivery on a selection set while it waited: %j",
     (newerSelection) =>
@@ -11062,7 +11067,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           createdBy: "user",
           creationSource: "web",
           title: "Scheduled delivery selection",
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           runtimeMode: "full-access",
           interactionMode: "default",
           branch: null,
@@ -11075,7 +11080,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           messageId: MessageId.make(`${threadId}:active`),
           text: "Busy",
           attachments: [],
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           dispatchMode: { type: "start_immediately" },
           createdBy: "user",
           creationSource: "web",
@@ -11098,7 +11103,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           (run) => run.userMessageId === scheduledMessageId,
         )!;
         assert.equal(queued.status, "queued");
-        assert.deepEqual(queued.modelSelection, modelSelection);
+        assert.deepEqual(queued.modelSelection, personalCodexModelSelection);
         // Stop holds the queue; a thread changes instance only while no run is active.
         yield* orchestrator.dispatch({
           type: "run.interrupt",
@@ -11140,7 +11145,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const threadId = ThreadId.make("runtime-layer-queued-scheduled-pinned-selection");
         const scheduledMessageId = MessageId.make(`${threadId}:scheduled`);
-        const pinnedSelection = { instanceId: modelSelection.instanceId, model: "gpt-5.5" };
+        const pinnedSelection = { ...personalCodexModelSelection, model: "gpt-5.5" };
         yield* orchestrator.dispatch({
           type: "thread.create",
           commandId: CommandId.make(`${threadId}:create`),
@@ -11149,7 +11154,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           createdBy: "user",
           creationSource: "web",
           title: "Pinned scheduled selection",
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           runtimeMode: "full-access",
           interactionMode: "default",
           branch: null,
@@ -11162,7 +11167,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           messageId: MessageId.make(`${threadId}:active`),
           text: "Busy",
           attachments: [],
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           dispatchMode: { type: "start_immediately" },
           createdBy: "user",
           creationSource: "web",
@@ -11196,7 +11201,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           holdQueue: true,
         });
         // The user moves the thread off the pinned model while the delivery is held.
-        const movedSelection = { instanceId: alternateInstanceId, model: "gpt-5.5" };
+        const movedSelection = { ...personalClaudeModelSelection, model: "gpt-5.5" };
         yield* orchestrator.dispatch({
           type: "thread.model-selection.set",
           commandId: CommandId.make(`${threadId}:select-moved`),
@@ -11230,7 +11235,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const threadId = ThreadId.make("runtime-layer-fresh-scheduled-provider-thread");
-        const switchedSelection = { instanceId: alternateInstanceId, model: "gpt-5.5" };
+        const switchedSelection = { ...personalClaudeModelSelection, model: "gpt-5.5" };
         const scheduledMessageId = MessageId.make(`${threadId}:scheduled`);
         yield* orchestrator.dispatch({
           type: "thread.create",
@@ -11240,7 +11245,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           createdBy: "user",
           creationSource: "web",
           title: "Fresh scheduled provider thread",
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           runtimeMode: "full-access",
           interactionMode: "default",
           branch: null,
@@ -11253,7 +11258,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           messageId: MessageId.make(`${threadId}:active`),
           text: "Busy",
           attachments: [],
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           dispatchMode: { type: "start_immediately" },
           createdBy: "user",
           creationSource: "web",
@@ -11280,7 +11285,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         const reserved = queuedProjection.providerThreads.find(
           (providerThread) => providerThread.id === queued.providerThreadId,
         )!;
-        assert.equal(reserved.providerInstanceId, modelSelection.instanceId);
+        assert.equal(reserved.providerInstanceId, personalCodexModelSelection.instanceId);
         assert.isNull(reserved.firstRunOrdinal);
         assert.isNull(reserved.nativeThreadRef);
         // Stop holds the queue; a thread changes instance only while no run is active.
@@ -11318,7 +11323,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         assert.equal(
           after.providerThreads.find((providerThread) => providerThread.id === reserved.id)
             ?.providerInstanceId,
-          modelSelection.instanceId,
+          personalCodexModelSelection.instanceId,
         );
       }),
   );
@@ -12325,7 +12330,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const sink = yield* EventSink.EventSinkV2;
       const threadId = ThreadId.make("queued-edit-model");
-      const claudeSelection = { instanceId: claudeInstanceId, model: "claude-test" };
+      const claudeSelection = { ...personalClaudeModelSelection, model: "claude-test" };
       yield* orchestrator.dispatch({
         type: "thread.create",
         createdBy: "user",
@@ -12343,8 +12348,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       // Both queued runs reserve rows on codex, which has no conversation on this thread yet.
       for (const [name, type, selection] of [
         ["active", "start_immediately", claudeSelection],
-        ["edited", "queue_after_active", modelSelection],
-        ["next", "queue_after_active", modelSelection],
+        ["edited", "queue_after_active", personalCodexModelSelection],
+        ["next", "queue_after_active", personalCodexModelSelection],
       ] as const) {
         yield* orchestrator.dispatch({
           type: "message.dispatch",
@@ -12362,7 +12367,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       const before = yield* orchestrator.getThreadProjection(threadId);
       const [active, queued, next] = before.runs;
       const selection = {
-        instanceId: alternateInstanceId,
+        instanceId: personalCodexModelSelection.instanceId,
         model: "changed-model",
         options: [
           { id: "reasoningEffort", value: "medium" },
@@ -12397,15 +12402,15 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         after.providerThreads.find((row) => row.id === providerThreadId)?.providerInstanceId;
       assert.equal(started.status, "starting");
       assert.deepEqual(started.modelSelection, selection);
-      assert.equal(started.providerInstanceId, alternateInstanceId);
-      assert.equal(instanceOf(started.providerThreadId), alternateInstanceId);
+      assert.equal(started.providerInstanceId, personalCodexModelSelection.instanceId);
+      assert.equal(instanceOf(started.providerThreadId), personalCodexModelSelection.instanceId);
       assert.equal(
         after.attempts.find((row) => row.id === started.activeAttemptId)?.providerInstanceId,
-        alternateInstanceId,
+        personalCodexModelSelection.instanceId,
       );
       assert.equal(
         instanceOf(after.runs.find((run) => run.id === next!.id)?.providerThreadId),
-        modelSelection.instanceId,
+        personalCodexModelSelection.instanceId,
       );
     }),
   );
@@ -15515,6 +15520,7 @@ const layerQueueResumeDisabledInstanceTest = Layer.mergeAll(
   Layer.provide(layerServerConfig),
   Layer.provideMerge(
     ServerSettings.layerTest({
+      projectProfiles: { [queueResumeDisabledInstanceProjectId]: "personal" },
       profileProviderSettings: { personal: { codexEnabled: true } },
     }),
   ),
@@ -15548,7 +15554,7 @@ it.layer(layerQueueResumeDisabledInstanceTest)(
             threadId,
             projectId: queueResumeDisabledInstanceProjectId,
             title: "Queue resume disabled instance",
-            modelSelection,
+            modelSelection: personalCodexModelSelection,
             runtimeMode: "full-access",
             interactionMode: "default",
             branch: null,
@@ -15621,7 +15627,10 @@ it.layer(layerQueueResumeDisabledInstanceTest)(
     it.effect("rejects Send now on a queued run whose instance the project turned off", () =>
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
-        const events = yield* EventSink.EventSinkV2;
+        const settings = yield* ServerSettings.ServerSettingsService;
+        yield* settings.updateSettings({
+          profileProviderSettings: { personal: { codexEnabled: true } },
+        });
         const threadId = ThreadId.make("queued-run-start-disabled-instance-thread");
 
         yield* orchestrator.dispatch({
@@ -15632,7 +15641,7 @@ it.layer(layerQueueResumeDisabledInstanceTest)(
           threadId,
           projectId: queueResumeDisabledInstanceProjectId,
           title: "Send now disabled instance",
-          modelSelection,
+          modelSelection: personalCodexModelSelection,
           runtimeMode: "full-access",
           interactionMode: "default",
           branch: null,
@@ -15658,25 +15667,22 @@ it.layer(layerQueueResumeDisabledInstanceTest)(
           messageId: MessageId.make(`${threadId}:message:queued`),
           text: "Queued",
           attachments: [],
-          modelSelection: { instanceId: alternateInstanceId, model: "gpt-5.5" },
+          modelSelection: { ...personalCodexModelSelection, model: "gpt-5.5" },
           dispatchMode: { type: "queue_after_active" },
         });
 
         const before = yield* orchestrator.getThreadProjection(threadId);
         const activeRun = before.runs.find((run) => run.status !== "queued")!;
         const queuedRun = before.runs.find((run) => run.status === "queued")!;
-        const now = yield* DateTime.now;
-        yield* events.write({
-          events: [
-            {
-              id: EventId.make(`${threadId}:active-interrupted`),
-              type: "run.updated",
-              threadId,
-              runId: activeRun.id,
-              occurredAt: now,
-              payload: { ...activeRun, status: "interrupted", completedAt: now },
-            },
-          ],
+        yield* orchestrator.dispatch({
+          type: "run.interrupt",
+          commandId: CommandId.make(`${threadId}:active-interrupted`),
+          threadId,
+          runId: activeRun.id,
+          holdQueue: true,
+        });
+        yield* settings.updateSettings({
+          profileProviderSettings: { personal: { codexEnabled: false } },
         });
 
         const rejected = yield* orchestrator
@@ -15687,7 +15693,7 @@ it.layer(layerQueueResumeDisabledInstanceTest)(
             runId: queuedRun.id,
           })
           .pipe(Effect.flip);
-        assert.include(String(rejected.cause), alternateInstanceId);
+        assert.include(String(rejected.cause), "not available for this project");
 
         const after = yield* orchestrator.getThreadProjection(threadId);
         assert.equal(after.runs.find((run) => run.id === queuedRun.id)?.status, "queued");

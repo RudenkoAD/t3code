@@ -1,5 +1,6 @@
 import { AudioWaveformIcon, MicIcon, MicOffIcon, PhoneOffIcon, XIcon } from "lucide-react";
 import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useGT } from "gt-react";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
@@ -19,8 +20,8 @@ type Session = {
   stream: MediaStream;
 };
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Could not start live voice.";
+function errorMessage(error: unknown, gt: ReturnType<typeof useGT>): string {
+  return error instanceof Error ? error.message : gt`Could not start live voice.`;
 }
 
 function waitForIceGathering(peer: RTCPeerConnection): Promise<void> {
@@ -47,28 +48,31 @@ type StopResult =
   | { readonly _tag: "Failure"; readonly cause: RealtimeFailureCause }
   | { readonly _tag: "Success"; readonly value: void };
 
-async function startVoiceSession(input: {
-  generation: number;
-  microphoneId: string | null | undefined;
-  environmentId: EnvironmentId;
-  threadId: ThreadId;
-  sessionRef: { current: Session | null };
-  audioRef: { current: HTMLAudioElement | null };
-  mountedRef: { current: boolean };
-  startGenerationRef: { current: number };
-  startRemote: (request: {
+async function startVoiceSession(
+  input: {
+    generation: number;
+    microphoneId: string | null | undefined;
     environmentId: EnvironmentId;
-    input: { threadId: ThreadId; callId: string; offer: string };
-  }) => Promise<StartResult>;
-  stopRemote: (request: {
-    environmentId: EnvironmentId;
-    input: { threadId: ThreadId; callId: string };
-  }) => Promise<StopResult>;
-  closeSession: (notifyServer: boolean) => Promise<void>;
-  setActive: (active: boolean) => void;
-  setBusy: (busy: boolean) => void;
-  setError: (error: string | null) => void;
-}) {
+    threadId: ThreadId;
+    sessionRef: { current: Session | null };
+    audioRef: { current: HTMLAudioElement | null };
+    mountedRef: { current: boolean };
+    startGenerationRef: { current: number };
+    startRemote: (request: {
+      environmentId: EnvironmentId;
+      input: { threadId: ThreadId; callId: string; offer: string };
+    }) => Promise<StartResult>;
+    stopRemote: (request: {
+      environmentId: EnvironmentId;
+      input: { threadId: ThreadId; callId: string };
+    }) => Promise<StopResult>;
+    closeSession: (notifyServer: boolean) => Promise<void>;
+    setActive: (active: boolean) => void;
+    setBusy: (busy: boolean) => void;
+    setError: (error: string | null) => void;
+  },
+  gt: ReturnType<typeof useGT>,
+) {
   let stream: MediaStream | undefined;
   let peer: RTCPeerConnection | undefined;
   let remoteStartRequested = false;
@@ -107,12 +111,12 @@ async function startVoiceSession(input: {
         input.audioRef.current.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         void input.audioRef.current
           .play()
-          .catch(() => input.setError("Could not play Codex audio."));
+          .catch(() => input.setError(gt`Could not play Codex audio.`));
       }
     };
     peer.onconnectionstatechange = () => {
       if (peer?.connectionState === "failed" || peer?.connectionState === "disconnected") {
-        input.setError("Live voice disconnected.");
+        input.setError(gt`Live voice disconnected.`);
         void input.closeSession(true);
       }
     };
@@ -157,7 +161,7 @@ async function startVoiceSession(input: {
       if (result._tag === "Failure") squashAtomCommandFailure(result);
     }
     if (input.generation !== input.startGenerationRef.current || !input.mountedRef.current) return;
-    input.setError(errorMessage(cause));
+    input.setError(errorMessage(cause, gt));
   } finally {
     if (input.generation === input.startGenerationRef.current && input.mountedRef.current)
       input.setBusy(false);
@@ -179,6 +183,7 @@ export const CodexRealtimeButton = memo(function CodexRealtimeButton(props: Voic
 });
 
 function VoiceCallControl(props: VoiceButtonProps) {
+  const gt = useGT();
   const startRemote = useAtomCommand(codexRealtimeEnvironment.start, { reportFailure: false });
   const stopRemote = useAtomCommand(codexRealtimeEnvironment.stop, { reportFailure: false });
   const microphoneId = useClientSettings((settings) => settings.voiceMicrophone);
@@ -214,7 +219,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
         input: { threadId: session.threadId, callId: session.id },
       });
       if (result._tag === "Failure") {
-        setError(errorMessage(squashAtomCommandFailure(result)));
+        setError(errorMessage(squashAtomCommandFailure(result), gt));
       }
     }
   };
@@ -240,22 +245,25 @@ function VoiceCallControl(props: VoiceButtonProps) {
     const generation = ++startGenerationRef.current;
     setBusy(true);
     setError(null);
-    void startVoiceSession({
-      generation,
-      microphoneId,
-      environmentId: props.environmentId,
-      threadId: props.threadId,
-      sessionRef,
-      audioRef,
-      mountedRef,
-      startGenerationRef,
-      startRemote,
-      stopRemote,
-      closeSession,
-      setActive,
-      setBusy,
-      setError,
-    });
+    void startVoiceSession(
+      {
+        generation,
+        microphoneId,
+        environmentId: props.environmentId,
+        threadId: props.threadId,
+        sessionRef,
+        audioRef,
+        mountedRef,
+        startGenerationRef,
+        startRemote,
+        stopRemote,
+        closeSession,
+        setActive,
+        setBusy,
+        setError,
+      },
+      gt,
+    );
   };
 
   const toggleMute = () => {
@@ -277,14 +285,14 @@ function VoiceCallControl(props: VoiceButtonProps) {
                   type="button"
                   size="icon-sm"
                   variant={muted ? "outline" : "secondary"}
-                  aria-label={muted ? "Unmute live voice" : "Mute live voice"}
+                  aria-label={muted ? gt`Unmute live voice` : gt`Mute live voice`}
                   onClick={toggleMute}
                 />
               }
             >
               {muted ? <MicOffIcon /> : <MicIcon />}
             </TooltipTrigger>
-            <TooltipPopup>{muted ? "Unmute microphone" : "Mute microphone"}</TooltipPopup>
+            <TooltipPopup>{muted ? gt`Unmute microphone` : gt`Mute microphone`}</TooltipPopup>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
@@ -293,14 +301,14 @@ function VoiceCallControl(props: VoiceButtonProps) {
                   type="button"
                   size="icon-sm"
                   variant="destructive"
-                  aria-label="Stop live voice"
+                  aria-label={gt`Stop live voice`}
                   onClick={() => void closeSession(true)}
                 />
               }
             >
               <PhoneOffIcon />
             </TooltipTrigger>
-            <TooltipPopup>Stop live voice</TooltipPopup>
+            <TooltipPopup>{gt`Stop live voice`}</TooltipPopup>
           </Tooltip>
         </>
       ) : busy ? (
@@ -311,7 +319,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
                 type="button"
                 size="icon-sm"
                 variant="outline"
-                aria-label="Cancel live voice startup"
+                aria-label={gt`Cancel live voice startup`}
                 onClick={() => {
                   startGenerationRef.current += 1;
                   setBusy(false);
@@ -322,7 +330,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
           >
             <XIcon />
           </TooltipTrigger>
-          <TooltipPopup>Cancel live voice startup</TooltipPopup>
+          <TooltipPopup>{gt`Cancel live voice startup`}</TooltipPopup>
         </Tooltip>
       ) : (
         <Tooltip>
@@ -332,7 +340,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label={error ? `Live voice error: ${error}` : "Start live voice"}
+                aria-label={error ? gt`Live voice error: ${{ error }}` : gt`Start live voice`}
                 disabled={props.disabled}
                 onClick={() => void start()}
               />
@@ -340,7 +348,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
           >
             <AudioWaveformIcon />
           </TooltipTrigger>
-          <TooltipPopup>{error ?? "Start live voice with Codex"}</TooltipPopup>
+          <TooltipPopup>{error ?? gt`Start live voice with Codex`}</TooltipPopup>
         </Tooltip>
       )}
       {error ? (
@@ -353,7 +361,7 @@ function VoiceCallControl(props: VoiceButtonProps) {
             type="button"
             size="icon-xs"
             variant="ghost"
-            aria-label="Dismiss live voice error"
+            aria-label={gt`Dismiss live voice error`}
             onClick={() => setError(null)}
           >
             <XIcon />

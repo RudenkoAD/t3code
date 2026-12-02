@@ -280,14 +280,14 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "plan",
                 label: "/plan",
-                description: "Switch to plan mode for this thread",
+                description: gt`Switch to plan mode for this thread`,
               },
               {
                 id: "slash:default",
                 type: "slash-command",
                 command: "default",
                 label: "/default",
-                description: "Switch to default mode for this thread",
+                description: gt`Switch to default mode for this thread`,
               },
             ] as const)
           : []),

@@ -1099,7 +1099,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   (composerModeDraft.interactionMode ?? props.selectedThread.interactionMode) ===
                     "plan" ? (
                     <Text className="text-foreground-muted px-1.5 text-2xs font-t3-semibold">
-                      Plan
+                      <T>Plan</T>
                     </Text>
                   ) : null}
                 </Animated.View>

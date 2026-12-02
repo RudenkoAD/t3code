@@ -129,15 +129,14 @@ describe("resolveChangeRequestLinkTarget", () => {
   });
 
   it("uses an in-scope project for Arcanum even without an Arcadia checkout", () => {
-    expect(
-      resolveChangeRequestLinkTarget({
-        url: "https://a.yandex-team.ru/review/42",
-        projects: [sibling],
-        configLoaded: loaded,
-        environmentId: local,
-        lendHostProject: false,
-      }),
-    ).toEqual({
+    const input = {
+      url: "https://a.yandex-team.ru/review/42",
+      projects: [sibling],
+      configLoaded: loaded,
+      environmentId: local,
+    };
+    expect(resolveChangeRequestLinkTarget({ ...input, lendHostProject: false })).toBeNull();
+    expect(resolveChangeRequestLinkTarget({ ...input, lendHostProject: true })).toEqual({
       project: sibling,
       host: "a.yandex-team.ru",
       repository: "arc_vcs",

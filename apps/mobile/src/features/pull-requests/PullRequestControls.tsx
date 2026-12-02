@@ -194,8 +194,8 @@ export function PullRequestActionToolbar(props: {
     if (response._tag === "Failure") {
       const cause = squashAtomCommandFailure(response);
       Dialog.alert(
-        "Could not ship this review",
-        cause instanceof Error ? cause.message : "Try again.",
+        gt`Could not ship this review`,
+        cause instanceof Error ? cause.message : gt`Try again.`,
       );
       return;
     }
@@ -350,7 +350,7 @@ export function PullRequestActionToolbar(props: {
         {primaryControl}
         {canShip ? (
           <Button
-            label={shipping ? "Shipping…" : "Ship"}
+            label={shipping ? gt`Shipping…` : gt`Ship`}
             tone="secondary"
             size="compact"
             disabled={shipping}
@@ -407,8 +407,8 @@ export function PullRequestActionToolbar(props: {
       {canShip ? (
         <Toolbar.Button
           identifier="arcanum-ship-review"
-          label={shipping ? "Shipping…" : "Ship"}
-          accessibilityLabel="Ship review"
+          label={shipping ? gt`Shipping…` : gt`Ship`}
+          accessibilityLabel={gt`Ship review`}
           variant="prominent"
           icon="checkmark"
           tintColor={colors["--color-prominent-action"]}

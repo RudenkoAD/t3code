@@ -12106,7 +12106,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           {
             threadId: harness.threadId,
             runId: NIRVANA_RUN_ID,
-            canonicalUrl: `https://nirvana.example/process/${NIRVANA_RUN_ID}`,
+            canonicalUrl: `https://nirvana.yandex-team.ru/process/${NIRVANA_RUN_ID}`,
             launchId: NIRVANA_ITEM_ID,
           },
         ]);

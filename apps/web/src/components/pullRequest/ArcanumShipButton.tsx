@@ -1,6 +1,8 @@
 import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
+import { msg, T, useGT } from "gt-react";
+import { m } from "~/i18n/messages";
 
 import { useAtomValue } from "@effect/atom-react";
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -20,6 +22,7 @@ export function ArcanumShipButton({
   reviewIterationId?: number | undefined;
   onSubmitted: () => void;
 }) {
+  const gt = useGT();
   const submitReview = useAtomCommand(pullRequestEnvironment.submitReview, {
     reportFailure: false,
   });
@@ -46,12 +49,12 @@ export function ArcanumShipButton({
       const failure = squashAtomCommandFailure(response);
       toastManager.add({
         type: "error",
-        title: "Could not ship this review",
-        description: failure instanceof Error ? failure.message : "Try again.",
+        title: m(msg("Could not ship this review")),
+        description: failure instanceof Error ? failure.message : m(msg("Try again.")),
       });
       return;
     }
-    toastManager.add({ type: "success", title: "Review shipped" });
+    toastManager.add({ type: "success", title: m(msg("Review shipped")) });
     onSubmitted();
   };
   return (
@@ -62,7 +65,7 @@ export function ArcanumShipButton({
       onClick={() => void submit()}
     >
       <CheckIcon aria-hidden className="size-3.5" />
-      {pending ? "Shipping…" : "Ship"}
+      {pending ? gt`Shipping…` : <T>Ship</T>}
     </Button>
   );
 }

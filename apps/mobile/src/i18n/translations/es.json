@@ -3371,6 +3371,9 @@
     "."
   ],
   "bea831d808c58a30": "Falló la actualización del servidor:",
+  "acb2dde56f6e0bf1": "Ocultar",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "No se pudieron sincronizar los datos del entorno.",
   "1f18ce565b54190e": [
     [
@@ -7740,6 +7743,7 @@
   "e5303c69b96c06dc": "Revisar cambios",
   "d06b4f34bb41ab30": "Copiar enlace de la PR o hilo",
   "ee6c5844f9bfa854": "Compartir con un invitado",
+  "37217296b2d03faf": "Mover a un proyecto…",
   "338147cdb95ab166": "Continuar en otra máquina",
   "4e5476e3ca5fb3ab": ["Nuevo hilo · ", ["environment"]],
   "f101ed3586e8039c": "Cerrar paleta de comandos",
@@ -7782,6 +7786,7 @@
   "b7dc7d87177ab427": "El proyecto se creó, pero aún no ha llegado a este dispositivo. Aparecerá en la lista de proyectos cuando la conexión se ponga al día.",
   "f547f83be0bbe900": "Creado sin un primer commit",
   "9311d191093f2b50": ["No se pudo crear el repositorio de ", ["provider"]],
+  "3b89afbe41e33667": "Ruta de la carpeta",
   "ea5758af01cd62b9": "Inicia o vuelve a conectar un entorno antes de añadir un proyecto.",
   "e0d8f72e5eb2c0a9": ["Repositorio de ", ["provider"]],
   "50202720d8a9c7b6": "Clonar desde una URL remota",
@@ -7805,6 +7810,9 @@
   "47d6ff1f1ce9259b": "Crear proyecto",
   "773b27e0db18f18e": "Añadir proyecto existente",
   "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",
+  "a2b6a9bf7a33afb7": "Cambiar la carpeta del proyecto",
+  "e7bd97e7e42f893c": "Elegir una carpeta de trabajo",
+  "39db243430e8a76e": "Usar esta carpeta",
   "a0f6a0dbc5d114e1": "Todavía hay un mensaje pendiente de envío en este dispositivo. Envíalo o descártalo primero.",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
   "314c0ce228e82d6e": "Destino del clon",
@@ -7910,8 +7918,12 @@
       }
     ]
   ],
+  "494c6bbe97fc89e9": "Could not ship this review",
   "d771ac9f7be68c82": "Asistentes de IA",
   "0ad6e26fba455611": "Archivos modificados",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "69511793a2d008aa": "Ship",
+  "ed4f629c4b553267": "Ship review",
   "ad03131bb7d27eb4": "Contraer descripción",
   "da1a1a1b707bd671": "Expandir descripción",
   "a23adc330fb9a3a3": "Mostrar menos",
@@ -8199,6 +8211,7 @@
   "4933250bfa58a326": "Actualiza la pila antes de fusionar.",
   "39a66c878b4e7a04": "No se pudo comprobar la pertenencia a la pila. Actualiza antes de fusionar.",
   "6b9d2b7e175ebfa0": "Comprobando la pertenencia a la pila…",
+  "68a83908757e93b3": "Merge when ready",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -8270,6 +8283,7 @@
     ],
     "?"
   ],
+  "6453c8bdea196710": "Merge when ready?",
   "bea462493b01cdc4": "¿Activar la fusión automática?",
   "9fa1f2b28f48c18f": "¿Desactivar la fusión automática?",
   "1f0bc13704e0a537": [
@@ -8292,6 +8306,11 @@
     ". Las capas por encima de #",
     ["number"],
     " siguen abiertas."
+  ],
+  "d1f6528fe2572f86": [
+    "Merge #",
+    ["number"],
+    " when its required checks pass. This may happen immediately."
   ],
   "d24097eb8bc4fdcd": [
     "Fusionar ",
@@ -8647,6 +8666,8 @@
     ],
     "? Revisa antes los cambios en los flujos de trabajo."
   ],
+  "f0b972ec8161bd70": "Start checks (low priority)",
+  "2a6bfae637498d24": "Run Arcanum CI checks without runtime guarantees.",
   "45694dc925ebd69f": "Abrir comprobaciones en el proveedor",
   "d1bc613329880d96": ["Rama, ", ["summary"]],
   "1b609c308e4c1f1d": [
@@ -8826,6 +8847,7 @@
     " de reversión"
   ],
   "24894c6827082fb9": "Eliminar rama",
+  "de1a66c52431d524": "Deselect optional checks",
   "9437e95c405d5f5b": [
     "Esta ",
     [
@@ -10548,7 +10570,6 @@
   "840a2c62208b6191": "Incluir la conversación",
   "3c1b66a2c683daa3": "Enviar",
   "931fd6b251190295": "No enviar",
-  "acb2dde56f6e0bf1": "Ocultar",
   "ed0e83be5c4c238b": "Mostrar",
   "4e0710d19dfc2e7e": "¿Enviar este informe al equipo de T3?",
   "bddfc683c21e1362": "Esto es todo lo que sale de tu máquina. No se envía nada hasta que toques Enviar.",
@@ -10873,6 +10894,13 @@
   "f2114d3e53c54952": "Iniciar una tarea sin proyecto",
   "7299e21472c048ce": "No hay proyectos coincidentes",
   "d99c1065f27bc4be": "Prueba con otro nombre de proyecto u otra ruta de espacio de trabajo.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "6c1acacdc77c7e03": "Nirvana",
+  "2b9ee4e57ca27b3e": "Waiting for status",
+  "d6541884fdc023c9": [["runId"], ", ", ["status"]],
+  "2c055424c3a903ba": ["Could not open Nirvana run ", ["runId"], "."],
+  "989ffdee1426881c": "Hide hidden runs",
+  "a0ef2fb5f16960b5": ["Show hidden Nirvana runs (", ["count"], ")"],
   "47e42d183b693f86": "Permitir una vez",
   "24f078c46b1fd531": "Permitir en la sesión",
   "92c2bd8b839ab9ac": "Rechazar",
@@ -11038,6 +11066,7 @@
   "9b670a4e1fb62e4a": "Quita algo de texto o un adjunto y vuelve a pegar.",
   "3731005840e1f431": "Detener agente",
   "80391d61ed9e0839": "Reanudar hilo",
+  "0faf657712a9d10a": "Plan",
   "c19358bac32e58e8": "Esta conexión no puede controlar esta tarea. Aún puedes editar tu borrador.",
   "9c285087ff3b7120": "Editar tarea",
   "2269639b96d04225": "No se pudo iniciar la tarea",
@@ -11087,6 +11116,7 @@
   "2d70e3b344c65591": "No se pudo mostrar la conversación",
   "84f4cf2931251360": "Envía comentarios para rechazar esta solicitud",
   "071b8c1c6ac06f60": "Envía un mensaje para rechazar y redirigir al agente",
+  "4cf9f622f256004d": "Falta la carpeta de trabajo",
   "3931dd33281646aa": "Iniciando la tarea…",
   "1e4799a24780496c": "Copiar enlace del prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
@@ -11447,6 +11477,16 @@
   ],
   "ad759f5617a56aad": "Su hilo aún no está disponible",
   "2a61b633ec5035a5": "Aún no hay agentes",
+  "16b4c53c12aac779": "Elegir carpeta",
+  "73ec94623d406aa9": "Continuar sin proyecto",
+  "82bae19370780d87": "Volver a comprobar",
+  "498701a5b08b60f0": "Mover el hilo a un proyecto",
+  "fcd156036dc2d6e9": "No se pudo cambiar el espacio de trabajo.",
+  "6984eaf8ef935d1e": "Mover hilo",
+  "0ee67c40e79362f8": "Falta la carpeta de trabajo",
+  "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
+  "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
+  "6837963e9a802a65": "Carpeta actual",
   "d78f456d2f703d4b": ["Se reanuda ", ["date"], "."],
   "d9bd02973d2041d5": ["Se restableció ", ["date"], "."],
   "08dda9f2f412fd4b": ["Se restablece ", ["date"], "."],
@@ -11743,6 +11783,7 @@
   "2dc9aa6d357cd5bd": "Quitar mensaje en cola",
   "34a59f5a86403a52": "No se pudo convertir el hilo en un proyecto",
   "4dd0ee6dfdf759be": "Cambiar de modelo",
+  "c0bf41ad1302d246": ["Switch to ", ["command"], " mode"],
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
   "fc03ea4f0b8998b7": "Igual que /side",
   "1569c234ac53787a": "Iniciar una sesión nueva",
@@ -12801,21 +12842,5 @@
   "729aee320c60dae6": "Ocultar todo",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Llamadas a herramientas en el chat",
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
-  "37217296b2d03faf": "Mover a un proyecto…",
-  "3b89afbe41e33667": "Ruta de la carpeta",
-  "a2b6a9bf7a33afb7": "Cambiar la carpeta del proyecto",
-  "e7bd97e7e42f893c": "Elegir una carpeta de trabajo",
-  "39db243430e8a76e": "Usar esta carpeta",
-  "4cf9f622f256004d": "Falta la carpeta de trabajo",
-  "16b4c53c12aac779": "Elegir carpeta",
-  "73ec94623d406aa9": "Continuar sin proyecto",
-  "82bae19370780d87": "Volver a comprobar",
-  "498701a5b08b60f0": "Mover el hilo a un proyecto",
-  "fcd156036dc2d6e9": "No se pudo cambiar el espacio de trabajo.",
-  "6984eaf8ef935d1e": "Mover hilo",
-  "0ee67c40e79362f8": "Falta la carpeta de trabajo",
-  "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
-  "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
-  "6837963e9a802a65": "Carpeta actual"
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
 }

@@ -190,9 +190,9 @@ export function PullRequestChecksRow(props: RowProps) {
           ) : null}
           {action.available("start-checks") ? (
             <PullRequestCardRow
-              title="Start checks (low priority)"
+              title={gt`Start checks (low priority)`}
               icon="checkmark"
-              detail="Run Arcanum CI checks without runtime guarantees."
+              detail={gt`Run Arcanum CI checks without runtime guarantees.`}
               onPress={() => void action.perform("start-checks")}
             />
           ) : null}

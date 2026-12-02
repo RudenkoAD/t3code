@@ -379,12 +379,13 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   const forkLedger = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'local_fork_migrations'
   `;
-  const forkSchemaRecorded = forkLedger.length > 0
-    ? yield* sql`
+  const forkSchemaRecorded =
+    forkLedger.length > 0
+      ? yield* sql`
         SELECT migration_id FROM local_fork_migrations
         WHERE migration_id = 1 AND name = 'NirvanaRunSubscriptions'
       `.pipe(Effect.map((rows) => rows.length > 0))
-    : false;
+      : false;
   if ((toMigrationInclusive === undefined || toMigrationInclusive >= 82) && !forkSchemaRecorded) {
     const forkMigrations = yield* run({
       table: "local_fork_migrations",
@@ -401,10 +402,13 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   const [latest] =
     ledger.length === 0
       ? []
-      : yield* sql<{ readonly id: number | null }>`SELECT MAX(migration_id) AS id FROM effect_sql_migrations`;
+      : yield* sql<{
+          readonly id: number | null;
+        }>`SELECT MAX(migration_id) AS id FROM effect_sql_migrations`;
   const latestRecordedId = latest?.id ?? 0;
   const pending = migrationEntries.filter(
-    ([id]) => id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
+    ([id]) =>
+      id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
   );
   const executedMigrations: Array<readonly [id: number, name: string]> = [...previewMigrations];
   yield* Effect.gen(function* () {
@@ -412,8 +416,13 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
       if (Option.isSome(progress))
         yield* Ref.set(progress.value.current, { current: index + 1, total: pending.length });
       if (latestRecordedId > 0) {
-        yield* Effect.log(`${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`).pipe(
-          Effect.annotateLogs({ migration: `${id}_${name}`, progress: `${index + 1} of ${pending.length}` }),
+        yield* Effect.log(
+          `${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of ${pending.length})`,
+        ).pipe(
+          Effect.annotateLogs({
+            migration: `${id}_${name}`,
+            progress: `${index + 1} of ${pending.length}`,
+          }),
         );
       }
       executedMigrations.push(...(yield* run({ loader: makeMigrationLoader(id) })));

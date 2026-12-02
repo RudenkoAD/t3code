@@ -3963,6 +3963,9 @@
     "."
   ],
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
+  "acb2dde56f6e0bf1": "Ukryj",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
   "1f18ce565b54190e": [
     [
@@ -8649,6 +8652,7 @@
   "e5303c69b96c06dc": "Przejrzyj zmiany",
   "d06b4f34bb41ab30": "Skopiuj link PR lub wątek",
   "ee6c5844f9bfa854": "Udostępnij gościowi",
+  "37217296b2d03faf": "Przenieś do projektu…",
   "338147cdb95ab166": "Kontynuuj na innym komputerze",
   "4e5476e3ca5fb3ab": ["Nowy wątek · ", ["environment"]],
   "f101ed3586e8039c": "Zamknij paletę poleceń",
@@ -8691,6 +8695,7 @@
   "b7dc7d87177ab427": "Projekt został utworzony, ale jeszcze nie dotarł na to urządzenie. Pojawi się na liście projektów, gdy połączenie nadgoni.",
   "f547f83be0bbe900": "Utworzono bez pierwszego commita",
   "9311d191093f2b50": ["Nie udało się utworzyć repozytorium ", ["provider"]],
+  "3b89afbe41e33667": "Ścieżka folderu",
   "ea5758af01cd62b9": "Uruchom albo połącz ponownie środowisko przed dodaniem projektu.",
   "e0d8f72e5eb2c0a9": ["Repozytorium ", ["provider"]],
   "50202720d8a9c7b6": "Klonuj ze zdalnego adresu URL",
@@ -8714,6 +8719,9 @@
   "47d6ff1f1ce9259b": "Utwórz projekt",
   "773b27e0db18f18e": "Dodaj istniejący projekt",
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
+  "a2b6a9bf7a33afb7": "Zmień folder projektu",
+  "e7bd97e7e42f893c": "Wybierz folder roboczy",
+  "39db243430e8a76e": "Użyj folderu",
   "a0f6a0dbc5d114e1": "Wiadomość z tego urządzenia nadal czeka na wysłanie. Najpierw ją wyślij lub odrzuć.",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
   "314c0ce228e82d6e": "Miejsce docelowe klonowania",
@@ -8823,8 +8831,12 @@
       }
     ]
   ],
+  "494c6bbe97fc89e9": "Could not ship this review",
   "d771ac9f7be68c82": "Pomocnicy AI",
   "0ad6e26fba455611": "Zmienione pliki",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "69511793a2d008aa": "Ship",
+  "ed4f629c4b553267": "Ship review",
   "ad03131bb7d27eb4": "Zwiń opis",
   "da1a1a1b707bd671": "Rozwiń opis",
   "a23adc330fb9a3a3": "Pokaż mniej",
@@ -9130,6 +9142,7 @@
   "4933250bfa58a326": "Odśwież stos przed scaleniem.",
   "39a66c878b4e7a04": "Nie udało się sprawdzić przynależności do stosu. Odśwież przed scaleniem.",
   "6b9d2b7e175ebfa0": "Sprawdzanie przynależności do stosu…",
+  "68a83908757e93b3": "Merge when ready",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9203,6 +9216,7 @@
     ],
     "?"
   ],
+  "6453c8bdea196710": "Merge when ready?",
   "bea462493b01cdc4": "Włączyć automatyczne scalanie?",
   "9fa1f2b28f48c18f": "Wyłączyć automatyczne scalanie?",
   "1f0bc13704e0a537": [
@@ -9225,6 +9239,11 @@
     ". Warstwy powyżej #",
     ["number"],
     " pozostają otwarte."
+  ],
+  "d1f6528fe2572f86": [
+    "Merge #",
+    ["number"],
+    " when its required checks pass. This may happen immediately."
   ],
   "d24097eb8bc4fdcd": [
     "Scal ",
@@ -9590,6 +9609,8 @@
     ],
     " się uruchamiały? Najpierw przejrzyj zmiany workflowów."
   ],
+  "f0b972ec8161bd70": "Start checks (low priority)",
+  "2a6bfae637498d24": "Run Arcanum CI checks without runtime guarantees.",
   "45694dc925ebd69f": "Otwórz kontrole u dostawcy",
   "d1bc613329880d96": ["Gałąź, ", ["summary"]],
   "1b609c308e4c1f1d": [
@@ -9768,6 +9789,7 @@
     ]
   ],
   "24894c6827082fb9": "Usuń gałąź",
+  "de1a66c52431d524": "Deselect optional checks",
   "9437e95c405d5f5b": [
     "Ten ",
     [
@@ -11524,7 +11546,6 @@
   "840a2c62208b6191": "Dołącz rozmowę",
   "3c1b66a2c683daa3": "Wyślij",
   "931fd6b251190295": "Nie wysyłaj",
-  "acb2dde56f6e0bf1": "Ukryj",
   "ed0e83be5c4c238b": "Pokaż",
   "4e0710d19dfc2e7e": "Wysłać ten raport do zespołu T3?",
   "bddfc683c21e1362": "To wszystko, co opuszcza Twoją maszynę. Nic nie zostanie wysłane, dopóki nie dotkniesz Wyślij.",
@@ -11851,6 +11872,13 @@
   "f2114d3e53c54952": "Rozpocznij zadanie bez projektu",
   "7299e21472c048ce": "Brak pasujących projektów",
   "d99c1065f27bc4be": "Spróbuj innej nazwy projektu lub ścieżki obszaru roboczego.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "6c1acacdc77c7e03": "Nirvana",
+  "2b9ee4e57ca27b3e": "Waiting for status",
+  "d6541884fdc023c9": [["runId"], ", ", ["status"]],
+  "2c055424c3a903ba": ["Could not open Nirvana run ", ["runId"], "."],
+  "989ffdee1426881c": "Hide hidden runs",
+  "a0ef2fb5f16960b5": ["Show hidden Nirvana runs (", ["count"], ")"],
   "47e42d183b693f86": "Zezwól raz",
   "24f078c46b1fd531": "Zezwól na czas sesji",
   "92c2bd8b839ab9ac": "Odrzuć",
@@ -12025,6 +12053,7 @@
   "9b670a4e1fb62e4a": "Usuń trochę tekstu lub załącznik, a następnie wklej ponownie.",
   "3731005840e1f431": "Zatrzymaj agenta",
   "80391d61ed9e0839": "Wznów wątek",
+  "0faf657712a9d10a": "Plan",
   "c19358bac32e58e8": "To połączenie nie może kontrolować tego zadania. Nadal możesz edytować szkic.",
   "9c285087ff3b7120": "Edytuj zadanie",
   "2269639b96d04225": "Nie udało się rozpocząć zadania",
@@ -12092,6 +12121,7 @@
   "2d70e3b344c65591": "Nie udało się wyświetlić rozmowy",
   "84f4cf2931251360": "Wyślij feedback, aby odrzucić to żądanie",
   "071b8c1c6ac06f60": "Wyślij wiadomość, aby odrzucić i przekierować agenta",
+  "4cf9f622f256004d": "Brak folderu roboczego",
   "3931dd33281646aa": "Uruchamianie zadania…",
   "1e4799a24780496c": "Kopiuj link do promptu",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
@@ -12456,6 +12486,16 @@
   ],
   "ad759f5617a56aad": "Jego wątek nie jest jeszcze dostępny",
   "2a61b633ec5035a5": "Brak agentów",
+  "16b4c53c12aac779": "Wybierz folder",
+  "73ec94623d406aa9": "Kontynuuj bez projektu",
+  "82bae19370780d87": "Sprawdź ponownie",
+  "498701a5b08b60f0": "Przenieś wątek do projektu",
+  "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
+  "6984eaf8ef935d1e": "Przenieś wątek",
+  "0ee67c40e79362f8": "Brak folderu roboczego",
+  "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
+  "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
+  "6837963e9a802a65": "Bieżący folder",
   "d78f456d2f703d4b": ["Wznawia ", ["date"], "."],
   "d9bd02973d2041d5": ["Resetuj ", ["date"], "."],
   "08dda9f2f412fd4b": ["Resetuje ", ["date"], "."],
@@ -12769,6 +12809,7 @@
   "2dc9aa6d357cd5bd": "Usuń wiadomość z kolejki",
   "34a59f5a86403a52": "Nie udało się zamienić wątku w projekt",
   "4dd0ee6dfdf759be": "Przełącz model",
+  "c0bf41ad1302d246": ["Switch to ", ["command"], " mode"],
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",
   "fc03ea4f0b8998b7": "To samo co /side",
   "1569c234ac53787a": "Rozpocznij nową sesję",
@@ -13837,21 +13878,5 @@
   "729aee320c60dae6": "Ukryj wszystko",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Wywołania narzędzi na czacie",
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
-  "37217296b2d03faf": "Przenieś do projektu…",
-  "3b89afbe41e33667": "Ścieżka folderu",
-  "a2b6a9bf7a33afb7": "Zmień folder projektu",
-  "e7bd97e7e42f893c": "Wybierz folder roboczy",
-  "39db243430e8a76e": "Użyj folderu",
-  "4cf9f622f256004d": "Brak folderu roboczego",
-  "16b4c53c12aac779": "Wybierz folder",
-  "73ec94623d406aa9": "Kontynuuj bez projektu",
-  "82bae19370780d87": "Sprawdź ponownie",
-  "498701a5b08b60f0": "Przenieś wątek do projektu",
-  "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
-  "6984eaf8ef935d1e": "Przenieś wątek",
-  "0ee67c40e79362f8": "Brak folderu roboczego",
-  "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
-  "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
-  "6837963e9a802a65": "Bieżący folder"
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
 }

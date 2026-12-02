@@ -154,7 +154,7 @@ export function buildComposerSlashCommandItems(
         type: "slash-command",
         command,
         label: `/${command}`,
-        description: `Switch to ${command} mode`,
+        description: resolve(msg`Switch to ${{ command }} mode`),
       });
     }
   }

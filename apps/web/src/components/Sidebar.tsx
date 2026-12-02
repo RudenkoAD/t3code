@@ -855,7 +855,6 @@ function isOptimisticDropReleased(input: {
 
 // Build maps in a hook so the compiler can prove they are frozen and cache them.
 function useSidebarLookups() {
-  const gt = useGT();
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
   const serverConfigs = useServerConfigs();
@@ -1146,7 +1145,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? scopeGroups
       : scopeGroups.filter((group) => projectGroupHasProfile(group, profileView));
   const visibleProjectScopeItems = [
-    { value: "all", label: "All projects" },
+    { value: "all", label: gt`All projects` },
     ...visibleProfileGroups.map((project) => ({
       value: project.projectKey,
       label: project.displayName,
@@ -1347,8 +1346,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         if (!readEnvironmentScope(member.environmentId, AuthSettingsWriteScope)) {
           toastManager.add({
             type: "error",
-            title: "Project profile not changed",
-            description: `You do not have settings permission on ${member.environmentLabel ?? "this environment"}.`,
+            title: messages(msg("Project profile not changed")),
+            description: messages(
+              msg`You do not have settings permission on ${{ environment: member.environmentLabel ?? "this environment" }}.`,
+            ),
           });
           return;
         }
@@ -1362,9 +1363,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             toastManager.add(
               stackedThreadToast({
                 type: "error",
-                title: "Project profile not changed",
+                title: messages(msg("Project profile not changed")),
                 description:
-                  error instanceof Error ? error.message : "The setting could not be saved.",
+                  error instanceof Error ? error.message : gt`The setting could not be saved.`,
               }),
             );
           }
@@ -1373,7 +1374,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
       toastManager.add({
         type: "success",
-        title: `Moved ${group.displayName} to ${profile === "work" ? "Work" : "Personal"}`,
+        title: gt`Moved ${{ project: group.displayName }} to ${{ profile: profile === "work" ? "Work" : "Personal" }}`,
       });
     },
   );
@@ -3255,7 +3256,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               hasProjects={projectGroups.length > 0}
               profileScope={
                 <div className="flex w-full items-center justify-between gap-2 px-1">
-                  <span className="text-xs text-sidebar-muted-foreground">Projects</span>
+                  <span className="text-xs text-sidebar-muted-foreground">{gt`Projects`}</span>
                   <ProjectProfileSelector
                     value={profileView}
                     onChange={(next) => {

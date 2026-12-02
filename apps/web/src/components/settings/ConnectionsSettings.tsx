@@ -446,7 +446,7 @@ function ConnectionsSettingsContent({
   const tunneler = useDesktopTunneler(tunnelerBridge);
   const tunnelerEndpoint =
     tunnelerBridge && tunneler.state?.running && tunneler.state.origin
-      ? tunnelerPairingEndpoint(tunneler.state.origin)
+      ? tunnelerPairingEndpoint(tunneler.state.origin, m)
       : null;
   const authAccessChanges = useEnvironmentQuery(
     showsAccess && canReadAccess && accessEnvironmentId !== null
@@ -1398,8 +1398,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                       tunneler.state?.error ??
                       tunneler.state?.origin ??
                       (tunneler.state?.running
-                        ? "Waiting for Tunneler to publish the address…"
-                        : "Pair a device on the corporate network using an HTTPS link.")
+                        ? gt`Waiting for Tunneler to publish the address…`
+                        : gt`Pair a device on the corporate network using an HTTPS link.`)
                     }
                     managed={
                       tunneler.state?.running
@@ -1414,7 +1414,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                         disabled={!tunneler.state || tunneler.stopping}
                         onClick={() => void tunneler.setRunning(!tunneler.state?.running)}
                       >
-                        {tunneler.state?.running ? "Stop" : "Start"}
+                        {tunneler.state?.running ? gt`Stop` : gt`Start`}
                       </Button>
                     }
                   />

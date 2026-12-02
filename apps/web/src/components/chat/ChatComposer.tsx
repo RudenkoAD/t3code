@@ -4369,11 +4369,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               >
                 {selectedProvider === "codex" && props.interactionMode === "plan" ? (
                   <span
-                    aria-label="Codex plan mode"
+                    aria-label={gt`Codex plan mode`}
                     className="me-2 max-w-9 shrink-0 truncate text-xs text-muted-foreground sm:max-w-none"
                     data-testid="composer-interaction-mode"
                   >
-                    Plan
+                    <T>Plan</T>
                   </span>
                 ) : null}
                 {composerAttachButton && !dictationTakesFooter ? (

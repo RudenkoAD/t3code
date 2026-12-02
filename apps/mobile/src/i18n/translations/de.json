@@ -3412,6 +3412,9 @@
     " erneut zu versuchen."
   ],
   "bea831d808c58a30": "Server-Update fehlgeschlagen:",
+  "acb2dde56f6e0bf1": "Ausblenden",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "Die Umgebungsdaten konnten nicht synchronisiert werden.",
   "1f18ce565b54190e": [
     [
@@ -7808,6 +7811,7 @@
   "e5303c69b96c06dc": "Änderungen prüfen",
   "d06b4f34bb41ab30": "PR-Link oder Thread kopieren",
   "ee6c5844f9bfa854": "Mit Gast teilen",
+  "37217296b2d03faf": "In ein Projekt verschieben…",
   "338147cdb95ab166": "Auf einem anderen Rechner fortsetzen",
   "4e5476e3ca5fb3ab": ["Neuer Thread · ", ["environment"]],
   "f101ed3586e8039c": "Befehlspalette schließen",
@@ -7850,6 +7854,7 @@
   "b7dc7d87177ab427": "Das Projekt wurde erstellt, ist aber noch nicht auf diesem Gerät angekommen. Es erscheint in der Projektliste, sobald die Verbindung aufgeholt hat.",
   "f547f83be0bbe900": "Ohne ersten Commit erstellt",
   "9311d191093f2b50": ["Das ", ["provider"], "-Repository konnte nicht erstellt werden"],
+  "3b89afbe41e33667": "Ordnerpfad",
   "ea5758af01cd62b9": "Starte eine Umgebung oder verbinde sie erneut, bevor du ein Projekt hinzufügst.",
   "e0d8f72e5eb2c0a9": [["provider"], "-Repository"],
   "50202720d8a9c7b6": "Von einer Remote-URL klonen",
@@ -7873,6 +7878,9 @@
   "47d6ff1f1ce9259b": "Projekt erstellen",
   "773b27e0db18f18e": "Vorhandenes Projekt hinzufügen",
   "ba013365eeb16a3c": "Einen Ordner öffnen oder ein Repository klonen",
+  "a2b6a9bf7a33afb7": "Projektordner ändern",
+  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
+  "39db243430e8a76e": "Ordner verwenden",
   "a0f6a0dbc5d114e1": "Auf diesem Gerät wartet noch eine Nachricht auf den Versand. Sende oder verwirf sie zuerst.",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
   "314c0ce228e82d6e": "Klonziel",
@@ -7976,8 +7984,12 @@
       }
     ]
   ],
+  "494c6bbe97fc89e9": "Could not ship this review",
   "d771ac9f7be68c82": "KI-Helfer",
   "0ad6e26fba455611": "Geänderte Dateien",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "69511793a2d008aa": "Ship",
+  "ed4f629c4b553267": "Ship review",
   "ad03131bb7d27eb4": "Beschreibung einklappen",
   "da1a1a1b707bd671": "Beschreibung ausklappen",
   "a23adc330fb9a3a3": "Weniger anzeigen",
@@ -8259,6 +8271,7 @@
   "4933250bfa58a326": "Aktualisiere den Stack vor dem Mergen.",
   "39a66c878b4e7a04": "Stack-Zugehörigkeit konnte nicht geprüft werden. Aktualisiere vor dem Mergen.",
   "6b9d2b7e175ebfa0": "Zugehörigkeit zum Stack wird geprüft…",
+  "68a83908757e93b3": "Merge when ready",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -8326,6 +8339,7 @@
       }
     ]
   ],
+  "6453c8bdea196710": "Merge when ready?",
   "bea462493b01cdc4": "Auto-Merge aktivieren?",
   "9fa1f2b28f48c18f": "Auto-Merge deaktivieren?",
   "1f0bc13704e0a537": [
@@ -8347,6 +8361,11 @@
     " mergen. Ebenen über #",
     ["number"],
     " bleiben offen."
+  ],
+  "d1f6528fe2572f86": [
+    "Merge #",
+    ["number"],
+    " when its required checks pass. This may happen immediately."
   ],
   "d24097eb8bc4fdcd": [
     ["layers"],
@@ -8686,6 +8705,8 @@
       }
     ]
   ],
+  "f0b972ec8161bd70": "Start checks (low priority)",
+  "2a6bfae637498d24": "Run Arcanum CI checks without runtime guarantees.",
   "45694dc925ebd69f": "Checks beim Anbieter öffnen",
   "d1bc613329880d96": ["Branch, ", ["summary"]],
   "1b609c308e4c1f1d": [
@@ -8862,6 +8883,7 @@
     ]
   ],
   "24894c6827082fb9": "Branch löschen",
+  "de1a66c52431d524": "Deselect optional checks",
   "9437e95c405d5f5b": [
     [
       "term",
@@ -10567,7 +10589,6 @@
   "840a2c62208b6191": "Unterhaltung mitsenden",
   "3c1b66a2c683daa3": "Senden",
   "931fd6b251190295": "Nicht senden",
-  "acb2dde56f6e0bf1": "Ausblenden",
   "ed0e83be5c4c238b": "Anzeigen",
   "4e0710d19dfc2e7e": "Diesen Bericht an das T3-Team senden?",
   "bddfc683c21e1362": "Das ist alles, was deinen Rechner verlässt. Erst wenn du auf Senden tippst, wird etwas gesendet.",
@@ -10894,6 +10915,13 @@
   "f2114d3e53c54952": "Aufgabe ohne Projekt starten",
   "7299e21472c048ce": "Keine passenden Projekte",
   "d99c1065f27bc4be": "Versuch einen anderen Projektnamen oder Arbeitsbereichspfad.",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "6c1acacdc77c7e03": "Nirvana",
+  "2b9ee4e57ca27b3e": "Waiting for status",
+  "d6541884fdc023c9": [["runId"], ", ", ["status"]],
+  "2c055424c3a903ba": ["Could not open Nirvana run ", ["runId"], "."],
+  "989ffdee1426881c": "Hide hidden runs",
+  "a0ef2fb5f16960b5": ["Show hidden Nirvana runs (", ["count"], ")"],
   "47e42d183b693f86": "Einmal erlauben",
   "24f078c46b1fd531": "Für die Sitzung erlauben",
   "92c2bd8b839ab9ac": "Ablehnen",
@@ -11069,6 +11097,7 @@
   "9b670a4e1fb62e4a": "Entferne etwas Text oder einen Anhang und füge dann erneut ein.",
   "3731005840e1f431": "Agent stoppen",
   "80391d61ed9e0839": "Thread fortsetzen",
+  "0faf657712a9d10a": "Plan",
   "c19358bac32e58e8": "Diese Verbindung kann diese Aufgabe nicht steuern. Du kannst deinen Entwurf weiterhin bearbeiten.",
   "9c285087ff3b7120": "Aufgabe bearbeiten",
   "2269639b96d04225": "Aufgabe konnte nicht gestartet werden",
@@ -11126,6 +11155,7 @@
   "2d70e3b344c65591": "Die Unterhaltung konnte nicht angezeigt werden",
   "84f4cf2931251360": "Sende Feedback, um diese Anfrage abzulehnen",
   "071b8c1c6ac06f60": "Sende eine Nachricht, um abzulehnen und den Agenten umzulenken",
+  "4cf9f622f256004d": "Arbeitsordner fehlt",
   "3931dd33281646aa": "Aufgabe wird gestartet…",
   "1e4799a24780496c": "Prompt-Link kopieren",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
@@ -11486,6 +11516,16 @@
   ],
   "ad759f5617a56aad": "Sein Thread ist noch nicht verfügbar",
   "2a61b633ec5035a5": "Noch keine Agenten",
+  "16b4c53c12aac779": "Ordner auswählen",
+  "73ec94623d406aa9": "Ohne Projekt fortfahren",
+  "82bae19370780d87": "Erneut prüfen",
+  "498701a5b08b60f0": "Thread in ein Projekt verschieben",
+  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
+  "6984eaf8ef935d1e": "Thread verschieben",
+  "0ee67c40e79362f8": "Arbeitsordner fehlt",
+  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
+  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
+  "6837963e9a802a65": "Aktueller Ordner",
   "d78f456d2f703d4b": ["Wird am ", ["date"], " fortgesetzt."],
   "d9bd02973d2041d5": ["Wurde am ", ["date"], " zurückgesetzt."],
   "08dda9f2f412fd4b": ["Wird am ", ["date"], " zurückgesetzt."],
@@ -11781,6 +11821,7 @@
   "2dc9aa6d357cd5bd": "Eingereihte Nachricht entfernen",
   "34a59f5a86403a52": "Thread konnte nicht in ein Projekt umgewandelt werden",
   "4dd0ee6dfdf759be": "Modell wechseln",
+  "c0bf41ad1302d246": ["Switch to ", ["command"], " mode"],
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "1569c234ac53787a": "Neue Sitzung starten",
@@ -12838,21 +12879,5 @@
   "729aee320c60dae6": "Alle ausblenden",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
-  "37217296b2d03faf": "In ein Projekt verschieben…",
-  "3b89afbe41e33667": "Ordnerpfad",
-  "a2b6a9bf7a33afb7": "Projektordner ändern",
-  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
-  "39db243430e8a76e": "Ordner verwenden",
-  "4cf9f622f256004d": "Arbeitsordner fehlt",
-  "16b4c53c12aac779": "Ordner auswählen",
-  "73ec94623d406aa9": "Ohne Projekt fortfahren",
-  "82bae19370780d87": "Erneut prüfen",
-  "498701a5b08b60f0": "Thread in ein Projekt verschieben",
-  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
-  "6984eaf8ef935d1e": "Thread verschieben",
-  "0ee67c40e79362f8": "Arbeitsordner fehlt",
-  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
-  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
-  "6837963e9a802a65": "Aktueller Ordner"
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
 }

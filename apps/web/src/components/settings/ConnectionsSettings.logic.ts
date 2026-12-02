@@ -411,11 +411,14 @@ export function isServerNetworkAccessible(input: {
   return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
 }
 
-export function tunnelerPairingEndpoint(origin: string): AdvertisedEndpoint {
+export function tunnelerPairingEndpoint(
+  origin: string,
+  resolve: MessageResolver = m,
+): AdvertisedEndpoint {
   return {
     id: `tunneler:${origin}`,
-    label: "Corporate Tunneler",
-    provider: { id: "tunneler", label: "Tunneler", kind: "tunnel", isAddon: false },
+    label: resolve(msg("Corporate Tunneler")),
+    provider: { id: "tunneler", label: resolve(msg("Tunneler")), kind: "tunnel", isAddon: false },
     httpBaseUrl: origin,
     wsBaseUrl: origin.replace(/^https:/u, "wss:"),
     reachability: "private-network",

@@ -2187,12 +2187,17 @@ export function createServerEnvironmentAtoms<R, E>(
   };
 }
 
-const hideRun = { action: "hide", label: "Hide" } as const;
-const restoreRun = { action: "restore", label: "Restore" } as const;
-const watchRun = { action: "watch", label: "Watch" } as const;
+const hideRun = { action: "hide", label: msg("Hide") } as const;
+const restoreRun = { action: "restore", label: msg("Restore") } as const;
+const watchRun = { action: "watch", label: msg("Watch") } as const;
 
-export function nirvanaRunControls(run: NirvanaRun) {
-  if (run.hidden) return [restoreRun];
-  if (!run.watching && !isNirvanaRunTerminal(run.status)) return [watchRun, hideRun];
-  return [hideRun];
+export function nirvanaRunControls(run: NirvanaRun, resolve: M = mFallback) {
+  const translate = ({ action, label }: typeof hideRun | typeof restoreRun | typeof watchRun) => ({
+    action,
+    label: resolve(label),
+  });
+  if (run.hidden) return [translate(restoreRun)];
+  if (!run.watching && !isNirvanaRunTerminal(run.status))
+    return [translate(watchRun), translate(hideRun)];
+  return [translate(hideRun)];
 }

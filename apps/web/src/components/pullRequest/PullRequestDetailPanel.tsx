@@ -517,8 +517,8 @@ export function PullRequestDetailPanel({
     else {
       toastManager.add({
         type: "error",
-        title: "Could not open Essential checks in T3",
-        description: "The integrated browser is unavailable for this thread.",
+        title: m(msg("Could not open Essential checks in T3")),
+        description: m(msg("The integrated browser is unavailable for this thread.")),
       });
     }
   };

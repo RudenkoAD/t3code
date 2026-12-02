@@ -1,4 +1,5 @@
 import {
+  CommandId,
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
@@ -38,6 +39,7 @@ import {
 } from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
+import { resolveTarget } from "../../../pullRequest/pullRequestTarget.ts";
 import * as PullRequestReviewGuideService from "../../../pullRequest/PullRequestReviewGuideService.ts";
 import * as PullRequestService from "../../../pullRequest/PullRequestService.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
@@ -185,7 +187,46 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
       return { sequence: 1, storedEvents: [] };
     });
   const layerDependencies = Layer.mergeAll(
-    Layer.mock(PullRequestWatchService.PullRequestWatchService)({}),
+    Layer.succeed(PullRequestWatchService.PullRequestWatchService, {
+      setWatching: (input) =>
+        Effect.gen(function* () {
+          if (thread === null) {
+            return yield* new PullRequestWatchService.PullRequestWatchThreadNotFoundError({
+              threadId: input.threadId,
+            });
+          }
+          if (input.watching && thread.lineage?.relationshipToParent === "subagent") {
+            return yield* new PullRequestWatchService.PullRequestWatchFromSubagentError();
+          }
+          const target = yield* resolveTarget(input.target, project ?? undefined);
+          const linked = thread.pullRequests.find(
+            (link) =>
+              link.host === target.host &&
+              link.repository === target.repository &&
+              link.number === target.number,
+          );
+          const wasWatching = linked?.watch !== undefined;
+          if (input.watching && linked?.snapshot?.state === "merged") {
+            return { ...target, watching: false, wasWatching, state: "merged" as const };
+          }
+          yield* dispatch({
+            type: "thread.pull-request.watch",
+            commandId: CommandId.make(`test:watch:${thread.id}:${target.number}`),
+            threadId: thread.id,
+            host: target.host,
+            repository: target.repository,
+            number: target.number,
+            watching: input.watching,
+            ...(input.watching && { link: { url: target.url, source: "agent" as const } }),
+            ...(input.watching && input.until !== undefined && { until: input.until }),
+          }).pipe(
+            Effect.mapError(
+              (cause) => new PullRequestWatchService.PullRequestWatchFailedError({ cause }),
+            ),
+          );
+          return { ...target, watching: wasWatching, wasWatching };
+        }),
+    }),
     Layer.mock(ProjectService.ProjectService)({
       getShell: () => Effect.succeed(Option.fromNullishOr(project)),
       listShells: () => Effect.succeed(options.projects ?? (project ? [project] : [])),
@@ -410,10 +451,16 @@ describe("pull request toolkit handlers", () => {
           makeLink(3, { headBranch: "watched", watch }),
         ]),
       });
-      const error = yield* harness
-        .call("watch_pull_request", { repository: "t3tools/t3code", number: 1 })
-        .pipe(Effect.flip);
-      expect(error).toMatchObject({ _tag: "PullRequestNotOpenError", state: "merged" });
+      const result = yield* harness.call("watch_pull_request", {
+        repository: "t3tools/t3code",
+        number: 1,
+      });
+      expect(result).toMatchObject({
+        number: 1,
+        watching: false,
+        wasWatching: false,
+        state: "merged",
+      });
       expect(
         yield* harness.call("unwatch_pull_request", { repository: "t3tools/t3code", number: 3 }),
       ).toMatchObject({ wasWatching: true });

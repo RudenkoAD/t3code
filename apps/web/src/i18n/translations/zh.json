@@ -2884,6 +2884,9 @@
     "。"
   ],
   "bea831d808c58a30": "服务器更新失败：",
+  "acb2dde56f6e0bf1": "隐藏",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "无法同步环境数据。",
   "1f18ce565b54190e": [
     [
@@ -5764,6 +5767,7 @@
     ]
   ],
   "e45dcf348dd8213e": "此连接无法修改会话。",
+  "4cf9f622f256004d": "找不到工作区文件夹",
   "4a57287a5c4bd4c6": "正在准备机器",
   "0d6d366bbbfd7ebe": "正在回退对话",
   "5fe8a6634a3529f6": "正在发送反馈",
@@ -5848,6 +5852,9 @@
   "e4bcec8832791e02": "打开项目失败",
   "2ec3448d40aa5a90": "无法添加项目",
   "5082405bb2a3d920": "此连接无法添加项目。",
+  "fcd156036dc2d6e9": "无法更改工作区。",
+  "a4c53bf5d0a7ed47": "已更新项目文件夹",
+  "89b07083f1587c13": "已更新对话工作区",
   "e6aeb62f76f62ea7": "仓库名称不完整",
   "981cff7e9d5799b3": "仓库查询失败",
   "24f2dbfdf9fed41a": "无法克隆",
@@ -5860,6 +5867,8 @@
   "ad9786acbc987855": "创建私有仓库",
   "6e384a750c45e36f": ["在 ", ["host"], " 上创建私有仓库"],
   "8fba2e6a4e322633": ["你的 ", ["host"], " 账户"],
+  "e7bd97e7e42f893c": "选择工作区文件夹",
+  "39db243430e8a76e": "使用此文件夹",
   "afeb64b247fd2852": "创建并克隆",
   "5af4328e261126f1": "克隆",
   "81afb4e119ef782b": "创建并添加",
@@ -5870,6 +5879,7 @@
   "e830dd7964291ac8": "更新服务器即可启用。",
   "e42d269c5e4530d6": "无法运行命令",
   "e0e454ea066773e1": "发生了意外错误。",
+  "58dcadb35e8e5fce": "请选择此对话所在机器上的文件夹。",
   "cf90179b9f9ca510": "无法添加 WSL 项目",
   "8d2f1c8737f1706f": "请先启动对应的 WSL 后端，然后重新选择文件夹。",
   "8d74df14454ea6d5": "在克隆仓库的环境中选择文件夹。",
@@ -5877,6 +5887,7 @@
   "50438f6f8c6a1bfd": "创建",
   "034129c5fe38c1ab": ["创建 (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
+  "3d7f0127e2fee356": "正在保存…",
   "3de978c3bdd21ee5": "正在克隆",
   "a43f59dc4c63b58f": "开关",
   "31b2ff2fd55d999b": "选择",
@@ -6133,7 +6144,7 @@
   "e72aa4c8d6e56a06": "工作站",
   "02f954df6654aca8": "正在拉取最新改动…",
   "d200c02e56cb9211": "正在启动版本控制操作…",
-  "ee305820609daa52": [
+  "ac061f4245f3fffa": [
     "创建 ",
     [
       "term",
@@ -6141,12 +6152,13 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ]
   ],
   "fc9af00a3347422a": "游离 HEAD：请先检出一个分支再推送。",
-  "0e4a55bdfb0b9fb0": [
+  "c5edd7bce208773d": [
     "分离的 HEAD：创建 ",
     [
       "term",
@@ -6154,12 +6166,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 前请先检出一个分支。"
   ],
-  "3c4da94a008519d5": [
+  "898f9f917d218cfc": [
     "创建 ",
     [
       "term",
@@ -6167,12 +6180,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 前，请先添加名为 “origin” 的远端。"
   ],
-  "65cef200492b607e": [
+  "a6cb7bd5c6736ad6": [
     "没有可包含在 ",
     [
       "term",
@@ -6180,12 +6194,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 中的本地提交。"
   ],
-  "189b1a906df3d964": [
+  "5934bdb725dfed6e": [
     "分支落后于上游。创建 ",
     [
       "term",
@@ -6193,12 +6208,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 前请先拉取或变基。"
   ],
-  "0dd8d1a75035a47b": [
+  "250d52ae2060cad3": [
     "创建 ",
     [
       "term",
@@ -6206,12 +6222,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 当前不可用。"
   ],
-  "b87a3af9ef659e2f": [
+  "03692d34252338d9": [
     "推送或打开 ",
     [
       "term",
@@ -6219,12 +6236,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     " 前，请先创建并检出一个引用。"
   ],
-  "3df90f5b06721f36": [
+  "81c357e9d09571f1": [
     "提交、推送并创建 ",
     [
       "term",
@@ -6232,12 +6250,13 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ]
   ],
   "c81b748d11429657": "发布仓库",
-  "7f15d170cbbd82d3": [
+  "df35fa83c1ad0bd8": [
     "推送并创建 ",
     [
       "term",
@@ -6245,7 +6264,8 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ]
   ],
@@ -6263,7 +6283,7 @@
     ["branch"],
     "”上的本地提交。你可以继续使用此引用，或创建功能引用并在其上执行相同操作。"
   ],
-  "50530ad975161ce8": [
+  "708673e963aeb213": [
     "要从默认引用提交、推送并创建 ",
     [
       "term",
@@ -6271,12 +6291,13 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ],
     " 吗？"
   ],
-  "a4f25ab910bc2f7d": [
+  "cc7f0bfbea4e3148": [
     "此操作将在“",
     ["branch"],
     "”上提交、推送并创建 ",
@@ -6286,12 +6307,13 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     "。你可以继续使用此引用，或创建功能引用并在其上运行相同操作。"
   ],
-  "18592efd7024bc8e": [
+  "c803e45ae912662f": [
     "提交、推送并创建 ",
     [
       "term",
@@ -6299,11 +6321,12 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ]
   ],
-  "65af7e4aff7b9ddf": [
+  "d07028c18691e909": [
     "要从默认引用推送并创建 ",
     [
       "term",
@@ -6311,12 +6334,13 @@
       {
         "cr": "change request",
         "mr": "MR",
-        "other": "PR"
+        "other": "PR",
+        "review": "审查"
       }
     ],
     " 吗？"
   ],
-  "69977e7278a417ed": [
+  "cad4f4cacfe00ac3": [
     "此操作将推送本地提交并在“",
     ["branch"],
     "”上创建 ",
@@ -6326,7 +6350,8 @@
       {
         "cr": "change request",
         "mr": "merge request",
-        "other": "pull request"
+        "other": "pull request",
+        "review": "审查"
       }
     ],
     "。你可以继续使用此引用，或创建功能引用并在其上运行相同操作。"
@@ -6548,6 +6573,14 @@
   "e201f553d62bbf4f": ["取消置顶 ", ["name"]],
   "6f912b1f808787d4": ["置顶 ", ["name"]],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
+  "e08ada22db96e51a": "All profiles",
+  "53f9c8e2d790a3a5": "Work",
+  "bb3d45845cb2f870": "个人",
+  "817708b5d1180502": ["Project profile: ", ["label"]],
+  "879cf0c06a44f5f3": "Filter projects by profile",
+  "0ff72af5fbb1cafa": "All profiles",
+  "2713e2918ae87fcc": "Work",
+  "53aa9d1471a982c5": "Personal",
   "f1dbe77128fab63a": ["无法导入“", ["name"], "”。"],
   "4cd9e3c9e76dcc21": "无法导入操作。",
   "3988622e7c9694b3": "导入",
@@ -6944,14 +6977,23 @@
   "81637e5d81ca080e": "正在连接",
   "290697130e4e1406": "正在重新连接",
   "63017a5a1c6eb4e8": "离线",
+  "996fbd9fc543392f": "Waiting for PR",
   "6268469827bc3657": "计划已就绪",
   "1afc6188772d29dd": "无法暂缓会话",
   "feb74aaaa671c005": "该暂缓时间已过，请选择其他时间。",
   "9fc9c45ad6a9bd17": "无法执行会话操作",
   "c09ae2eda0c0bdb5": "此连接无法修改选中的部分会话。",
-  "b80b9f86f2172c46": "所有项目",
+  "3ac7358856b6c990": "Project profile not changed",
+  "8b5328c07ff403ad": ["You do not have settings permission on ", ["environment"], "."],
   "7f1ecb85ce32596b": "复制分支名失败",
   "373e4ba119612e4e": "复制会话 ID 失败",
+  "b80b9f86f2172c46": "所有项目",
+  "35476a1f347d0fb2": "The setting could not be saved.",
+  "3880e1a00fa8bd82": ["Moved ", ["project"], " to ", ["profile"]],
+  "61080014a354e885": "Move to Personal",
+  "55df040511e9b9e1": "Move to Work",
+  "542fa0ecbc383a1f": "Move all to Work",
+  "56f6271d94ad04d7": "Move all to Personal",
   "98fc8937fe327596": "会话标题不能为空",
   "44d341907571bd4f": "重命名会话失败",
   "19180f7cff28da58": "收尾会话失败",
@@ -7596,6 +7638,7 @@
   "3c857a9759c68dc6": "正在重新生成…",
   "a63790d180d14271": "重新生成标题",
   "9d28d58651b90271": "标为未读",
+  "37217296b2d03faf": "移至项目…",
   "73b1134b02efda15": "在另一台机器上继续…",
   "c3f232dde5df8094": "显示所有项目",
   "67e4f470a455ad23": ["按 ", ["project"], " 筛选"],
@@ -7988,6 +8031,7 @@
   "8569960e816d2e9b": "读取图片失败。",
   "c60e1bdea6022614": "此提交不在该会话的工作区中",
   "a480b18658a30b68": "打开链接",
+  "889a6710821cd33a": "This pull request is not available in the app yet",
   "012159ac7b90ba7c": "无法打开 pull request 链接",
   "de1be67854b45646": "无效的快捷键。",
   "d8c1d99f74954d77": "未选择环境。",
@@ -8033,8 +8077,13 @@
   "a1c2e064ead9e88d": "无法新建会话",
   "c9f0735ef91f895b": "项目仍然可用，请再次尝试打开草稿。",
   "b3036052b23a9f21": "无法打开链接",
+  "a2ee8d0cbcbd0ccd": [["profile"], " profile tools"],
+  "896c55fa743611f8": "Work and Personal profile tools",
   "967eb96bfc72256f": ["请重新连接 ", ["label"], " 以设置其提供方。"],
   "e005ab50ede7a5e6": "连接一个环境以设置其提供方。",
+  "b1f8643f4a9014ea": "These tool permissions apply to projects in this profile. Provider credentials and native MCP configuration are isolated by the selected profile.",
+  "553421e803e8a093": "Environment providers",
+  "58c645c9f1561679": "Work and Personal profile tools",
   "a960069362011d15": [["title"], " 需要支持此功能的环境。请选择一个环境以继续。"],
   "395a9cf785f4556b": [["title"], " 需要支持此功能的环境。请连接或更新环境以继续。"],
   "2adef13c472c02c9": [["title"], " 不适用于所选目标。请选择它所属的范围以继续。"],
@@ -8374,6 +8423,7 @@
   "94722bcbd8fb621e": "请在设置中启用一个提供方后再发送消息",
   "aa043d5d3cbc027c": "使用建议的提示词",
   "1729510a38d64340": "实时转写",
+  "8cdaa373324f7b4b": "Codex plan mode",
   "f8f53a7be3e36bb7": [
     "切换到",
     " ",
@@ -8382,6 +8432,7 @@
       "v": "v"
     }
   ],
+  "0faf657712a9d10a": "Plan",
   "bb5a5ea74c0d66a4": "这个 ChatGPT 连接不支持快速和极速模式。如需使用账户支持的速度选项，请改用现有的 Codex CLI 登录。",
   "5c0eb4217bb673bd": "正在使用 ChatGPT 套餐",
   "5ccdfad88d67abce": "会话路径导航",
@@ -8441,6 +8492,19 @@
     " 需要批准"
   ],
   "1b1131295f62c44c": "提供方进程已退出。请中断或重启子会话后再回应。",
+  "c48a61330151f6e9": "Unmute live voice",
+  "72c50d85dfa8d317": "Mute live voice",
+  "077f9ec884e17e9e": "Unmute microphone",
+  "7777229329a92acb": "Mute microphone",
+  "642075e1392a39b9": "Stop live voice",
+  "8f01b645e29b5c6a": "Cancel live voice startup",
+  "b9bd6a2f0d9aca4f": ["Live voice error: ", ["error"]],
+  "5479be0be707a237": "Start live voice",
+  "eb26e97bbaf4c16e": "Start live voice with Codex",
+  "08ed96ecefe2e752": "Dismiss live voice error",
+  "b9c4a61c74fe8aee": "Could not start live voice.",
+  "a8c18d2498f51112": "Could not play Codex audio.",
+  "09de49fadbecafd9": "Live voice disconnected.",
   "410ca2b79a82f31f": [
     "无法加载输出：",
     {
@@ -9073,6 +9137,13 @@
   "893bb44a7b9c9094": "刷新",
   "9c1ae7fa9c9b2d0d": "更早的步骤未显示。",
   "19074843c7d134dc": "暂无记录。",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "f84335cc451694e4": "Nirvana runs",
+  "05e5383690b4164d": ["Open Nirvana run ", ["runId"]],
+  "8c586c71516cc7b9": [["action"], " ", ["run"]],
+  "989ffdee1426881c": "Hide hidden runs",
+  "7dcb19e73a81d474": ["Show hidden (", ["count"], ")"],
+  "811394ce15a9b43c": "Nirvana",
   "fa0f26ad5ff3153c": "打开",
   "e305f798ec528d2f": ["没有通往 ", ["environment"], " 的 SSH 路由"],
   "9ca43e8bca70373f": "没有到这台机器的 SSH 路由",
@@ -9738,6 +9809,20 @@
   ],
   "92347683e33e9f02": "转发到本机，供这里的任何应用使用",
   "3c7763243445b28d": "停止服务器",
+  "98221e86b713e652": "正在检查…",
+  "82bae19370780d87": "重新检查",
+  "16a8dea865f34121": "目标项目",
+  "0ee67c40e79362f8": "找不到工作区文件夹",
+  "32cfc1bf9dd250a7": "更改项目文件夹",
+  "23e7449cfd05fb45": "选择文件夹",
+  "9f7c800f44d9f94c": "不使用项目继续",
+  "8c9cb890056dbc1b": "将对话移至项目",
+  "2df76011417604dd": "此对话将在空文件夹中继续，对话记录会保留在这里。",
+  "9ed416604a3e6a5f": "对话记录会随对话保留，文件仍留在原文件夹中。",
+  "6837963e9a802a65": "当前文件夹",
+  "cf13d3cec58613fb": "无项目",
+  "7ac4455553fe632a": "继续",
+  "dbdefddd97dbdbac": "移动会话",
   "2eb5dc55455e0d27": "（空响应）",
   "afe99176d9110617": "从这条回复分叉",
   "11fc20f20336b19a": "回复这条回答",
@@ -10254,6 +10339,8 @@
   "0eb20c05c6f7254f": "已达到附件数量上限。",
   "ee0fa654072fd5eb": "草稿拒绝了这个附件（重复或已达到附件上限）。",
   "9b9e4718603d7ee4": "切换这个会话使用的回复模型",
+  "6b581714238686e3": "Switch to plan mode for this thread",
+  "8679ee944698f46a": "Switch to default mode for this thread",
   "7622fc5f36567f48": "在新的侧聊中问一个旁支问题",
   "fc03ea4f0b8998b7": "与 /side 相同",
   "cdba0f49a3696806": "以全新的上下文重新开始，之前的消息仍会显示",
@@ -10623,7 +10710,6 @@
   "0ed43d49be8a8631": "中继状态不可用",
   "2972f2817ea47c52": "正在连接…",
   "8ac7383058617d75": "可用",
-  "98221e86b713e652": "正在检查…",
   "4e2581faaf504db5": "正在检查中继状态",
   "26f1c8878ff5e122": "正在添加…",
   "b7839c9072cf0aa7": "添加线路",
@@ -10734,7 +10820,6 @@
     " 要求的密码或验证码。T3 Code 会将你的回应传给本地 SSH 进程，并保存在内存中供此主机复用。T3 Code 不会将其写入磁盘。"
   ],
   "1c26f62937f27d39": "SSH 密钥可以替代密码，但你的服务器仍可能要求输入验证码。",
-  "7ac4455553fe632a": "继续",
   "542ef10ed251b050": "折叠命令超时。",
   "f3e4e502366e1243": "无法更改折叠形态。",
   "0529864c1b04faee": "Android 折叠控制",
@@ -10845,13 +10930,11 @@
   "fe07417ad744e88c": "智能体访问权限",
   "aef0117743a4cfda": "启用设备中心",
   "3e49cb6102c735e1": "允许智能体控制设备",
-  "3d7f0127e2fee356": "正在保存…",
   "bb13948928f4ce11": "正在安装…",
   "f2a8281b4b9a0ea7": "正在安装设备中心…",
   "6167b12a3a0fa3de": "正在启动设备中心…",
   "ddca2d2d63ab2f5e": "正在更新设备中心…",
   "c56f3a08b145b57d": "设备中心已就绪。",
-  "82bae19370780d87": "重新检查",
   "991c8c9cf2049469": "正在安装智能体工具…",
   "d29cec697cb73237": "正在启动智能体工具…",
   "ac676312546f0910": "正在更新智能体访问权限…",
@@ -11805,7 +11888,6 @@
     ]
   ],
   "c58ba8b3cb30b7ea": "导入项目及其会话",
-  "acb2dde56f6e0bf1": "隐藏",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -12205,6 +12287,10 @@
   "41fe38af8bdc565f": "链接中的提示词已就绪",
   "714402c8d99aa6d8": "此会话已有草稿。要用链接中的提示词替换它吗？",
   "dde8a7d665e59257": "替换草稿",
+  "494c6bbe97fc89e9": "Could not ship this review",
+  "804981309f49dfdf": "Review shipped",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "c2191f40bcabaa52": "Ship",
   "a5f8407d3022c4c2": "代码",
   "25aabb11cf5057a7": "测试",
   "5adf6b20efd9050f": "模拟",
@@ -12246,6 +12332,9 @@
     ],
     " 编号失败"
   ],
+  "91c2a58360898a40": "Could not open Essential checks in T3",
+  "50bca178cc556bdd": "The integrated browser is unavailable for this environment.",
+  "3e4d0c9fac09ccdd": "This environment has not granted browser access for this thread.",
   "0999a23aa5a1ee97": [
     "正在刷新 ",
     [
@@ -12321,6 +12410,9 @@
   "4da923a8a4e1a3ee": "立即合并",
   "d795226536612d09": "确认自动合并？",
   "407cf5c07f44ac11": "启用自动合并",
+  "c4478a01bda96a1a": "Confirm deselection (reason “-” if required)?",
+  "de1a66c52431d524": "Deselect optional checks",
+  "f0b972ec8161bd70": "Start checks (low priority)",
   "b820d1850204d197": "确认关闭？",
   "1b4dcafee2f07c18": [
     "关闭 ",
@@ -12344,6 +12436,7 @@
   "8b4eec0d51aba17c": "允许维护者编辑",
   "536e6b51857fe979": "维护者可以向此分支推送。如果你的 fork 配置了工作流，这也可能让其访问其中的凭据。",
   "23ffc2d4097c7026": "关闭自动合并",
+  "7d7d8a21425cfede": "Open Essential checks in Arcanum",
   "2d5b2e803ad5f7d5": [
     "复制",
     " ",
@@ -12620,6 +12713,7 @@
   "d5028d0a82898ae7": "审查",
   "23185f14edb9c8ae": "放弃待提交的行内评论",
   "9864e63ca4ff358a": "关闭撰写框",
+  "69511793a2d008aa": "Ship",
   "29fb3b6df867952f": "评论",
   "ea920c951eb5d3d8": "解决冲突",
   "d5c847f276c0b2f0": [["label"], "：满足要求后，托管平台会自行合并"],
@@ -12724,6 +12818,8 @@
   ],
   "178a00c897fe2d25": "无法删除此分支",
   "06aefab4ead61303": "无法批准工作流",
+  "8037b00b430ba8cb": "Could not deselect optional checks",
+  "22dc504548f6fc4f": "Could not start checks",
   "2b820a4804d61410": "托管平台拒绝了合并。请确认你有写入权限、其要求的检查已通过，且分支没有冲突。",
   "e2f91d4dfb703df5": "托管平台拒绝了该操作。请确认你对此仓库有写入权限。",
   "774af37e90d640ec": "托管平台拒绝了该操作。请确认你有写入权限，或该项由你创建。",
@@ -12746,6 +12842,8 @@
   ],
   "2dc7537ebf8980d5": "托管平台拒绝了该操作。请确认你对源仓库有写入权限，且分支在此页面加载后没有变动。",
   "5562b950268e9d66": "托管平台拒绝了该操作。请确认你有 Actions 的写入权限，且这些工作流运行仍在等待批准。",
+  "b6b1ce78dd2a5f26": "The host refused to deselect optional checks.",
+  "353f6d93c8cb139e": "Arcanum may have disabled manual starts, reached its CI start limit, or refused access.",
   "372cde75448ab688": "自动合并（合并）",
   "9e62c26a8d0c4593": "自动合并（压缩合并）",
   "7b189b6efd157f6b": "自动合并（变基合并）",
@@ -12756,6 +12854,7 @@
   "74e3163daa24f352": "动态",
   "260d3f90ee2189e8": "代码",
   "2b93a48530141456": "无法复制检出工作副本的命令",
+  "112adb5661765a44": "The integrated browser is unavailable for this thread.",
   "3024842038c65a19": [
     "复制 ",
     [
@@ -13614,6 +13713,7 @@
   ],
   "5a33c5e987d76f57": "取消与此会话的关联",
   "571dc3b42c0c2dfc": "关联到此会话",
+  "91b29b05f3c96bbc": "Open Essential checks in a thread",
   "50dad6540af5b344": [
     "将",
     " ",
@@ -14020,6 +14120,8 @@
   "b700ff2af8ed3e44": "已启用自动合并",
   "b92f8d767141ea49": "已停用自动合并",
   "93259773fdc92700": "已批准工作流",
+  "4648bc82f38542db": "Optional checks deselected",
+  "e1c7e53a2744f50f": "Checks started at low priority",
   "2d388b5fe6a02fcc": "无法开启自动合并",
   "739c6af9b23c2762": "无法关闭自动合并",
   "4567f447ab644255": "托管平台拒绝了此操作。请确认你有写入权限，且基础分支没有以托管平台无法合并的方式分叉。",
@@ -14928,6 +15030,8 @@
       }
     ]
   ],
+  "4518f6403248604a": "Corporate Tunneler",
+  "d244d5970de086b7": "Tunneler",
   "4ee96a892dc0c0d9": "打开托管版应用，无需安装",
   "a5352b78d2b927b7": "同一网络中的设备",
   "bcc6fe6a75afe4c6": "你的专用网络中的设备",
@@ -14999,6 +15103,10 @@
   "7bc4713b617218c1": "服务器",
   "a6fb12d3c1a0859c": "重试更新",
   "72dea87608e4858d": ["更新到 ", ["version"]],
+  "ae8f9a0cf4231667": "Waiting for Tunneler to publish the address…",
+  "680d7ebdcb5a2cd7": "Pair a device on the corporate network using an HTTPS link.",
+  "d7d74ac6a9f96f6a": "停止",
+  "b72e8f72cbb9e9b3": "Start",
   "8989a7161d9ee018": "允许其他设备打开此机器的本地服务器：在设备上加载的浏览器标签页、“在此设备上打开”以及端口转发。关闭后：浏览器标签页从此机器串流。",
   "5eb790ca0f90e09a": "允许预览隧道",
   "a353886ba6693ab7": "已授权的客户端",
@@ -16164,6 +16272,57 @@
       "v": "v"
     }
   ],
+  "6b086db8022ad346": [["target"], " copied"],
+  "8e3264075f3d8b35": ["Could not copy ", ["target"]],
+  "41a9b6e631f16da4": "Could not update this MCP server. Check permissions and try again.",
+  "24dff8019c2117fd": "Profile native providers",
+  "69057a9e88a7a39f": "Select a connected environment to show its isolated home path.",
+  "60981aed3efdf9d8": "Codex sign in",
+  "67ba5348b4ce0f3b": "Claude Code sign in",
+  "af1115facc023493": "Codex MCP docs",
+  "8658272f88dac361": "Claude Code MCP docs",
+  "cd35fb82e53804cc": "Configured MCP servers",
+  "8676fbc50befea02": "Could not update this MCP server. Try again.",
+  "2c0d06fef51338f4": "Configuration file missing",
+  "fc147b6fe77066ec": "No MCP servers configured",
+  "5cd7bd6c6df2d577": "Configured servers",
+  "9096f6c086aef3ff": "Configuration could not be read",
+  "d5042c871aa6729a": "已启用",
+  "e42fd25c651cf773": "已停用",
+  "22b5731f05a6c89e": ["Disable ", ["server"], " in ", ["name"]],
+  "ed75ff8ea99fc8ed": ["Enable ", ["server"], " in ", ["name"]],
+  "ea764ed2626eb4fc": [["name"], " for profile"],
+  "b51eba7b6ee328e7": [["name"], " MCP command"],
+  "de5900003e7866e9": "Codex and Claude configuration",
+  "609833fcc7617df1": "Each profile gets separate credentials and native MCP configuration. Sign in separately inside each home; T3 does not copy credentials between profiles.",
+  "84902b4954e24fb7": "Select or connect an environment to reveal its profile homes and native setup commands.",
+  "e5067dcfbfb34c6a": "Sign in to the native provider",
+  "790303e95ef954da": "These commands sign in only to the selected profile’s isolated home.",
+  "49b0954635da3999": "Add an MCP server",
+  "634f03de33c331f3": "Use the matching profile home in the command. Replace placeholders with your MCP server name, transport details and URL.",
+  "967114a0e0bec53c": "Configured MCP servers",
+  "cd1293343b3c4c04": "Names and enabled state from this profile’s Codex and Claude configuration.",
+  "b7107034de1e9383": "Select a connected environment to inspect its profile.",
+  "f026c758d33b533b": "Could not read MCP configuration. Try refreshing.",
+  "434c795c57c45033": "Refresh to inspect configured servers.",
+  "f914c30930b93e8f": "Restart T3 Code, or the T3 server for remote environments, to apply changes to active provider sessions.",
+  "2f327af49de95c53": "Configure tool permissions and isolated native provider setup for Work or Personal projects.",
+  "fc10788656788849": "Work tools",
+  "de66d6759496d524": "Personal tools",
+  "129eae2fe2ea00ab": "Shared browser",
+  "0b94e62bfe0fd6ff": "Allow agents assigned to this profile to use the shared browser.",
+  "98da05c2fa7e7c3b": "Device control",
+  "4a2f2dfba034fc36": "Allow agents assigned to this profile to control configured devices.",
+  "60661be7b4ef5584": "Built-in agent tools",
+  "42597c1ee63abb10": [
+    "Projects assigned to ",
+    ["profile"],
+    " use these values unless a project has its own override. Unset values follow environment settings."
+  ],
+  "4eea39cba3d755fd": ["Inherits environment: ", ["state"]],
+  "e538a38b425cdd9b": ["Inherit environment ", ["title"], " setting"],
+  "efc2eb36edee473b": "继承",
+  "d60f064545a4a222": [["title"], " for ", ["profile"], " profile"],
   "1a63f2163cf122a4": "初始化",
   "cb07d6a2663a0d1d": "尚未配置操作。",
   "b6153d9339da71e2": "收尾时",
@@ -16327,6 +16486,33 @@
   "d2ad2df4c015f417": "分组规则决定每个工作副本如何加入侧边栏中的项目组。修改规则可能会将工作副本移到其他项目。",
   "0bdf6ae2117b6c23": "找不到某项设置？在上方保持选中此项目，然后前往其他设置页面。",
   "3310e10f1efdc9bd": "选择图标",
+  "6d094f19f872ffda": "Tools",
+  "960523a9dcf0cff1": "Checkout",
+  "7288bb6c78fcb50b": "Tools checkout",
+  "57aee58edc5da4b1": "Choose a checkout",
+  "d398a047797592cd": "Choose a checkout to manage its inherited tools.",
+  "223c865407072f66": "Loading project settings…",
+  "920e632682fad20e": "Tool provider",
+  "a12681f0d19ba2b9": "Tool type",
+  "cd030247a70f0e9c": "Filter tools",
+  "d1e8bf2b8fa7520d": "Filter…",
+  "3c76c393986cce31": "Reset this list",
+  "e2f8dd3030daf409": "Could not load or save project tools. Check access and try again.",
+  "c6064bd2d3edb8b4": "This tool list is unavailable for the selected provider.",
+  "8b81959fbae7020f": "No MCP servers are configured for this provider.",
+  "c4d210ab8b30043c": [["provider"], " is disabled in the ", ["profile"], " profile."],
+  "c492682648bd3925": ["No matching ", ["kind"], "."],
+  "de8964358c4777f6": "No longer configured · project override",
+  "f8ee2d1da25fe7a2": "Project override · list not loaded",
+  "17a3f716071b5900": "Disabled for this project",
+  "b00874a3ebbe6587": ["Disabled in ", ["profile"]],
+  "8bd25e42adf83b3a": "Disabled in project configuration",
+  "1cdf6212cd41fed8": "From project configuration",
+  "003d388abdca74a5": "Inherits profile setting",
+  "22d625810072b6d4": [["name"], " enabled"],
+  "3dc50aef816ef24f": "Project settings can disable inherited tools. Profile-disabled tools stay off.",
+  "d11beda88dc3fc1a": "MCP servers",
+  "4ebad3a0708124a9": "Skills",
   "c2a156c79373dce9": "创建命令",
   "bdcdd717b7d6bdb4": "移除命令",
   "fde32582280275c3": "工作树布局",
@@ -16769,8 +16955,6 @@
   "d2163c2201ff8bd5": "电池",
   "422555fc3d8132fd": "外接电源",
   "964dfac8128e3c84": "低电量模式",
-  "d5042c871aa6729a": "已启用",
-  "e42fd25c651cf773": "已停用",
   "8d60a0a27c146cab": "闲置",
   "2cca418a60f63106": "活跃",
   "e55b6868eba798d4": "系统会话",
@@ -17134,7 +17318,6 @@
   "75302d75e5939d6a": "已有同名凭据提供方。",
   "96f46fc6fb6f61f4": ["编辑 ", ["label"]],
   "a6163bffd6001d73": "添加 1Password 提供方",
-  "bb3d45845cb2f870": "个人",
   "bfea440b9c1f4c9d": "保存更改",
   "8fce5b783b71ed3f": [
     {
@@ -17205,7 +17388,6 @@
   "f9f3f5a213e56730": "从不",
   "747a2a601e144c99": "文本生成模型",
   "a0eb7688cfcce321": "版本控制文案模型",
-  "efc2eb36edee473b": "继承",
   "2cceb4a0925c8b62": "开启",
   "a11352ac52199199": "关闭",
   "999562c318a5feab": [
@@ -19439,6 +19621,8 @@
   "e8008eac68e87309": ["目前没有机器可以切换到 ", ["label"], "。"],
   "a771da0f0109a587": ["所有已连接机器都已使用 ", ["label"], "。这只会保存更新通道。"],
   "8e37da8f57090188": ["目前没有机器可以切换到 ", ["label"], "。这只会保存更新通道。"],
+  "69a8112348816056": "Could not read Tunneler status.",
+  "498d11cc090b9157": "Could not change Tunneler state.",
   "1591611d81463719": "此连接无法测试设备主机。",
   "abf442f5d96ccc55": "项目操作保存失败",
   "6e3ed65e6d847101": "没有可用的机器，或另一处操作改动正在保存。",
@@ -20342,7 +20526,6 @@
   "381cb077d77f652c": "已取消",
   "44d2da5f43eb82da": "返回运行列表",
   "653d4c0672c71cf7": "取消运行",
-  "d7d74ac6a9f96f6a": "停止",
   "3ef72248aecef948": ["用时 ", ["duration"]],
   "4de86ef104523c56": ["已用时 ", ["duration"]],
   "21e5f768537773a1": "此运行涉及的内容",
@@ -20734,24 +20917,5 @@
   "8a7fde7c3ead39fc": "审查导览已就绪",
   "6d7f7e9d1c304fbf": "审查导览生成失败",
   "3c0251c48f1b09b1": "打开导览",
-  "f105ebba00bd4f07": "无法开始生成审查导览",
-  "4cf9f622f256004d": "找不到工作区文件夹",
-  "fcd156036dc2d6e9": "无法更改工作区。",
-  "a4c53bf5d0a7ed47": "已更新项目文件夹",
-  "89b07083f1587c13": "已更新对话工作区",
-  "e7bd97e7e42f893c": "选择工作区文件夹",
-  "39db243430e8a76e": "使用此文件夹",
-  "58dcadb35e8e5fce": "请选择此对话所在机器上的文件夹。",
-  "37217296b2d03faf": "移至项目…",
-  "16a8dea865f34121": "目标项目",
-  "0ee67c40e79362f8": "找不到工作区文件夹",
-  "32cfc1bf9dd250a7": "更改项目文件夹",
-  "23e7449cfd05fb45": "选择文件夹",
-  "9f7c800f44d9f94c": "不使用项目继续",
-  "8c9cb890056dbc1b": "将对话移至项目",
-  "2df76011417604dd": "此对话将在空文件夹中继续，对话记录会保留在这里。",
-  "9ed416604a3e6a5f": "对话记录会随对话保留，文件仍留在原文件夹中。",
-  "6837963e9a802a65": "当前文件夹",
-  "cf13d3cec58613fb": "无项目",
-  "dbdefddd97dbdbac": "移动会话"
+  "f105ebba00bd4f07": "无法开始生成审查导览"
 }

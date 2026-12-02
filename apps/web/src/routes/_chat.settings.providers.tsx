@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EnvironmentId, ProviderInstanceId, ProjectProfile } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 
 import { ProviderSettingsPanel } from "../components/settings/ProviderSettingsPanel";
 import { ProfileToolAccessSettings } from "../components/settings/ProfileToolAccessSettings";
@@ -53,13 +53,15 @@ function SettingsProvidersRoute() {
     return (
       <SettingsPageContainer>
         <SettingsSection
-          title={`${selectedProfile === "work" ? "Work" : "Personal"} profile tools`}
+          title={gt`${{ profile: selectedProfile === "work" ? "Work" : "Personal" }} profile tools`}
           className="@container/settings"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 p-3">
             <p className="max-w-xl text-sm text-muted-foreground">
-              These tool permissions apply to projects in this profile. Provider credentials and
-              native MCP configuration are isolated by the selected profile.
+              <T>
+                These tool permissions apply to projects in this profile. Provider credentials and
+                native MCP configuration are isolated by the selected profile.
+              </T>
             </p>
             <div className="flex shrink-0 gap-1">
               <Button
@@ -67,17 +69,17 @@ function SettingsProvidersRoute() {
                 variant={selectedProfile === "work" ? "default" : "outline"}
                 onClick={() => setProfile("work")}
               >
-                Work
+                <T>Work</T>
               </Button>
               <Button
                 size="xs"
                 variant={selectedProfile === "personal" ? "default" : "outline"}
                 onClick={() => setProfile("personal")}
               >
-                Personal
+                <T>Personal</T>
               </Button>
               <Button size="xs" variant="ghost" onClick={() => setProfile(undefined)}>
-                Environment providers
+                <T>Environment providers</T>
               </Button>
             </div>
           </div>
@@ -99,7 +101,7 @@ function SettingsProvidersRoute() {
   if (!environment) {
     return (
       <SettingsPageContainer>
-        <SettingsSection title="Work and Personal profile tools">
+        <SettingsSection title={gt`Work and Personal profile tools`}>
           <ProfileSettingsEntry onSelect={setProfile} />
         </SettingsSection>
         <p className="p-4 text-sm text-muted-foreground">
@@ -113,7 +115,9 @@ function SettingsProvidersRoute() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <section className="shrink-0 border-b px-3 py-2 sm:px-4">
-        <div className="mb-1 text-sm font-semibold">Work and Personal profile tools</div>
+        <div className="mb-1 text-sm font-semibold">
+          <T>Work and Personal profile tools</T>
+        </div>
         <ProfileSettingsEntry onSelect={setProfile} />
       </section>
       <ProviderSettingsPanel

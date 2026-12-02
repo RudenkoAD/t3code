@@ -1,14 +1,16 @@
 import type { DesktopBridge, DesktopTunnelerState } from "@t3tools/contracts";
 import { useEffect, useRef, useState } from "react";
+import { useGT } from "gt-react";
 
 type TunnelerBridge = Pick<DesktopBridge, "getTunnelerState" | "startTunneler" | "stopTunneler">;
 
 export function useDesktopTunneler(bridge: TunnelerBridge | null) {
+  const gt = useGT();
   const [state, setState] = useState<DesktopTunnelerState | null>(null);
   const [stopping, setStopping] = useState(false);
   const revision = useRef(0);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The desktop owns the child, which can exit or change its address while Settings is open.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Poll the desktop process for tunnel status while the settings view is mounted.
   useEffect(() => {
     if (!bridge) return;
     let mounted = true;
@@ -27,7 +29,7 @@ export function useDesktopTunneler(bridge: TunnelerBridge | null) {
         }
       } catch {
         if (mounted && version === revision.current) {
-          setState({ running: false, origin: null, error: "Could not read Tunneler status." });
+          setState({ running: false, origin: null, error: gt`Could not read Tunneler status.` });
         }
       }
     };
@@ -38,7 +40,7 @@ export function useDesktopTunneler(bridge: TunnelerBridge | null) {
       revision.current++;
       window.clearInterval(timer);
     };
-  }, [bridge]);
+  }, [bridge, gt]);
 
   async function setRunning(enabled: boolean) {
     if (!bridge) return;
@@ -53,14 +55,13 @@ export function useDesktopTunneler(bridge: TunnelerBridge | null) {
         setState((previous) => ({
           running: !enabled && (previous?.running ?? false),
           origin: null,
-          error: error instanceof Error ? error.message : "Could not change Tunneler state.",
+          error: error instanceof Error ? error.message : gt`Could not change Tunneler state.`,
         }));
       }
-    } finally {
-      if (version === revision.current) {
-        revision.current++;
-        setStopping(false);
-      }
+    }
+    if (version === revision.current) {
+      revision.current++;
+      setStopping(false);
     }
   }
 

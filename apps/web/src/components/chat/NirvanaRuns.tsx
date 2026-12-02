@@ -3,6 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { nirvanaRunControls } from "@t3tools/client-runtime/state/server";
 import { nirvanaRunCanonicalUrl, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { useState } from "react";
+import { T, useGT, useMessages } from "gt-react";
 import {
   WorkflowIcon,
   ChevronDownIcon,
@@ -28,6 +29,8 @@ export function NirvanaRuns({
   environmentId: EnvironmentId;
   threadId: ThreadId;
 }) {
+  const gt = useGT();
+  const resolve = useMessages();
   const query = useEnvironmentQuery(
     serverEnvironment.nirvanaRuns({ environmentId, input: { threadId } }),
   );
@@ -41,7 +44,7 @@ export function NirvanaRuns({
     const result = await update({ environmentId, input: { threadId, runId, action } });
     if (result._tag === "Failure") {
       const reason = squashAtomCommandFailure(result);
-      setActionError(reason instanceof Error ? reason.message : "Could not update Nirvana run.");
+      setActionError(reason instanceof Error ? reason.message : gt`Could not update Nirvana run.`);
     }
   };
   if (query.error)
@@ -54,7 +57,7 @@ export function NirvanaRuns({
   const visible = query.data.filter((run) => !run.hidden);
   const hiddenCount = query.data.length - visible.length;
   return (
-    <section aria-label="Nirvana runs" className="border-t border-border/65 px-2 py-2">
+    <section aria-label={gt`Nirvana runs`} className="border-t border-border/65 px-2 py-2">
       <button
         type="button"
         className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-sm font-medium hover:bg-muted/50 focus-visible:outline-ring"
@@ -62,7 +65,7 @@ export function NirvanaRuns({
         onClick={() => setExpanded(!expanded)}
       >
         <WorkflowIcon aria-hidden className="size-4 text-muted-foreground" />
-        Nirvana
+        <T>Nirvana</T>
         <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">
           {visible.length}
         </span>
@@ -104,7 +107,7 @@ export function NirvanaRuns({
                           href={run.canonicalUrl ?? nirvanaRunCanonicalUrl(run.runId, run.flowId)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`Open Nirvana run ${run.runId}`}
+                          aria-label={gt`Open Nirvana run ${{ runId: run.runId }}`}
                         />
                       }
                     >
@@ -128,8 +131,9 @@ export function NirvanaRuns({
                   </Tooltip>
                   {canUpdate && (
                     <div className="flex items-center">
-                      {nirvanaRunControls(run).map((control) => {
+                      {nirvanaRunControls(run, resolve).map((control) => {
                         const Action = runActionIcons[control.action];
+                        const ariaLabel = gt`${{ action: control.label }} ${{ run: label }}`;
                         return (
                           <Tooltip key={control.action}>
                             <TooltipTrigger
@@ -137,7 +141,7 @@ export function NirvanaRuns({
                                 <Button
                                   variant="ghost-muted"
                                   size="icon-xs"
-                                  aria-label={`${control.label} ${label}`}
+                                  aria-label={ariaLabel}
                                   onClick={() => void changeRun(run.runId, control.action)}
                                 >
                                   <Action aria-hidden />
@@ -163,7 +167,7 @@ export function NirvanaRuns({
                 onClick={() => setShowHidden(!showHidden)}
               >
                 <EyeIcon aria-hidden />
-                {showHidden ? "Hide hidden runs" : `Show hidden (${hiddenCount})`}
+                {showHidden ? gt`Hide hidden runs` : gt`Show hidden (${{ count: hiddenCount }})`}
               </Button>
             </div>
           )}

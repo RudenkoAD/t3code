@@ -3101,6 +3101,9 @@
     " への切り替えを再試行してください。"
   ],
   "bea831d808c58a30": "サーバーの更新に失敗しました：",
+  "acb2dde56f6e0bf1": "非表示",
+  "38cff4f1fa314e4a": "Restore",
+  "3c7e9a8b84933f4e": "Watch",
   "7d58eea9b7b3617b": "環境のデータを同期できませんでした。",
   "1f18ce565b54190e": [
     [
@@ -6043,6 +6046,7 @@
     ]
   ],
   "e45dcf348dd8213e": "この接続ではスレッドを変更できません。",
+  "4cf9f622f256004d": "作業フォルダーが見つかりません",
   "4a57287a5c4bd4c6": "マシンを準備しています",
   "0d6d366bbbfd7ebe": "会話を巻き戻しています",
   "5fe8a6634a3529f6": "フィードバックを送信しています",
@@ -6127,6 +6131,9 @@
   "e4bcec8832791e02": "プロジェクトを開けませんでした",
   "2ec3448d40aa5a90": "プロジェクトを追加できません",
   "5082405bb2a3d920": "この接続ではプロジェクトを追加できません。",
+  "fcd156036dc2d6e9": "作業場所を変更できませんでした。",
+  "a4c53bf5d0a7ed47": "プロジェクトフォルダーを更新しました",
+  "89b07083f1587c13": "スレッドの作業場所を更新しました",
   "e6aeb62f76f62ea7": "リポジトリ名が不完全です",
   "981cff7e9d5799b3": "リポジトリの検索に失敗しました",
   "24f2dbfdf9fed41a": "クローンを利用できません",
@@ -6139,6 +6146,8 @@
   "ad9786acbc987855": "プライベートリポジトリを作成",
   "6e384a750c45e36f": [["host"], " にプライベートリポジトリを作成"],
   "8fba2e6a4e322633": ["あなたの ", ["host"], " アカウント"],
+  "e7bd97e7e42f893c": "作業フォルダーを選択",
+  "39db243430e8a76e": "このフォルダーを使用",
   "afeb64b247fd2852": "作成してクローン",
   "5af4328e261126f1": "クローン",
   "81afb4e119ef782b": "作成して追加",
@@ -6149,6 +6158,7 @@
   "e830dd7964291ac8": "有効にするにはサーバーを更新してください。",
   "e42d269c5e4530d6": "コマンドを実行できません",
   "e0e454ea066773e1": "予期しないエラーが発生しました。",
+  "58dcadb35e8e5fce": "スレッドが動作するマシン上のフォルダーを選んでください。",
   "cf90179b9f9ca510": "WSL プロジェクトを追加できませんでした",
   "8d2f1c8737f1706f": "対応する WSL バックエンドを起動してから、もう一度フォルダーを選択してください。",
   "8d74df14454ea6d5": "リポジトリのクローン先の環境にあるフォルダーを選択してください。",
@@ -6156,6 +6166,7 @@
   "50438f6f8c6a1bfd": "作成",
   "034129c5fe38c1ab": ["作成 (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
+  "3d7f0127e2fee356": "保存しています…",
   "3de978c3bdd21ee5": "クローン中",
   "a43f59dc4c63b58f": "切り替え",
   "31b2ff2fd55d999b": "選択",
@@ -6418,104 +6429,113 @@
   "e72aa4c8d6e56a06": "ワークステーション",
   "02f954df6654aca8": "最新の変更をプルしています...",
   "d200c02e56cb9211": "ソース管理の操作を開始しています...",
-  "ee305820609daa52": [
+  "ac061f4245f3fffa": [
     [
       "term",
       "select",
       {
         "cr": "変更リクエストを作成",
         "mr": "MR を作成",
-        "other": "PR を作成"
+        "other": "PR を作成",
+        "review": "レビューを作成"
       }
     ]
   ],
   "fc9af00a3347422a": "デタッチされた HEAD: プッシュする前にブランチをチェックアウトしてください。",
-  "0e4a55bdfb0b9fb0": [
+  "c5edd7bce208773d": [
     [
       "term",
       "select",
       {
         "cr": "HEAD が切り離されています: 変更リクエストを作成する前にブランチをチェックアウトしてください。",
         "mr": "HEAD が切り離されています: マージリクエストを作成する前にブランチをチェックアウトしてください。",
-        "other": "HEAD が切り離されています: プルリクエストを作成する前にブランチをチェックアウトしてください。"
+        "other": "HEAD が切り離されています: プルリクエストを作成する前にブランチをチェックアウトしてください。",
+        "review": "HEAD が切り離されています: レビューを作成する前にブランチをチェックアウトしてください。"
       }
     ]
   ],
-  "3c4da94a008519d5": [
+  "898f9f917d218cfc": [
     [
       "term",
       "select",
       {
         "cr": "変更リクエストを作成する前に、\"origin\" リモートを追加してください。",
         "mr": "マージリクエストを作成する前に、\"origin\" リモートを追加してください。",
-        "other": "プルリクエストを作成する前に、\"origin\" リモートを追加してください。"
+        "other": "プルリクエストを作成する前に、\"origin\" リモートを追加してください。",
+        "review": "レビューを作成する前に、\"origin\" リモートを追加してください。"
       }
     ]
   ],
-  "65cef200492b607e": [
+  "a6cb7bd5c6736ad6": [
     [
       "term",
       "select",
       {
         "cr": "変更リクエストに含めるローカルコミットがありません。",
         "mr": "マージリクエストに含めるローカルコミットがありません。",
-        "other": "プルリクエストに含めるローカルコミットがありません。"
+        "other": "プルリクエストに含めるローカルコミットがありません。",
+        "review": "レビューに含めるローカルコミットがありません。"
       }
     ]
   ],
-  "189b1a906df3d964": [
+  "5934bdb725dfed6e": [
     [
       "term",
       "select",
       {
         "cr": "ブランチがアップストリームより遅れています。変更リクエストを作成する前にプルまたはリベースしてください。",
         "mr": "ブランチがアップストリームより遅れています。マージリクエストを作成する前にプルまたはリベースしてください。",
-        "other": "ブランチがアップストリームより遅れています。プルリクエストを作成する前にプルまたはリベースしてください。"
+        "other": "ブランチがアップストリームより遅れています。プルリクエストを作成する前にプルまたはリベースしてください。",
+        "review": "ブランチがアップストリームより遅れています。レビューを作成する前にプルまたはリベースしてください。"
       }
     ]
   ],
-  "0dd8d1a75035a47b": [
+  "250d52ae2060cad3": [
     [
       "term",
       "select",
       {
         "cr": "変更リクエストの作成は現在利用できません。",
         "mr": "マージリクエストの作成は現在利用できません。",
-        "other": "プルリクエストの作成は現在利用できません。"
+        "other": "プルリクエストの作成は現在利用できません。",
+        "review": "レビューの作成は現在利用できません。"
       }
     ]
   ],
-  "b87a3af9ef659e2f": [
+  "03692d34252338d9": [
     [
       "term",
       "select",
       {
         "cr": "プッシュまたは変更リクエストを開く前に、ref を作成してチェックアウトしてください。",
         "mr": "プッシュまたはマージリクエストを開く前に、ref を作成してチェックアウトしてください。",
-        "other": "プッシュまたはプルリクエストを開く前に、ref を作成してチェックアウトしてください。"
+        "other": "プッシュまたはプルリクエストを開く前に、ref を作成してチェックアウトしてください。",
+        "review": "プッシュまたはレビューを開く前に、ref を作成してチェックアウトしてください。"
       }
     ]
   ],
-  "3df90f5b06721f36": [
+  "81c357e9d09571f1": [
     [
       "term",
       "select",
       {
         "cr": "コミット、プッシュ、変更リクエスト",
         "mr": "コミット、プッシュ、MR",
-        "other": "コミット、プッシュ、PR"
+        "other": "コミット、プッシュ、PR",
+        "review": "コミット、プッシュ、レビュー"
       }
     ]
   ],
   "c81b748d11429657": "リポジトリを公開",
-  "7f15d170cbbd82d3": [
+  "df35fa83c1ad0bd8": [
     [
       "term",
       "select",
       {
         "cr": "プッシュして変更リクエストを作成",
         "mr": "プッシュして MR を作成",
-        "other": "プッシュして PR を作成"
+        "other": "プッシュして PR を作成",
+        "review": "プッシュして レビューを作成"
       }
     ]
   ],
@@ -6533,18 +6553,19 @@
     ["branch"],
     "\" 上のローカルコミットをプッシュします。この ref で続行するか、機能 ref を作成してそこで同じ操作を実行できます。"
   ],
-  "50530ad975161ce8": [
+  "708673e963aeb213": [
     [
       "term",
       "select",
       {
         "cr": "デフォルトの ref からコミット、プッシュして変更リクエストを作成しますか？",
         "mr": "デフォルトの ref からコミット、プッシュして MR を作成しますか？",
-        "other": "デフォルトの ref からコミット、プッシュして PR を作成しますか？"
+        "other": "デフォルトの ref からコミット、プッシュして PR を作成しますか？",
+        "review": "デフォルトの ref からコミット、プッシュして レビューを作成しますか？"
       }
     ]
   ],
-  "a4f25ab910bc2f7d": [
+  "cc7f0bfbea4e3148": [
     [
       "term",
       "select",
@@ -6563,33 +6584,40 @@
           "この操作では \"",
           ["branch"],
           "\" でコミットとプッシュを行い、プルリクエストを作成します。この ref で続行するか、フィーチャー ref を作成してそこで同じ操作を実行できます。"
+        ],
+        "review": [
+          "この操作では \"",
+          ["branch"],
+          "\" でコミットとプッシュを行い、レビューを作成します。この ref で続行するか、フィーチャー ref を作成してそこで同じ操作を実行できます。"
         ]
       }
     ]
   ],
-  "18592efd7024bc8e": [
+  "c803e45ae912662f": [
     [
       "term",
       "select",
       {
         "cr": "コミット、プッシュして変更リクエストを作成",
         "mr": "コミット、プッシュして MR を作成",
-        "other": "コミット、プッシュして PR を作成"
+        "other": "コミット、プッシュして PR を作成",
+        "review": "コミット、プッシュして レビューを作成"
       }
     ]
   ],
-  "65af7e4aff7b9ddf": [
+  "d07028c18691e909": [
     [
       "term",
       "select",
       {
         "cr": "デフォルトの ref からプッシュして変更リクエストを作成しますか？",
         "mr": "デフォルトの ref からプッシュして MR を作成しますか？",
-        "other": "デフォルトの ref からプッシュして PR を作成しますか？"
+        "other": "デフォルトの ref からプッシュして PR を作成しますか？",
+        "review": "デフォルトの ref からプッシュして レビューを作成しますか？"
       }
     ]
   ],
-  "69977e7278a417ed": [
+  "cad4f4cacfe00ac3": [
     [
       "term",
       "select",
@@ -6608,6 +6636,11 @@
           "この操作ではローカルコミットをプッシュし、\"",
           ["branch"],
           "\" でプルリクエストを作成します。この ref で続行するか、フィーチャー ref を作成してそこで同じ操作を実行できます。"
+        ],
+        "review": [
+          "この操作ではローカルコミットをプッシュし、\"",
+          ["branch"],
+          "\" でレビューを作成します。この ref で続行するか、フィーチャー ref を作成してそこで同じ操作を実行できます。"
         ]
       }
     ]
@@ -6833,6 +6866,14 @@
   "e201f553d62bbf4f": [["name"], " のピン留めを解除"],
   "6f912b1f808787d4": [["name"], " をピン留め"],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
+  "e08ada22db96e51a": "All profiles",
+  "53f9c8e2d790a3a5": "Work",
+  "bb3d45845cb2f870": "個人",
+  "817708b5d1180502": ["Project profile: ", ["label"]],
+  "879cf0c06a44f5f3": "Filter projects by profile",
+  "0ff72af5fbb1cafa": "All profiles",
+  "2713e2918ae87fcc": "Work",
+  "53aa9d1471a982c5": "Personal",
   "f1dbe77128fab63a": ["「", ["name"], "」をインポートできませんでした。"],
   "4cd9e3c9e76dcc21": "アクションをインポートできませんでした。",
   "3988622e7c9694b3": "インポート",
@@ -7229,14 +7270,23 @@
   "81637e5d81ca080e": "接続中",
   "290697130e4e1406": "再接続中",
   "63017a5a1c6eb4e8": "オフライン",
+  "996fbd9fc543392f": "Waiting for PR",
   "6268469827bc3657": "プランの準備完了",
   "1afc6188772d29dd": "スレッドをスヌーズできませんでした",
   "feb74aaaa671c005": "そのスヌーズ時刻は過ぎています。別の時刻を選択してください。",
   "9fc9c45ad6a9bd17": "スレッドの操作を利用できません",
   "c09ae2eda0c0bdb5": "この接続では、選択した 1 つ以上のスレッドを変更できません。",
-  "b80b9f86f2172c46": "すべてのプロジェクト",
+  "3ac7358856b6c990": "Project profile not changed",
+  "8b5328c07ff403ad": ["You do not have settings permission on ", ["environment"], "."],
   "7f1ecb85ce32596b": "ブランチをコピーできませんでした",
   "373e4ba119612e4e": "スレッド ID をコピーできませんでした",
+  "b80b9f86f2172c46": "すべてのプロジェクト",
+  "35476a1f347d0fb2": "The setting could not be saved.",
+  "3880e1a00fa8bd82": ["Moved ", ["project"], " to ", ["profile"]],
+  "61080014a354e885": "Move to Personal",
+  "55df040511e9b9e1": "Move to Work",
+  "542fa0ecbc383a1f": "Move all to Work",
+  "56f6271d94ad04d7": "Move all to Personal",
   "98fc8937fe327596": "スレッドのタイトルは空にできません",
   "44d341907571bd4f": "スレッドの名前を変更できませんでした",
   "19180f7cff28da58": "スレッドを対応済みにできませんでした",
@@ -7879,6 +7929,7 @@
   "3c857a9759c68dc6": "再生成しています…",
   "a63790d180d14271": "タイトルを再生成",
   "9d28d58651b90271": "未読にする",
+  "37217296b2d03faf": "プロジェクトに移動…",
   "73b1134b02efda15": "別のマシンで続ける…",
   "c3f232dde5df8094": "すべてのプロジェクトを表示",
   "67e4f470a455ad23": [["project"], " で絞り込み"],
@@ -8287,6 +8338,7 @@
   "8569960e816d2e9b": "画像を読み取れませんでした。",
   "c60e1bdea6022614": "このコミットはスレッドのワークスペースにありません",
   "a480b18658a30b68": "リンクを開く",
+  "889a6710821cd33a": "This pull request is not available in the app yet",
   "012159ac7b90ba7c": "プルリクエストのリンクを開けません",
   "de1be67854b45646": "キーボードショートカットが無効です。",
   "d8c1d99f74954d77": "環境が選択されていません。",
@@ -8331,8 +8383,13 @@
   "a1c2e064ead9e88d": "新しいスレッドを開始できませんでした",
   "c9f0735ef91f895b": "プロジェクトはまだ利用できます。もう一度下書きを開いてみてください。",
   "b3036052b23a9f21": "リンクを開けませんでした",
+  "a2ee8d0cbcbd0ccd": [["profile"], " profile tools"],
+  "896c55fa743611f8": "Work and Personal profile tools",
   "967eb96bfc72256f": ["プロバイダーを設定するには ", ["label"], " に再接続してください。"],
   "e005ab50ede7a5e6": "プロバイダーを設定するには環境を接続してください。",
+  "b1f8643f4a9014ea": "These tool permissions apply to projects in this profile. Provider credentials and native MCP configuration are isolated by the selected profile.",
+  "553421e803e8a093": "Environment providers",
+  "58c645c9f1561679": "Work and Personal profile tools",
   "a960069362011d15": [
     ["title"],
     " には対応する環境が必要です。続行するには環境を選択してください。"
@@ -8691,6 +8748,7 @@
   "94722bcbd8fb621e": "メッセージを送信するには設定でプロバイダーを有効にしてください",
   "aa043d5d3cbc027c": "提案されたプロンプトを使用",
   "1729510a38d64340": "リアルタイム文字起こし",
+  "8cdaa373324f7b4b": "Codex plan mode",
   "f8f53a7be3e36bb7": [
     {
       "i": 1,
@@ -8699,6 +8757,7 @@
     " ",
     "に切り替え"
   ],
+  "0faf657712a9d10a": "Plan",
   "bb5a5ea74c0d66a4": "この ChatGPT 接続では高速と超高速を利用できません。アカウントで利用できる速度オプションを使うには、既存の Codex CLI ログインを使用してください。",
   "5c0eb4217bb673bd": "ChatGPT プランを使用中",
   "5ccdfad88d67abce": "スレッドのパンくずリスト",
@@ -8755,6 +8814,19 @@
     " からの承認が必要です"
   ],
   "1b1131295f62c44c": "プロバイダーのプロセスが終了しています。応答するには子スレッドを中断または再起動してください。",
+  "c48a61330151f6e9": "Unmute live voice",
+  "72c50d85dfa8d317": "Mute live voice",
+  "077f9ec884e17e9e": "Unmute microphone",
+  "7777229329a92acb": "Mute microphone",
+  "642075e1392a39b9": "Stop live voice",
+  "8f01b645e29b5c6a": "Cancel live voice startup",
+  "b9bd6a2f0d9aca4f": ["Live voice error: ", ["error"]],
+  "5479be0be707a237": "Start live voice",
+  "eb26e97bbaf4c16e": "Start live voice with Codex",
+  "08ed96ecefe2e752": "Dismiss live voice error",
+  "b9c4a61c74fe8aee": "Could not start live voice.",
+  "a8c18d2498f51112": "Could not play Codex audio.",
+  "09de49fadbecafd9": "Live voice disconnected.",
   "410ca2b79a82f31f": [
     "出力を読み込めませんでした: ",
     {
@@ -9405,6 +9477,13 @@
   "893bb44a7b9c9094": "更新",
   "9c1ae7fa9c9b2d0d": "以前のステップは表示されていません。",
   "19074843c7d134dc": "トランスクリプトはまだありません。",
+  "991a7989e71f147e": "Could not update Nirvana run.",
+  "f84335cc451694e4": "Nirvana runs",
+  "05e5383690b4164d": ["Open Nirvana run ", ["runId"]],
+  "8c586c71516cc7b9": [["action"], " ", ["run"]],
+  "989ffdee1426881c": "Hide hidden runs",
+  "7dcb19e73a81d474": ["Show hidden (", ["count"], ")"],
+  "811394ce15a9b43c": "Nirvana",
   "fa0f26ad5ff3153c": "開く",
   "e305f798ec528d2f": [["environment"], " への SSH ルートがありません"],
   "9ca43e8bca70373f": "このマシンへの SSH ルートがありません",
@@ -10097,6 +10176,20 @@
   ],
   "92347683e33e9f02": "このマシンに転送し、ここのどのアプリからも使えるようにする",
   "3c7763243445b28d": "サーバーを停止",
+  "98221e86b713e652": "確認しています…",
+  "82bae19370780d87": "再確認",
+  "16a8dea865f34121": "移動先プロジェクト",
+  "0ee67c40e79362f8": "作業フォルダーが見つかりません",
+  "32cfc1bf9dd250a7": "プロジェクトフォルダーを変更",
+  "23e7449cfd05fb45": "フォルダーを選択",
+  "9f7c800f44d9f94c": "プロジェクトなしで続ける",
+  "8c9cb890056dbc1b": "スレッドをプロジェクトに移動",
+  "2df76011417604dd": "このスレッドは空のフォルダーで続きます。会話履歴はここに残ります。",
+  "9ed416604a3e6a5f": "会話履歴はスレッドに残ります。ファイルは現在のフォルダーに残ります。",
+  "6837963e9a802a65": "現在のフォルダー",
+  "cf13d3cec58613fb": "プロジェクトなし",
+  "7ac4455553fe632a": "続行",
+  "dbdefddd97dbdbac": "スレッドを移動",
   "2eb5dc55455e0d27": "(空のレスポンス)",
   "afe99176d9110617": "この応答からフォーク",
   "11fc20f20336b19a": "この応答に返信",
@@ -10634,6 +10727,8 @@
   "0eb20c05c6f7254f": "添付ファイルの上限に達しました。",
   "ee0fa654072fd5eb": "下書きがこの添付ファイルを拒否しました (重複しているか、添付ファイルの上限に達しています)。",
   "9b9e4718603d7ee4": "このスレッドの応答モデルを切り替え",
+  "6b581714238686e3": "Switch to plan mode for this thread",
+  "8679ee944698f46a": "Switch to default mode for this thread",
   "7622fc5f36567f48": "新しいサイドチャットで別の質問をする",
   "fc03ea4f0b8998b7": "/side と同じ",
   "cdba0f49a3696806": "新しいセッションを開始します。以前のメッセージは表示されたままです",
@@ -11017,7 +11112,6 @@
   "0ed43d49be8a8631": "リレーの状態を取得できません",
   "2972f2817ea47c52": "接続しています…",
   "8ac7383058617d75": "利用可能",
-  "98221e86b713e652": "確認しています…",
   "4e2581faaf504db5": "リレーの状態を確認しています",
   "26f1c8878ff5e122": "追加しています…",
   "b7839c9072cf0aa7": "ルートを追加",
@@ -11130,7 +11224,6 @@
     " が要求するパスワードまたは確認コードを入力してください。T3 Code は応答をローカルの SSH プロセスに渡し、このホストで再利用するためにメモリに保持します。ディスクには書き込みません。"
   ],
   "1c26f62937f27d39": "SSH キーでパスワードを代用できる場合もありますが、サーバーによっては確認コードが必要です。",
-  "7ac4455553fe632a": "続行",
   "542ef10ed251b050": "折りたたみコマンドがタイムアウトしました。",
   "f3e4e502366e1243": "折りたたみの姿勢を変更できませんでした。",
   "0529864c1b04faee": "Android の折りたたみ操作",
@@ -11257,13 +11350,11 @@
   "fe07417ad744e88c": "エージェントのアクセス",
   "aef0117743a4cfda": "デバイスハブを有効にする",
   "3e49cb6102c735e1": "エージェントにデバイスの操作を許可",
-  "3d7f0127e2fee356": "保存しています…",
   "bb13948928f4ce11": "インストールしています…",
   "f2a8281b4b9a0ea7": "デバイスハブをインストールしています…",
   "6167b12a3a0fa3de": "デバイスハブを起動しています…",
   "ddca2d2d63ab2f5e": "デバイスハブを更新しています…",
   "c56f3a08b145b57d": "デバイスハブの準備ができました。",
-  "82bae19370780d87": "再確認",
   "991c8c9cf2049469": "エージェントツールをインストールしています…",
   "d29cec697cb73237": "エージェントツールを起動しています…",
   "ac676312546f0910": "エージェントのアクセスを更新しています…",
@@ -12228,7 +12319,6 @@
     ]
   ],
   "c58ba8b3cb30b7ea": "プロジェクトとそのスレッドをインポート",
-  "acb2dde56f6e0bf1": "非表示",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -12629,6 +12719,10 @@
   "41fe38af8bdc565f": "リンクされたプロンプトの準備ができました",
   "714402c8d99aa6d8": "このスレッドにはすでに下書きがあります。リンクされたプロンプトで置き換えますか？",
   "dde8a7d665e59257": "下書きを置き換え",
+  "494c6bbe97fc89e9": "Could not ship this review",
+  "804981309f49dfdf": "Review shipped",
+  "e1c4d7de4f7c3f9b": "Shipping…",
+  "c2191f40bcabaa52": "Ship",
   "a5f8407d3022c4c2": "コード",
   "25aabb11cf5057a7": "テスト",
   "5adf6b20efd9050f": "モック",
@@ -12666,6 +12760,9 @@
       }
     ]
   ],
+  "91c2a58360898a40": "Could not open Essential checks in T3",
+  "50bca178cc556bdd": "The integrated browser is unavailable for this environment.",
+  "3e4d0c9fac09ccdd": "This environment has not granted browser access for this thread.",
   "0999a23aa5a1ee97": [
     [
       "term",
@@ -12733,6 +12830,9 @@
   "4da923a8a4e1a3ee": "今すぐマージ",
   "d795226536612d09": "自動マージを有効にしますか？",
   "407cf5c07f44ac11": "自動マージを有効にする",
+  "c4478a01bda96a1a": "Confirm deselection (reason “-” if required)?",
+  "de1a66c52431d524": "Deselect optional checks",
+  "f0b972ec8161bd70": "Start checks (low priority)",
   "b820d1850204d197": "クローズしますか？",
   "1b4dcafee2f07c18": [
     [
@@ -12755,6 +12855,7 @@
   "8b4eec0d51aba17c": "メンテナーによる編集を許可",
   "536e6b51857fe979": "メンテナーはこのブランチにプッシュできます。フォークにワークフローがある場合、そのシークレットへのアクセスも許可されることがあります。",
   "23ffc2d4097c7026": "自動マージを無効にする",
+  "7d7d8a21425cfede": "Open Essential checks in Arcanum",
   "2d5b2e803ad5f7d5": [
     {
       "t": "Select",
@@ -13014,6 +13115,7 @@
   "d5028d0a82898ae7": "レビュー",
   "23185f14edb9c8ae": "保留中の行コメントを破棄",
   "9864e63ca4ff358a": "入力欄を閉じる",
+  "69511793a2d008aa": "Ship",
   "29fb3b6df867952f": "コメント",
   "ea920c951eb5d3d8": "競合を解決",
   "d5c847f276c0b2f0": [["label"], ": 要件を満たすとホストが自動的にマージします"],
@@ -13111,6 +13213,8 @@
   ],
   "178a00c897fe2d25": "このブランチを削除できませんでした",
   "06aefab4ead61303": "ワークフローを承認できませんでした",
+  "8037b00b430ba8cb": "Could not deselect optional checks",
+  "22dc504548f6fc4f": "Could not start checks",
   "2b820a4804d61410": "ホストがマージを拒否しました。書き込みアクセス権があること、必須のチェックが成功していること、ブランチが競合していないことを確認してください。",
   "e2f91d4dfb703df5": "ホストが拒否しました。このリポジトリへの書き込みアクセス権があることを確認してください。",
   "774af37e90d640ec": "ホストが拒否しました。書き込みアクセス権があるか、あなたが作成したものであることを確認してください。",
@@ -13131,6 +13235,8 @@
   ],
   "2dc7537ebf8980d5": "ホストが拒否しました。ソースリポジトリへの書き込みアクセス権があり、このページの読み込み後にブランチが移動していないことを確認してください。",
   "5562b950268e9d66": "ホストが拒否しました。Actions への書き込みアクセス権があり、これらのワークフロー実行がまだ承認待ちであることを確認してください。",
+  "b6b1ce78dd2a5f26": "The host refused to deselect optional checks.",
+  "353f6d93c8cb139e": "Arcanum may have disabled manual starts, reached its CI start limit, or refused access.",
   "372cde75448ab688": "自動マージ (マージ)",
   "9e62c26a8d0c4593": "自動マージ (スカッシュしてマージ)",
   "7b189b6efd157f6b": "自動マージ (リベースしてマージ)",
@@ -13141,6 +13247,7 @@
   "74e3163daa24f352": "タイムライン",
   "260d3f90ee2189e8": "コード",
   "2b93a48530141456": "チェックアウトコマンドをコピーできませんでした",
+  "112adb5661765a44": "The integrated browser is unavailable for this thread.",
   "3024842038c65a19": [
     [
       "term",
@@ -13952,6 +14059,7 @@
   ],
   "5a33c5e987d76f57": "このスレッドからリンクを解除",
   "571dc3b42c0c2dfc": "このスレッドにリンク",
+  "91b29b05f3c96bbc": "Open Essential checks in a thread",
   "50dad6540af5b344": [
     {
       "t": "Select",
@@ -14357,6 +14465,8 @@
   "b700ff2af8ed3e44": "自動マージを有効にしました",
   "b92f8d767141ea49": "自動マージを無効にしました",
   "93259773fdc92700": "ワークフローを承認しました",
+  "4648bc82f38542db": "Optional checks deselected",
+  "e1c7e53a2744f50f": "Checks started at low priority",
   "2d388b5fe6a02fcc": "自動マージを有効にできませんでした",
   "739c6af9b23c2762": "自動マージを無効にできませんでした",
   "4567f447ab644255": "ホストが拒否しました。書き込みアクセス権があり、ベースブランチがホストでマージできないほど分岐していないことを確認してください。",
@@ -15271,6 +15381,8 @@
       }
     ]
   ],
+  "4518f6403248604a": "Corporate Tunneler",
+  "d244d5970de086b7": "Tunneler",
   "4ee96a892dc0c0d9": "ホスト版アプリを開きます。インストールは不要です",
   "a5352b78d2b927b7": "同じネットワーク上のデバイス",
   "bcc6fe6a75afe4c6": "プライベートネットワーク上のデバイス",
@@ -15345,6 +15457,10 @@
   "7bc4713b617218c1": "サーバー",
   "a6fb12d3c1a0859c": "更新を再試行",
   "72dea87608e4858d": [["version"], " に更新"],
+  "ae8f9a0cf4231667": "Waiting for Tunneler to publish the address…",
+  "680d7ebdcb5a2cd7": "Pair a device on the corporate network using an HTTPS link.",
+  "d7d74ac6a9f96f6a": "停止",
+  "b72e8f72cbb9e9b3": "Start",
   "8989a7161d9ee018": "他のデバイスがこのマシンのローカルサーバーを開けるようにします：デバイス上で読み込むブラウザタブ、「このデバイスで開く」、ポートフォワーディング。オフ：ブラウザタブはこのマシンからストリーミングされます。",
   "5eb790ca0f90e09a": "プレビュートンネルを許可",
   "a353886ba6693ab7": "承認済みクライアント",
@@ -16557,6 +16673,57 @@
     },
     " を送信"
   ],
+  "6b086db8022ad346": [["target"], " copied"],
+  "8e3264075f3d8b35": ["Could not copy ", ["target"]],
+  "41a9b6e631f16da4": "Could not update this MCP server. Check permissions and try again.",
+  "24dff8019c2117fd": "Profile native providers",
+  "69057a9e88a7a39f": "Select a connected environment to show its isolated home path.",
+  "60981aed3efdf9d8": "Codex sign in",
+  "67ba5348b4ce0f3b": "Claude Code sign in",
+  "af1115facc023493": "Codex MCP docs",
+  "8658272f88dac361": "Claude Code MCP docs",
+  "cd35fb82e53804cc": "Configured MCP servers",
+  "8676fbc50befea02": "Could not update this MCP server. Try again.",
+  "2c0d06fef51338f4": "Configuration file missing",
+  "fc147b6fe77066ec": "No MCP servers configured",
+  "5cd7bd6c6df2d577": "Configured servers",
+  "9096f6c086aef3ff": "Configuration could not be read",
+  "d5042c871aa6729a": "有効",
+  "e42fd25c651cf773": "無効",
+  "22b5731f05a6c89e": ["Disable ", ["server"], " in ", ["name"]],
+  "ed75ff8ea99fc8ed": ["Enable ", ["server"], " in ", ["name"]],
+  "ea764ed2626eb4fc": [["name"], " for profile"],
+  "b51eba7b6ee328e7": [["name"], " MCP command"],
+  "de5900003e7866e9": "Codex and Claude configuration",
+  "609833fcc7617df1": "Each profile gets separate credentials and native MCP configuration. Sign in separately inside each home; T3 does not copy credentials between profiles.",
+  "84902b4954e24fb7": "Select or connect an environment to reveal its profile homes and native setup commands.",
+  "e5067dcfbfb34c6a": "Sign in to the native provider",
+  "790303e95ef954da": "These commands sign in only to the selected profile’s isolated home.",
+  "49b0954635da3999": "Add an MCP server",
+  "634f03de33c331f3": "Use the matching profile home in the command. Replace placeholders with your MCP server name, transport details and URL.",
+  "967114a0e0bec53c": "Configured MCP servers",
+  "cd1293343b3c4c04": "Names and enabled state from this profile’s Codex and Claude configuration.",
+  "b7107034de1e9383": "Select a connected environment to inspect its profile.",
+  "f026c758d33b533b": "Could not read MCP configuration. Try refreshing.",
+  "434c795c57c45033": "Refresh to inspect configured servers.",
+  "f914c30930b93e8f": "Restart T3 Code, or the T3 server for remote environments, to apply changes to active provider sessions.",
+  "2f327af49de95c53": "Configure tool permissions and isolated native provider setup for Work or Personal projects.",
+  "fc10788656788849": "Work tools",
+  "de66d6759496d524": "Personal tools",
+  "129eae2fe2ea00ab": "Shared browser",
+  "0b94e62bfe0fd6ff": "Allow agents assigned to this profile to use the shared browser.",
+  "98da05c2fa7e7c3b": "Device control",
+  "4a2f2dfba034fc36": "Allow agents assigned to this profile to control configured devices.",
+  "60661be7b4ef5584": "Built-in agent tools",
+  "42597c1ee63abb10": [
+    "Projects assigned to ",
+    ["profile"],
+    " use these values unless a project has its own override. Unset values follow environment settings."
+  ],
+  "4eea39cba3d755fd": ["Inherits environment: ", ["state"]],
+  "e538a38b425cdd9b": ["Inherit environment ", ["title"], " setting"],
+  "efc2eb36edee473b": "継承",
+  "d60f064545a4a222": [["title"], " for ", ["profile"], " profile"],
   "1a63f2163cf122a4": "セットアップ",
   "cb07d6a2663a0d1d": "アクションは設定されていません。",
   "b6153d9339da71e2": "対応済み時",
@@ -16720,6 +16887,33 @@
   "d2ad2df4c015f417": "グループ化ルールは、各チェックアウトがサイドバーのどのプロジェクトグループに入るかを決めます。変更すると、チェックアウトが別のプロジェクトに移動することがあります。",
   "0bdf6ae2117b6c23": "設定が見つかりませんか？上でこのプロジェクトを選択したまま、他の設定ページに移動できます。",
   "3310e10f1efdc9bd": "アイコンを選択",
+  "6d094f19f872ffda": "Tools",
+  "960523a9dcf0cff1": "Checkout",
+  "7288bb6c78fcb50b": "Tools checkout",
+  "57aee58edc5da4b1": "Choose a checkout",
+  "d398a047797592cd": "Choose a checkout to manage its inherited tools.",
+  "223c865407072f66": "Loading project settings…",
+  "920e632682fad20e": "Tool provider",
+  "a12681f0d19ba2b9": "Tool type",
+  "cd030247a70f0e9c": "Filter tools",
+  "d1e8bf2b8fa7520d": "Filter…",
+  "3c76c393986cce31": "Reset this list",
+  "e2f8dd3030daf409": "Could not load or save project tools. Check access and try again.",
+  "c6064bd2d3edb8b4": "This tool list is unavailable for the selected provider.",
+  "8b81959fbae7020f": "No MCP servers are configured for this provider.",
+  "c4d210ab8b30043c": [["provider"], " is disabled in the ", ["profile"], " profile."],
+  "c492682648bd3925": ["No matching ", ["kind"], "."],
+  "de8964358c4777f6": "No longer configured · project override",
+  "f8ee2d1da25fe7a2": "Project override · list not loaded",
+  "17a3f716071b5900": "Disabled for this project",
+  "b00874a3ebbe6587": ["Disabled in ", ["profile"]],
+  "8bd25e42adf83b3a": "Disabled in project configuration",
+  "1cdf6212cd41fed8": "From project configuration",
+  "003d388abdca74a5": "Inherits profile setting",
+  "22d625810072b6d4": [["name"], " enabled"],
+  "3dc50aef816ef24f": "Project settings can disable inherited tools. Profile-disabled tools stay off.",
+  "d11beda88dc3fc1a": "MCP servers",
+  "4ebad3a0708124a9": "Skills",
   "c2a156c79373dce9": "作成コマンド",
   "bdcdd717b7d6bdb4": "削除コマンド",
   "fde32582280275c3": "ワークツリーレイアウト",
@@ -17165,8 +17359,6 @@
   "d2163c2201ff8bd5": "バッテリー",
   "422555fc3d8132fd": "外部電源",
   "964dfac8128e3c84": "低電力モード",
-  "d5042c871aa6729a": "有効",
-  "e42fd25c651cf773": "無効",
   "8d60a0a27c146cab": "アイドル",
   "2cca418a60f63106": "アクティブ",
   "e55b6868eba798d4": "セッション",
@@ -17547,7 +17739,6 @@
   "75302d75e5939d6a": "この名前のシークレットプロバイダーはすでに存在します。",
   "96f46fc6fb6f61f4": [["label"], " を編集"],
   "a6163bffd6001d73": "1Password プロバイダーを追加",
-  "bb3d45845cb2f870": "個人",
   "bfea440b9c1f4c9d": "変更を保存",
   "8fce5b783b71ed3f": [
     {
@@ -17616,7 +17807,6 @@
   "f9f3f5a213e56730": "しない",
   "747a2a601e144c99": "テキスト生成モデル",
   "a0eb7688cfcce321": "ソース管理の文章作成モデル",
-  "efc2eb36edee473b": "継承",
   "2cceb4a0925c8b62": "オン",
   "a11352ac52199199": "オフ",
   "999562c318a5feab": [
@@ -19931,6 +20121,8 @@
     ["label"],
     " に切り替えられるマシンはありません。トラックの保存のみ行います。"
   ],
+  "69a8112348816056": "Could not read Tunneler status.",
+  "498d11cc090b9157": "Could not change Tunneler state.",
   "1591611d81463719": "この接続ではデバイスホストをテストできません。",
   "abf442f5d96ccc55": "プロジェクトのアクションを保存できませんでした",
   "6e3ed65e6d847101": "利用できるマシンがないか、別のアクションの変更を保存中です。",
@@ -20866,7 +21058,6 @@
   "381cb077d77f652c": "キャンセル済み",
   "44d2da5f43eb82da": "実行一覧に戻る",
   "653d4c0672c71cf7": "実行をキャンセル",
-  "d7d74ac6a9f96f6a": "停止",
   "3ef72248aecef948": ["所要時間 ", ["duration"]],
   "4de86ef104523c56": [["duration"], " 経過"],
   "21e5f768537773a1": "この実行が扱ったもの",
@@ -21262,24 +21453,5 @@
   "8a7fde7c3ead39fc": "レビューガイドの準備ができました",
   "6d7f7e9d1c304fbf": "レビューガイドの作成に失敗しました",
   "3c0251c48f1b09b1": "ガイドを開く",
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした",
-  "4cf9f622f256004d": "作業フォルダーが見つかりません",
-  "fcd156036dc2d6e9": "作業場所を変更できませんでした。",
-  "a4c53bf5d0a7ed47": "プロジェクトフォルダーを更新しました",
-  "89b07083f1587c13": "スレッドの作業場所を更新しました",
-  "e7bd97e7e42f893c": "作業フォルダーを選択",
-  "39db243430e8a76e": "このフォルダーを使用",
-  "58dcadb35e8e5fce": "スレッドが動作するマシン上のフォルダーを選んでください。",
-  "37217296b2d03faf": "プロジェクトに移動…",
-  "16a8dea865f34121": "移動先プロジェクト",
-  "0ee67c40e79362f8": "作業フォルダーが見つかりません",
-  "32cfc1bf9dd250a7": "プロジェクトフォルダーを変更",
-  "23e7449cfd05fb45": "フォルダーを選択",
-  "9f7c800f44d9f94c": "プロジェクトなしで続ける",
-  "8c9cb890056dbc1b": "スレッドをプロジェクトに移動",
-  "2df76011417604dd": "このスレッドは空のフォルダーで続きます。会話履歴はここに残ります。",
-  "9ed416604a3e6a5f": "会話履歴はスレッドに残ります。ファイルは現在のフォルダーに残ります。",
-  "6837963e9a802a65": "現在のフォルダー",
-  "cf13d3cec58613fb": "プロジェクトなし",
-  "dbdefddd97dbdbac": "スレッドを移動"
+  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
 }

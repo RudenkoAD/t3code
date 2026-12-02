@@ -203,10 +203,10 @@ export function PullRequestActionsMenu({
     }
     toastManager.add({
       type: "error",
-      title: "Could not open Essential checks in T3",
+      title: gt`Could not open Essential checks in T3`,
       description: readEnvironmentScope(linkThreadRef.environmentId, AuthPreviewOperateScope)
-        ? "The integrated browser is unavailable for this environment."
-        : "This environment has not granted browser access for this thread.",
+        ? gt`The integrated browser is unavailable for this environment.`
+        : gt`This environment has not granted browser access for this thread.`,
     });
   };
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
@@ -509,8 +509,8 @@ export function PullRequestActionsMenu({
                 closeOnClick={inlineConfirm.isArmed("disable-optional-checks")}
                 aria-label={
                   inlineConfirm.isArmed("disable-optional-checks")
-                    ? "Confirm deselection (reason “-” if required)?"
-                    : "Deselect optional checks"
+                    ? gt`Confirm deselection (reason “-” if required)?`
+                    : gt`Deselect optional checks`
                 }
                 disabled={actionPending}
                 {...inlineConfirm.props(
@@ -520,14 +520,14 @@ export function PullRequestActionsMenu({
               >
                 <CircleMinusIcon className="size-3.5" />
                 {inlineConfirm.isArmed("disable-optional-checks")
-                  ? "Confirm deselection (reason “-” if required)?"
-                  : "Deselect optional checks"}
+                  ? gt`Confirm deselection (reason “-” if required)?`
+                  : gt`Deselect optional checks`}
               </MenuItem>
             ) : null}
             {showsStartChecks ? (
               <MenuItem disabled={actionPending} onClick={() => void perform("start-checks")}>
                 <ListChecksIcon className="size-3.5" />
-                Start checks (low priority)
+                {gt`Start checks (low priority)`}
               </MenuItem>
             ) : null}
             {pullRequestActionMenuHasGroup(

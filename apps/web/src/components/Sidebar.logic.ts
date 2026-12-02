@@ -1330,7 +1330,7 @@ export function resolveThreadStatusPill(input: {
   }
 
   const waiting = {
-    label: msg(isThreadWaitingForPullRequest(thread) ? "Waiting for PR" : "Waiting"),
+    label: isThreadWaitingForPullRequest(thread) ? msg("Waiting for PR") : msg("Waiting"),
     colorClass: "text-sidebar-muted-foreground",
     dotClass: "bg-sidebar-muted-foreground",
     pulse: false,

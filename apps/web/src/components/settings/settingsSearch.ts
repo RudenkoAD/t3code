@@ -1419,7 +1419,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "corporate-tunneler",
-    title: "Corporate Tunneler",
+    title: msg("Corporate Tunneler"),
     to: "/settings/access",
     searchTerms: ["T3 Connect corporate VPN phone pairing QR"],
     desktopOnly: true,

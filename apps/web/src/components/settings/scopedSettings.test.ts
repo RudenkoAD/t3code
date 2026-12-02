@@ -4,6 +4,7 @@ import {
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
+  profileProviderInstanceId,
   type ServerSettings,
   type ServerSettingsPatch,
 } from "@t3tools/contracts";
@@ -973,7 +974,7 @@ it("routes legacy model preference keys exclusively to the selected environment"
 });
 
 describe("model selection patches at project scope", () => {
-  const codex = ProviderInstanceId.make("codex");
+  const codex = profileProviderInstanceId("personal", ProviderInstanceId.make("codex"));
   const claude = ProviderInstanceId.make("claudeAgent");
   const saved = {
     instanceId: codex,

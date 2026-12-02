@@ -39,6 +39,7 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import * as TestClock from "effect/testing/TestClock";
 import { RpcClientError } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
+import { mFallback } from "gt-i18n";
 
 import {
   AVAILABLE_CONNECTION_STATE,
@@ -128,6 +129,10 @@ describe("Nirvana run controls", () => {
     ]);
     expect(nirvanaRunControls(run({ hidden: true, status: "succeeded" }))).toEqual([
       { action: "restore", label: "Restore" },
+    ]);
+    expect(nirvanaRunControls(run(), (message) => `localized:${mFallback(message)}`)).toEqual([
+      { action: "watch", label: "localized:Watch" },
+      { action: "hide", label: "localized:Hide" },
     ]);
   });
 
