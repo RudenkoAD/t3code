@@ -27,6 +27,7 @@ import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -241,7 +242,7 @@ const ScheduledTaskRunTool = Tool.make("run_scheduled_task_now", {
 
 const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
   description:
-    "Manage this thread's Nirvana graph runs. Work-profile launches are watched automatically. End the turn while waiting. An actionable failure or the final result wakes this thread. List includes hidden runs. Hide a successful or cancelled run, restore it, or stop and resume watching an active run.",
+    "Watch Nirvana runs in this work thread. When asked to track an existing run, call watch with its full execution URL or instance UUID in runId, even if another chat or person launched it. Runs started here are watched automatically. End the turn when only waiting remains. An actionable failure or final result wakes this thread. List includes hidden runs. Stop or resume monitoring an active run. Hide and restore any run independently of monitoring.",
   parameters: Schema.Struct({
     action: Schema.Literals(["list", "hide", "restore", "stop", "watch"]),
     runId: Schema.optional(TrimmedNonEmptyString),
@@ -253,6 +254,7 @@ const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
     McpInvocationContext.McpInvocationContext,
     ThreadManagementService.ThreadManagementService,
     NirvanaRuns.NirvanaRunSubscriptionService,
+    ServerSettings.ServerSettingsService,
   ],
 });
 

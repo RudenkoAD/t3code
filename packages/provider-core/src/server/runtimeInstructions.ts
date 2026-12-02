@@ -27,7 +27,7 @@ export function buildRuntimeInstructions(runtime: {
       ? runtimeInfo
       : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
   return runtime.nirvanaRuns
-    ? `${instructions}\n\nAfter starting a graph through Nirvana MCP, confirm it is watching with t3_nirvana_runs (list). When waiting is the only work left, end the turn. T3 wakes this chat on actionable errors and final results.`
+    ? `${instructions}\n\nAfter starting a graph through Nirvana MCP, confirm it is watching with t3_nirvana_runs (list). When asked to watch an existing execution, call t3_nirvana_runs (watch) with the supplied run URL or instance UUID in runId. When waiting is the only work left, end the turn. T3 wakes this chat on actionable errors and final results.`
     : instructions;
 }
 

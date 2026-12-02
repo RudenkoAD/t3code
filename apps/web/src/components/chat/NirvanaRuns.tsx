@@ -1,6 +1,6 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { nirvanaRunControl } from "@t3tools/client-runtime/state/server";
+import { nirvanaRunControls } from "@t3tools/client-runtime/state/server";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useState } from "react";
 import {
@@ -9,7 +9,6 @@ import {
   ChevronRightIcon,
   EyeOffIcon,
   EyeIcon,
-  PauseIcon,
   PlayIcon,
   RotateCcwIcon,
 } from "lucide-react";
@@ -18,6 +17,8 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+
+const runActionIcons = { hide: EyeOffIcon, restore: RotateCcwIcon, watch: PlayIcon };
 
 export function NirvanaRuns({
   environmentId,
@@ -34,7 +35,7 @@ export function NirvanaRuns({
   const [actionError, setActionError] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const changeRun = async (runId: string, action: "hide" | "restore" | "watch" | "stop") => {
+  const changeRun = async (runId: string, action: "hide" | "restore" | "watch") => {
     setActionError(null);
     const result = await update({ environmentId, input: { threadId, runId, action } });
     if (result._tag === "Failure") {
@@ -88,22 +89,11 @@ export function NirvanaRuns({
                     : status === "running"
                       ? "bg-info/10 text-info-foreground"
                       : "bg-muted text-muted-foreground";
-              const control = nirvanaRunControl(run);
-              const Action =
-                control &&
-                (
-                  {
-                    hide: EyeOffIcon,
-                    restore: RotateCcwIcon,
-                    stop: PauseIcon,
-                    watch: PlayIcon,
-                  } as const
-                )[control.action];
               const label = run.runId.slice(0, 8);
               return (
                 <div
                   key={run.runId}
-                  className="group/run grid min-h-8 grid-cols-[minmax(0,1fr)_auto_1.5rem] items-center gap-2 rounded-md px-2 hover:bg-muted/35"
+                  className="group/run grid min-h-8 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-2 hover:bg-muted/35"
                 >
                   <Tooltip>
                     <TooltipTrigger
@@ -138,22 +128,29 @@ export function NirvanaRuns({
                     />
                     <TooltipPopup>{run.readError ?? run.actionableError ?? status}</TooltipPopup>
                   </Tooltip>
-                  {control && Action && canUpdate && (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost-muted"
-                            size="icon-xs"
-                            aria-label={`${control.label} ${label}`}
-                            onClick={() => void changeRun(run.runId, control.action)}
-                          >
-                            <Action aria-hidden />
-                          </Button>
-                        }
-                      />
-                      <TooltipPopup>{control.label}</TooltipPopup>
-                    </Tooltip>
+                  {canUpdate && (
+                    <div className="flex items-center">
+                      {nirvanaRunControls(run).map((control) => {
+                        const Action = runActionIcons[control.action];
+                        return (
+                          <Tooltip key={control.action}>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  variant="ghost-muted"
+                                  size="icon-xs"
+                                  aria-label={`${control.label} ${label}`}
+                                  onClick={() => void changeRun(run.runId, control.action)}
+                                >
+                                  <Action aria-hidden />
+                                </Button>
+                              }
+                            />
+                            <TooltipPopup>{control.label}</TooltipPopup>
+                          </Tooltip>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               );

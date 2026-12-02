@@ -37,7 +37,7 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       });
       yield* service.hide({ threadId: "thread:nirvana", runId: "run-1" });
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.watching, true);
-      assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, false);
+      assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, true);
       yield* service.poll({
         readStatus: () => Effect.succeed({ status: "succeeded" }),
         wake: () => Effect.void,
@@ -64,6 +64,66 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, true);
       yield* service.restore({ threadId: "thread:nirvana", runId: "run-1" });
       assert.equal((yield* service.list({ threadId: "thread:nirvana" }))[0]?.hidden, false);
+    }),
+  );
+
+  it.effect("watches an existing execution independently in each thread and wakes each once", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const service = yield* Nirvana.NirvanaRunSubscriptionService;
+      for (const threadId of ["thread:launcher", "thread:observer"]) {
+        yield* sql`
+          INSERT INTO orchestration_v2_projection_threads (
+            thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+            created_at, updated_at, payload_json
+          ) VALUES (${threadId}, 'project:test', 'Nirvana', 'codex', 'full-access', 'default',
+            '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', '{}')
+        `;
+      }
+      const runId = "550e8400-e29b-41d4-a716-446655440000";
+      const canonicalUrl = `https://nirvana.yandex-team.ru/flow/flow-42/${runId}/graph`;
+      const launcher = { threadId: "thread:launcher", runId };
+      const observer = { threadId: "thread:observer", runId };
+      yield* service.register({ ...launcher, launchId: "call-1" });
+      yield* service.watchRun(observer);
+      yield* service.watchRun({ ...observer, runId: runId.toUpperCase(), canonicalUrl });
+      const outcomes: string[] = [];
+      const wake = (event: Nirvana.NirvanaRunWake) =>
+        Effect.sync(() => {
+          outcomes.push(`${event.threadId}/${event.status}`);
+        });
+      const blocked = service.poll({
+        readStatus: () => Effect.succeed({ status: "blocked", actionableError: "Needs input" }),
+        wake,
+      });
+      yield* blocked;
+      yield* service.stopWatching(observer);
+      yield* service.watchRun(observer);
+      yield* blocked;
+      const observed = yield* service.list(observer);
+      assert.lengthOf(observed, 1);
+      assert.equal(observed[0]?.canonicalUrl, canonicalUrl);
+      assert.equal(observed[0]?.watching, true);
+      assert.equal(observed[0]?.status, "blocked");
+      const finish = service.poll({
+        readStatus: () => Effect.succeed({ status: "succeeded" }),
+        wake,
+      });
+      yield* finish;
+      yield* service.hide(observer);
+      yield* service.watchRun(observer);
+      yield* finish;
+      const [done] = yield* service.list(observer);
+      assert.equal(done?.watching, false);
+      assert.equal(done?.hidden, true);
+      assert.deepEqual(outcomes.toSorted(), [
+        "thread:launcher/blocked",
+        "thread:launcher/succeeded",
+        "thread:observer/blocked",
+        "thread:observer/succeeded",
+      ]);
+      yield* service.register({ ...observer, launchId: "new-launch" });
+      assert.equal((yield* service.list(observer))[0]?.watching, true);
     }),
   );
 
@@ -330,6 +390,50 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
         SELECT event_id FROM nirvana_run_wake_outbox WHERE thread_id = 'thread:concurrent'
       `;
       assert.lengthOf(wakes, 1);
+    }),
+  );
+
+  it.effect("hides runs in any state without stopping polling or wake delivery", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const service = yield* Nirvana.NirvanaRunSubscriptionService;
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_threads (
+          thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+          created_at, updated_at, payload_json
+        ) VALUES ('thread:hidden', 'project:test', 'Nirvana', 'codex', 'full-access', 'default',
+          '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', '{}')
+      `;
+      const key = { threadId: "thread:hidden", runId: "run-hidden" };
+      yield* service.register({ ...key, launchId: "call-hidden" });
+      const wakes: Nirvana.NirvanaRunWake[] = [];
+      yield* service.poll({
+        readStatus: () => Effect.succeed({ status: "running" }),
+        wake: () => Effect.void,
+      });
+      yield* service.hide(key);
+      const [running] = yield* service.list({ threadId: key.threadId });
+      assert.equal(running?.hidden, true);
+      assert.equal(running?.watching, true);
+
+      yield* service.poll({
+        readStatus: () => Effect.succeed({ status: "failed" }),
+        wake: (wake) =>
+          Effect.sync(() => {
+            if (wake.threadId === key.threadId && wake.runId === key.runId) wakes.push(wake);
+          }),
+      });
+      const [failed] = yield* service.list({ threadId: key.threadId });
+      assert.equal(failed?.hidden, true);
+      assert.equal(failed?.watching, false);
+      assert.equal(failed?.status, "failed");
+      assert.lengthOf(wakes, 1);
+      assert.equal(wakes[0]?.runId, key.runId);
+
+      yield* service.restore(key);
+      assert.equal((yield* service.list({ threadId: key.threadId }))[0]?.hidden, false);
+      yield* service.hide(key);
+      assert.equal((yield* service.list({ threadId: key.threadId }))[0]?.hidden, true);
     }),
   );
 });

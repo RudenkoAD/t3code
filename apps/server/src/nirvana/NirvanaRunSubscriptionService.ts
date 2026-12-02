@@ -110,6 +110,12 @@ export class NirvanaRunSubscriptionService extends Context.Service<
       readonly flowId?: string;
       readonly canonicalUrl?: string;
     }) => Effect.Effect<void, PersistenceSqlError>;
+    readonly watchRun: (input: {
+      readonly threadId: string;
+      readonly runId: string;
+      readonly canonicalUrl?: string;
+      readonly flowId?: string;
+    }) => Effect.Effect<void, PersistenceSqlError>;
     readonly list: (input: {
       readonly threadId: string;
     }) => Effect.Effect<ReadonlyArray<NirvanaRun>, PersistenceSqlError>;
@@ -239,39 +245,77 @@ const make = Effect.gen(function* () {
     return failure;
   });
 
+  // Resolve the stored spelling so UUIDs captured before normalization still share a subscription.
+  const attach = Effect.fn("NirvanaRunSubscriptionService.attach")(function* (
+    input: NirvanaRunKey & { readonly flowId?: string; readonly canonicalUrl?: string },
+    now: string,
+  ) {
+    const [existing] = yield* sql<{ run_id: string }>`
+      SELECT run_id FROM nirvana_run_subscriptions
+      WHERE thread_id = ${input.threadId} AND run_id = ${input.runId} COLLATE NOCASE
+    `;
+    const runId = existing?.run_id ?? input.runId.toLowerCase();
+    const changed = yield* sql`
+      INSERT INTO nirvana_run_subscriptions (thread_id, run_id, flow_id, canonical_url, watching, updated_at)
+      VALUES (${input.threadId}, ${runId}, ${input.flowId ?? null}, ${input.canonicalUrl ?? null}, 1, ${now})
+      ON CONFLICT (thread_id, run_id) DO UPDATE SET
+        flow_id = COALESCE(flow_id, excluded.flow_id),
+        canonical_url = COALESCE(canonical_url, excluded.canonical_url)
+      WHERE (flow_id IS NULL AND excluded.flow_id IS NOT NULL)
+        OR (canonical_url IS NULL AND excluded.canonical_url IS NOT NULL)
+      RETURNING run_id
+    `;
+    return { runId, changed: changed.length > 0 };
+  });
+  const resume = (key: NirvanaRunKey, now: string) => sql`
+    UPDATE nirvana_run_subscriptions SET watching = 1, generation = generation + 1, poll_failures = 0,
+      poll_retry_at = NULL, updated_at = ${now}
+    WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND watching = 0
+      AND (status IS NULL OR status NOT IN ('succeeded', 'failed', 'cancelled', 'skipped'))
+    RETURNING thread_id
+  `;
+
   return NirvanaRunSubscriptionService.of({
     register: Effect.fn("NirvanaRunSubscriptionService.register")(function* (input) {
       const now = DateTime.formatIso(yield* DateTime.now);
-      const isNewLaunch = yield* sql
+      const changed = yield* sql
         .withTransaction(
           Effect.gen(function* () {
-            yield* sql`
-          INSERT INTO nirvana_run_subscriptions (
-            thread_id, run_id, flow_id, canonical_url, watching, updated_at
-          ) VALUES (
-            ${input.threadId}, ${input.runId}, ${input.flowId ?? null}, ${input.canonicalUrl ?? null}, 1, ${now}
-          ) ON CONFLICT (thread_id, run_id) DO NOTHING
-        `;
-            const added = yield* sql<{ launch_id: string }>`
+            const { runId, changed } = yield* attach(input, now);
+            const added = yield* sql`
           INSERT INTO nirvana_run_launches (thread_id, run_id, launch_id, registered_at)
-          VALUES (${input.threadId}, ${input.runId}, ${input.launchId}, ${now})
+          VALUES (${input.threadId}, ${runId}, ${input.launchId}, ${now})
           ON CONFLICT (thread_id, run_id, launch_id) DO NOTHING
           RETURNING launch_id
         `;
-            if (added.length === 0) return false;
+            if (added.length === 0) return changed;
             yield* sql`
           UPDATE nirvana_run_subscriptions SET
-            flow_id = ${input.flowId ?? null}, canonical_url = ${input.canonicalUrl ?? null},
+            flow_id = COALESCE(${input.flowId ?? null}, flow_id),
+            canonical_url = COALESCE(${input.canonicalUrl ?? null}, canonical_url),
             hidden = 0, watching = 1, generation = generation + 1,
             status = NULL, actionable_error = NULL, read_error = NULL, last_wake_signature = NULL,
             poll_failures = 0, poll_retry_at = NULL, updated_at = ${now}
-          WHERE thread_id = ${input.threadId} AND run_id = ${input.runId}
+          WHERE thread_id = ${input.threadId} AND run_id = ${runId}
         `;
             return true;
           }),
         )
         .pipe(Effect.mapError(mapSql));
-      if (isNewLaunch) yield* PubSub.publish(changes, input.threadId);
+      if (changed) yield* PubSub.publish(changes, input.threadId);
+    }),
+    watchRun: Effect.fn("NirvanaRunSubscriptionService.watchRun")(function* (input) {
+      const now = DateTime.formatIso(yield* DateTime.now);
+      const changed = yield* sql
+        .withTransaction(
+          Effect.gen(function* () {
+            const { runId, changed } = yield* attach(input, now);
+            const resumed = yield* resume({ threadId: input.threadId, runId }, now);
+            return changed || resumed.length > 0;
+          }),
+        )
+        .pipe(Effect.mapError(mapSql));
+      if (changed) yield* PubSub.publish(changes, input.threadId);
     }),
     list: Effect.fn("NirvanaRunSubscriptionService.list")(function (input) {
       return readList(input);
@@ -293,16 +337,16 @@ const make = Effect.gen(function* () {
     hide: Effect.fn("NirvanaRunSubscriptionService.hide")(function* (key) {
       const updated = yield* sql<{ thread_id: string }>`
         UPDATE nirvana_run_subscriptions SET hidden = 1, updated_at = ${DateTime.formatIso(yield* DateTime.now)}
-        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status IN ('succeeded', 'cancelled')
-          AND hidden = 0 RETURNING thread_id
+        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND hidden = 0
+        RETURNING thread_id
       `.pipe(Effect.mapError(mapSql));
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
     }),
     restore: Effect.fn("NirvanaRunSubscriptionService.restore")(function* (key) {
       const updated = yield* sql<{ thread_id: string }>`
         UPDATE nirvana_run_subscriptions SET hidden = 0, updated_at = ${DateTime.formatIso(yield* DateTime.now)}
-        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND status IN ('succeeded', 'cancelled')
-          AND hidden = 1 RETURNING thread_id
+        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId} AND hidden = 1
+        RETURNING thread_id
       `.pipe(Effect.mapError(mapSql));
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
     }),
@@ -316,14 +360,9 @@ const make = Effect.gen(function* () {
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
     }),
     resumeWatching: Effect.fn("NirvanaRunSubscriptionService.resumeWatching")(function* (key) {
-      const updated = yield* sql<{ thread_id: string }>`
-        UPDATE nirvana_run_subscriptions SET watching = 1, generation = generation + 1, poll_failures = 0,
-          poll_retry_at = NULL, updated_at = ${DateTime.formatIso(yield* DateTime.now)}
-        WHERE thread_id = ${key.threadId} AND run_id = ${key.runId}
-          AND watching = 0
-          AND (status IS NULL OR status NOT IN ('succeeded', 'failed', 'cancelled', 'skipped'))
-        RETURNING thread_id
-      `.pipe(Effect.mapError(mapSql));
+      const updated = yield* resume(key, DateTime.formatIso(yield* DateTime.now)).pipe(
+        Effect.mapError(mapSql),
+      );
       if (updated.length > 0) yield* PubSub.publish(changes, key.threadId);
     }),
     poll: Effect.fn("NirvanaRunSubscriptionService.poll")(function* ({ readStatus, wake }) {

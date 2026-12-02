@@ -7152,6 +7152,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       restore: () => Effect.void,
       stopWatching: () => Effect.void,
       resumeWatching: () => Effect.void,
+      watchRun: () => Effect.void,
       poll: () => Effect.void,
     });
     return Effect.scoped(

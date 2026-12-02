@@ -5,6 +5,30 @@ export interface NirvanaRunLaunch {
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const RUN_UUID = new RegExp(`^${UUID}$`, "i");
+const NIRVANA_ORIGIN = "https://nirvana.yandex-team.ru";
+
+/** Parses an explicit run id or a run-specific URL on Nirvana's canonical host. */
+export function parseNirvanaRunReference(value: string): NirvanaRunLaunch | null {
+  const reference = value.trim();
+  if (RUN_UUID.test(reference)) return { runId: reference.toLowerCase() };
+
+  let url: URL;
+  try {
+    url = new URL(reference);
+  } catch {
+    return null;
+  }
+  if (url.origin !== NIRVANA_ORIGIN || url.username || url.password) return null;
+  const flow = /^\/flow\/([^/]+)\/([^/]+)(?:\/graph)?\/?$/.exec(url.pathname);
+  const runId = flow?.[2] ?? /^\/(?:runs|process)\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+  if (runId === undefined || !RUN_UUID.test(runId)) return null;
+  return {
+    runId: runId.toLowerCase(),
+    canonicalUrl: url.origin + url.pathname,
+    ...(flow?.[1] === undefined ? {} : { flowId: flow[1] }),
+  };
+}
 
 function resultText(value: unknown): string {
   if (typeof value === "string") return value;
