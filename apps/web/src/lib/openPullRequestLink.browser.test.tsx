@@ -312,3 +312,26 @@ it("opens an Arcanum review in T3 when the thread project has an unrelated git i
   );
   expect(state.openLink).not.toHaveBeenCalled();
 });
+
+it("drops a slow commit link once the user leaves its thread, even after returning", async () => {
+  setup();
+  const commitLookup = Promise.withResolvers<unknown>();
+  state.preview.mockReturnValue(commitLookup.promise);
+  await using screen = await render(
+    <AppAtomRegistryProvider>
+      <CommitLink />
+    </AppAtomRegistryProvider>,
+    { router: "/local/thread" },
+  );
+  await screen.getByRole("link", { name: "Commit" }).click();
+  expect(state.preview).toHaveBeenCalledOnce();
+  await act(() => screen.router?.history.push("/local/another-thread"));
+  await act(() => screen.router?.history.push("/local/thread"));
+  await act(async () =>
+    commitLookup.resolve(
+      AsyncResult.success({ sources: [{ kind: "commit", headRef: "a".repeat(40) }] }),
+    ),
+  );
+  expect(useDiffPanelStore.getState().byThreadKey).toEqual({});
+  expect(useRightPanelStore.getState().byThreadKey).toEqual({});
+});
