@@ -1,30 +1,18 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
-
+import {
+  AuthOrchestrationOperateScope,
+  EnvironmentId,
+  ThreadId,
+  type AuthSessionState,
+} from "@t3tools/contracts";
+import { useAtomInitialValues, useAtomValue } from "@effect/atom-react";
+import * as Effect from "effect/Effect";
+import { AsyncResult, AtomRegistry } from "effect/reactivity";
+import { expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
+import { environmentSession } from "~/state/session";
+import { codexRealtimeEnvironment } from "~/state/codexRealtime";
 import { render } from "../../../test/render";
-
-const commands = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
-
-vi.mock(import("../../state/codexRealtime"), async (original) => {
-  const actual = await original();
-  return {
-    ...actual,
-    codexRealtimeEnvironment: {
-      ...actual.codexRealtimeEnvironment,
-      start: { ...actual.codexRealtimeEnvironment.start, label: "start" },
-      stop: { ...actual.codexRealtimeEnvironment.stop, label: "stop" },
-    },
-  };
-});
-vi.mock(import("@effect/atom-react"), async (original) => ({
-  ...(await original()),
-  useAtomValue: () => true,
-}));
-vi.mock(import("../../state/use-atom-command"), () => ({
-  useAtomCommand: (command: { readonly label: string }) =>
-    command.label.includes("start") ? commands.start : commands.stop,
-}));
-
 import { CodexRealtimeButton } from "./CodexRealtimeButton";
 
 class TestPeerConnection {
@@ -53,81 +41,124 @@ class TestPeerConnection {
   }
 }
 
-describe("CodexRealtimeButton", () => {
-  it("captures audio, applies the SDP answer, toggles mute, and stops the session", async () => {
-    commands.start.mockReset();
-    commands.stop.mockReset();
-    const track = { enabled: true, stop: vi.fn() };
-    const stream = {
-      getTracks: () => [track],
-      getAudioTracks: () => [track],
-    } as unknown as MediaStream;
-    const getUserMedia = vi.fn(async () => stream);
-    vi.stubGlobal("RTCPeerConnection", TestPeerConnection);
-    vi.spyOn(navigator.mediaDevices, "getUserMedia").mockImplementation(getUserMedia);
-    commands.start.mockResolvedValue({ _tag: "Success", value: { answer: "answer-sdp" } });
-    commands.stop.mockResolvedValue({ _tag: "Success", value: undefined });
+const environmentId = EnvironmentId.make("environment-1");
+const threadId = ThreadId.make("thread-1");
+const replacementThreadId = ThreadId.make("thread-2");
 
-    await using screen = await render(
-      <CodexRealtimeButton
-        environmentId={EnvironmentId.make("environment-1")}
-        threadId={ThreadId.make("thread-1")}
-        disabled={false}
-      />,
-    );
-    await screen.getByRole("button", { name: "Start live voice" }).click();
-    await expect
-      .element(screen.getByRole("button", { name: "Mute live voice" }))
-      .toBeInTheDocument();
+const session: AuthSessionState = {
+  authenticated: true,
+  auth: {
+    policy: "loopback-browser",
+    bootstrapMethods: [],
+    sessionMethods: [],
+    sessionCookieName: "session",
+  },
+  scopes: [AuthOrchestrationOperateScope],
+};
 
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
-    expect(TestPeerConnection.latest.setRemoteDescription).toHaveBeenCalledWith({
-      type: "answer",
-      sdp: "answer-sdp",
-    });
-    expect(commands.start.mock.calls[0]?.[0].input.offer).toBe("offer-sdp");
+function Fixture({
+  registry,
+  currentEnvironmentId = environmentId,
+  currentThreadId = threadId,
+}: {
+  readonly registry: ReturnType<typeof AtomRegistry.make>;
+  readonly currentEnvironmentId?: EnvironmentId;
+  readonly currentThreadId?: ThreadId;
+}) {
+  return (
+    <AppAtomRegistryProvider registry={registry}>
+      <SeededButton currentEnvironmentId={currentEnvironmentId} currentThreadId={currentThreadId} />
+    </AppAtomRegistryProvider>
+  );
+}
 
-    await screen.getByRole("button", { name: "Mute live voice" }).click();
-    expect(track.enabled).toBe(false);
-    await screen.getByRole("button", { name: "Stop live voice" }).click();
-    expect(track.stop).toHaveBeenCalled();
-    expect(TestPeerConnection.latest.close).toHaveBeenCalled();
-    expect(commands.stop).toHaveBeenCalledWith({
-      environmentId: EnvironmentId.make("environment-1"),
-      input: expect.objectContaining({ threadId: ThreadId.make("thread-1") }),
-    });
+function SeededButton({
+  currentEnvironmentId,
+  currentThreadId,
+}: {
+  readonly currentEnvironmentId: EnvironmentId;
+  readonly currentThreadId: ThreadId;
+}) {
+  const sessionAtom = environmentSession.sessionStateAtom(environmentId);
+  useAtomInitialValues([[sessionAtom, AsyncResult.success(session)]]);
+  useAtomValue(sessionAtom);
+  return (
+    <CodexRealtimeButton
+      environmentId={currentEnvironmentId}
+      threadId={currentThreadId}
+      disabled={false}
+    />
+  );
+}
+
+function stubWebRtc(): Disposable {
+  vi.stubGlobal("RTCPeerConnection", TestPeerConnection);
+  return {
+    [Symbol.dispose]: () => vi.unstubAllGlobals(),
+  };
+}
+
+it("negotiates audio and stops the server session using its original identity", async () => {
+  const track = { enabled: true, stop: vi.fn() };
+  const stream = {
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+  } as unknown as MediaStream;
+  const getUserMedia = vi.spyOn(navigator.mediaDevices, "getUserMedia").mockResolvedValue(stream);
+  using _webRtc = stubWebRtc();
+  using start = vi
+    .spyOn(codexRealtimeEnvironment.start, "run")
+    .mockReturnValue(Effect.succeed({ answer: "answer-sdp" }));
+  using stop = vi.spyOn(codexRealtimeEnvironment.stop, "run").mockReturnValue(Effect.void);
+
+  const registry = AtomRegistry.make();
+  await using screen = await render(<Fixture registry={registry} />);
+  await page.getByRole("button", { name: "Start live voice" }).click();
+  await expect.element(page.getByRole("button", { name: "Mute live voice" })).toBeVisible();
+
+  expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+  expect(TestPeerConnection.latest.setRemoteDescription).toHaveBeenCalledWith({
+    type: "answer",
+    sdp: "answer-sdp",
+  });
+  expect(start.mock.calls[0]?.[1]).toMatchObject({
+    environmentId,
+    input: { threadId, offer: "offer-sdp" },
   });
 
-  it("cancels a pending microphone permission request without starting a server call", async () => {
-    commands.start.mockReset();
-    commands.stop.mockReset();
-    const track = { enabled: true, stop: vi.fn() };
-    const stream = {
-      getTracks: () => [track],
-      getAudioTracks: () => [track],
-    } as unknown as MediaStream;
-    let resolvePermission: ((value: MediaStream) => void) | undefined;
-    const permission = new Promise<MediaStream>((resolve) => {
-      resolvePermission = resolve;
-    });
-    vi.stubGlobal("RTCPeerConnection", TestPeerConnection);
-    vi.spyOn(navigator.mediaDevices, "getUserMedia").mockReturnValue(permission);
+  await page.getByRole("button", { name: "Mute live voice" }).click();
+  expect(track.enabled).toBe(false);
+  await screen.rerender(<Fixture registry={registry} currentThreadId={replacementThreadId} />);
+  await page.getByRole("button", { name: "Stop live voice" }).click();
 
-    await using screen = await render(
-      <CodexRealtimeButton
-        environmentId={EnvironmentId.make("environment-1")}
-        threadId={ThreadId.make("thread-1")}
-        disabled={false}
-      />,
-    );
-    await screen.getByRole("button", { name: "Start live voice" }).click();
-    await screen.getByRole("button", { name: "Cancel live voice startup" }).click();
-    resolvePermission?.(stream);
-
-    await expect
-      .element(screen.getByRole("button", { name: "Start live voice" }))
-      .toBeInTheDocument();
-    expect(track.stop).toHaveBeenCalled();
-    expect(commands.start).not.toHaveBeenCalled();
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(TestPeerConnection.latest.close).toHaveBeenCalledOnce();
+  expect(stop.mock.calls[0]?.[1]).toMatchObject({
+    environmentId,
+    input: { threadId, callId: expect.any(String) },
   });
+});
+
+it("stops a stream granted after the user cancels microphone permission", async () => {
+  const track = { enabled: true, stop: vi.fn() };
+  const stream = {
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+  } as unknown as MediaStream;
+  let resolvePermission: ((value: MediaStream) => void) | undefined;
+  const permission = new Promise<MediaStream>((resolve) => {
+    resolvePermission = resolve;
+  });
+  vi.spyOn(navigator.mediaDevices, "getUserMedia").mockReturnValue(permission);
+  using _webRtc = stubWebRtc();
+  using start = vi.spyOn(codexRealtimeEnvironment.start, "run");
+
+  await using _screen = await render(<Fixture registry={AtomRegistry.make()} />);
+  await page.getByRole("button", { name: "Start live voice" }).click();
+  await page.getByRole("button", { name: "Cancel live voice startup" }).click();
+  resolvePermission?.(stream);
+
+  await expect.element(page.getByRole("button", { name: "Start live voice" })).toBeVisible();
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(start).not.toHaveBeenCalled();
 });

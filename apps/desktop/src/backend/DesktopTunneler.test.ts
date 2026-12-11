@@ -110,7 +110,7 @@ const makeLayer = (children: FakeChild[], driverOverride?: DesktopTunnelerProces
         label: Effect.succeed("Primary"),
         start: Effect.void,
         stop: () => Effect.void,
-        currentConfig: Effect.succeed(Option.none()),
+        currentConfig: Effect.succeedNone,
         snapshot: Effect.succeed({
           desiredRunning: true,
           ready: true,
