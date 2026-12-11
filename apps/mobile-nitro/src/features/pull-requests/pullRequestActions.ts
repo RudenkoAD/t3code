@@ -63,6 +63,10 @@ export function pullRequestActionLabel(
       return resolve(msg("Delete branch"));
     case "approve-workflows":
       return resolve(msg("Approve workflows"));
+    case "disable-optional-checks":
+      return resolve(msg("Deselect optional checks"));
+    case "start-checks":
+      return resolve(msg("Start checks (low priority)"));
   }
 }
 
@@ -78,6 +82,8 @@ export const PR_ACTION_ICONS = {
   revert: "arrow.uturn.backward",
   "delete-branch": "trash",
   "approve-workflows": "checkmark",
+  "disable-optional-checks": "minus",
+  "start-checks": "checkmark",
 } as const satisfies Record<PullRequestAction, string>;
 
 export const titleCase = capitalized;

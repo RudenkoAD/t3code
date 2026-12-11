@@ -314,6 +314,15 @@ function ChecksRow(props: { readonly pr: PullRequestDetail }) {
               }
             />
           ) : null}
+          {action.available("start-checks") ? (
+            <CardRow
+              indent
+              title={m(msg("Start checks (low priority)"))}
+              icon="checkmark"
+              detail={m(msg("Run Arcanum CI checks without runtime guarantees."))}
+              onPress={() => void action.perform("start-checks")}
+            />
+          ) : null}
           {[...shown]
             .sort((a, b) => CHECK_PRIORITY[a.status] - CHECK_PRIORITY[b.status])
             .map((check) => {
