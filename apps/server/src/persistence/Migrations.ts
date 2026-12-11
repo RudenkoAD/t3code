@@ -137,6 +137,7 @@ import Migration0123 from "./Migrations/123_WorkflowRunTagIndex.ts";
 import Migration0124 from "./Migrations/124_PullRequestThreadIndex.ts";
 import Migration0125 from "./Migrations/125_WorkflowRunReferenceLookup.ts";
 import NirvanaRunSubscriptions from "./forkMigrations/NirvanaRunSubscriptions.ts";
+import NirvanaRunNames from "./forkMigrations/NirvanaRunNames.ts";
 import Migration0126 from "./Migrations/126_ScheduledTaskPendingOutcome.ts";
 import Migration0127 from "./Migrations/127_ScheduledRunPromptIndex.ts";
 import Migration0128 from "./Migrations/128_RunRestartContinuationIndex.ts";
@@ -415,6 +416,21 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
     });
     if (forkMigrations.length > 0)
       yield* Effect.log("Registered local fork Nirvana subscriptions schema");
+  }
+  if (toMigrationInclusive === undefined || toMigrationInclusive >= 82) {
+    const runNameRecorded =
+      forkLedger.length > 0
+        ? yield* sql`
+        SELECT migration_id FROM local_fork_migrations
+        WHERE migration_id = 2 AND name = 'NirvanaRunNames'
+      `.pipe(Effect.map((rows) => rows.length > 0))
+        : false;
+    if (!runNameRecorded) {
+      yield* run({
+        table: "local_fork_migrations",
+        loader: Migrator.fromRecord({ "2_NirvanaRunNames": NirvanaRunNames }),
+      });
+    }
   }
   const ledger = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'

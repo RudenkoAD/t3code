@@ -181,7 +181,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
                   "Pass the Nirvana execution URL or the full workflow instance UUID in runId.",
               });
             }
-            yield* service.watchRun({ threadId, ...run }).pipe(Effect.mapError(unavailable));
+            yield* service
+              .watchRun({
+                threadId,
+                ...run,
+                name: yield* required(input.name, "name"),
+              })
+              .pipe(Effect.mapError(unavailable));
           } else if (input.action !== "list") {
             const actions = {
               hide: service.hide,

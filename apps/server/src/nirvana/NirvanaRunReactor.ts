@@ -1,4 +1,10 @@
-import { CommandId, MessageId, type OrchestrationV2Command, ThreadId } from "@t3tools/contracts";
+import {
+  nirvanaRunCanonicalUrl,
+  CommandId,
+  MessageId,
+  type OrchestrationV2Command,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Cache from "effect/Cache";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -17,12 +23,13 @@ export const makeNirvanaWakeCommand = (
   event: NirvanaRuns.NirvanaRunWake,
 ): OrchestrationV2Command => {
   const summary = `Nirvana run ${event.runId}: ${event.status}`;
+  const url = event.canonicalUrl ?? nirvanaRunCanonicalUrl(event.runId, event.flowId ?? undefined);
   return {
     type: "message.dispatch",
     commandId: CommandId.make(`server:nirvana:${event.eventId}`),
     messageId: MessageId.make(`message:nirvana:${event.eventId}`),
     threadId: ThreadId.make(event.threadId),
-    text: [summary, event.canonicalUrl, event.actionableError].filter(Boolean).join("\n"),
+    text: [summary, url, event.actionableError].filter(Boolean).join("\n"),
     attachments: [],
     dispatchMode: { type: "queue_after_active" },
     createdBy: "agent",

@@ -26,6 +26,7 @@ export { NirvanaRunStatus };
 export interface NirvanaRunSubscription {
   readonly threadId: string;
   readonly runId: string;
+  readonly name: string | null;
   readonly flowId: string | null;
   readonly canonicalUrl: string | null;
   readonly status: NirvanaRunStatus | null;
@@ -82,6 +83,7 @@ const safeReadError = (error: NirvanaRunPollError): string => {
 const SubscriptionRow = Schema.Struct({
   threadId: Schema.String,
   runId: Schema.String,
+  name: Schema.NullOr(Schema.String),
   flowId: Schema.NullOr(Schema.String),
   canonicalUrl: Schema.NullOr(Schema.String),
   status: Schema.NullOr(NirvanaRunStatus),
@@ -115,12 +117,14 @@ export class NirvanaRunSubscriptionService extends Context.Service<
       readonly launchId: string;
       readonly flowId?: string;
       readonly canonicalUrl?: string;
+      readonly name?: string;
     }) => Effect.Effect<void, PersistenceSqlError>;
     readonly watchRun: (input: {
       readonly threadId: string;
       readonly runId: string;
       readonly canonicalUrl?: string;
       readonly flowId?: string;
+      readonly name?: string;
     }) => Effect.Effect<void, PersistenceSqlError>;
     readonly list: (input: {
       readonly threadId: string;
@@ -150,7 +154,7 @@ const make = Effect.gen(function* () {
     Request: Schema.Struct({ threadId: Schema.String }),
     Result: SubscriptionRow,
     execute: ({ threadId }) => sql`
-      SELECT thread_id AS "threadId", run_id AS "runId", flow_id AS "flowId",
+      SELECT thread_id AS "threadId", run_id AS "runId", name AS "name", flow_id AS "flowId",
         canonical_url AS "canonicalUrl", status AS "status", actionable_error AS "actionableError",
         read_error AS "readError",
         hidden AS "hidden", watching AS "watching", updated_at AS "updatedAt",
@@ -164,7 +168,7 @@ const make = Effect.gen(function* () {
     Request: Schema.Struct({ now: Schema.String }),
     Result: SubscriptionRow,
     execute: ({ now }) => sql`
-      SELECT thread_id AS "threadId", run_id AS "runId", flow_id AS "flowId",
+      SELECT thread_id AS "threadId", run_id AS "runId", name AS "name", flow_id AS "flowId",
         canonical_url AS "canonicalUrl", status AS "status", actionable_error AS "actionableError",
         read_error AS "readError",
         hidden AS "hidden", watching AS "watching", updated_at AS "updatedAt",
@@ -194,6 +198,7 @@ const make = Effect.gen(function* () {
         rows.map((row) => ({
           threadId: ThreadId.make(row.threadId),
           runId: row.runId,
+          ...(row.name === null ? {} : { name: row.name }),
           ...(row.flowId === null ? {} : { flowId: row.flowId }),
           canonicalUrl: nirvanaRunCanonicalUrl(
             row.runId,
@@ -258,7 +263,11 @@ const make = Effect.gen(function* () {
 
   // Resolve the stored spelling so UUIDs captured before normalization still share a subscription.
   const attach = Effect.fn("NirvanaRunSubscriptionService.attach")(function* (
-    input: NirvanaRunKey & { readonly flowId?: string; readonly canonicalUrl?: string },
+    input: NirvanaRunKey & {
+      readonly flowId?: string;
+      readonly canonicalUrl?: string;
+      readonly name?: string;
+    },
     now: string,
   ) {
     const [existing] = yield* sql<{ run_id: string }>`
@@ -267,12 +276,14 @@ const make = Effect.gen(function* () {
     `;
     const runId = existing?.run_id ?? input.runId.toLowerCase();
     const changed = yield* sql`
-      INSERT INTO nirvana_run_subscriptions (thread_id, run_id, flow_id, canonical_url, watching, updated_at)
-      VALUES (${input.threadId}, ${runId}, ${input.flowId ?? null}, ${input.canonicalUrl ?? null}, 1, ${now})
+      INSERT INTO nirvana_run_subscriptions (thread_id, run_id, name, flow_id, canonical_url, watching, updated_at)
+      VALUES (${input.threadId}, ${runId}, ${input.name ?? null}, ${input.flowId ?? null}, ${input.canonicalUrl ?? null}, 1, ${now})
       ON CONFLICT (thread_id, run_id) DO UPDATE SET
+        name = COALESCE(excluded.name, name),
         flow_id = COALESCE(flow_id, excluded.flow_id),
         canonical_url = COALESCE(canonical_url, excluded.canonical_url)
-      WHERE (flow_id IS NULL AND excluded.flow_id IS NOT NULL)
+      WHERE (name IS NOT excluded.name AND excluded.name IS NOT NULL)
+        OR (flow_id IS NULL AND excluded.flow_id IS NOT NULL)
         OR (canonical_url IS NULL AND excluded.canonical_url IS NOT NULL)
       RETURNING run_id
     `;
@@ -303,6 +314,7 @@ const make = Effect.gen(function* () {
             yield* sql`
           UPDATE nirvana_run_subscriptions SET
             flow_id = COALESCE(${input.flowId ?? null}, flow_id),
+            name = COALESCE(${input.name ?? null}, name),
             canonical_url = COALESCE(${input.canonicalUrl ?? null}, canonical_url),
             hidden = 0, watching = 1, generation = generation + 1,
             status = NULL, actionable_error = NULL, read_error = NULL, last_wake_signature = NULL,

@@ -45,6 +45,7 @@ export function NirvanaRuns({
       <View className="gap-1 px-2 py-1">
         {actionError ? <Text accessibilityRole="alert">{actionError}</Text> : null}
         {(showHidden ? query.data : visible).map((run) => {
+          const label = run.name ?? run.runId;
           const url = run.canonicalUrl ?? nirvanaRunCanonicalUrl(run.runId, run.flowId);
           const status = run.readError ?? run.status ?? gt`Waiting for status`;
           return (
@@ -54,19 +55,17 @@ export function NirvanaRuns({
             >
               <Pressable
                 className="min-w-0 flex-1 flex-row items-center gap-2 py-2"
-                accessibilityLabel={gt`${{ runId: run.runId }}, ${{ status }}`}
+                accessibilityLabel={gt`${{ runId: label }}, ${{ status }}`}
                 accessibilityRole="link"
                 onPress={() => {
                   setActionError(null);
                   void Linking.openURL(url).catch(() => {
-                    setActionError(
-                      gt`Could not open Nirvana run ${{ runId: run.runId.slice(0, 8) }}.`,
-                    );
+                    setActionError(gt`Could not open Nirvana run ${{ runId: label }}.`);
                   });
                 }}
               >
                 <Text className="shrink text-xs text-foreground-secondary" numberOfLines={1}>
-                  {run.runId.slice(0, 8)}
+                  {label}
                 </Text>
                 <Text
                   className="min-w-0 flex-1 text-xs text-foreground-secondary"

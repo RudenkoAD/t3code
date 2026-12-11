@@ -121,23 +121,29 @@ it.layer(testLayer)("Nirvana run monitoring permissions", (it) => {
         const toolkit = yield* ThreadToolkit.pipe(
           Effect.provide(McpToolAccess.HandlersLayer.layer(ThreadHandlers.layer)),
         );
-        const watch = toolkit.handle("t3_nirvana_runs", { action: "watch", runId: url }).pipe(
-          Stream.unwrap,
-          Stream.runCollect,
-          Effect.map((results) => results.at(-1)?.result),
-          Effect.provideService(McpInvocationContext.McpInvocationContext, {
-            environmentId: EnvironmentId.make("env:nirvana"),
-            requestNamespace: "provider:nirvana",
-            thread: {
-              threadId: thread.id,
-              providerSessionId: "provider:nirvana",
-              providerInstanceId: personalProviderInstanceId,
-            },
-            client: undefined,
-            capabilities: new Set(["orchestration" as const]),
-            issuedAt: 0,
-          }),
-        );
+        const watch = toolkit
+          .handle("t3_nirvana_runs", {
+            action: "watch",
+            runId: url,
+            name: "Deployment run",
+          })
+          .pipe(
+            Stream.unwrap,
+            Stream.runCollect,
+            Effect.map((results) => results.at(-1)?.result),
+            Effect.provideService(McpInvocationContext.McpInvocationContext, {
+              environmentId: EnvironmentId.make("env:nirvana"),
+              requestNamespace: "provider:nirvana",
+              thread: {
+                threadId: thread.id,
+                providerSessionId: "provider:nirvana",
+                providerInstanceId: personalProviderInstanceId,
+              },
+              client: undefined,
+              capabilities: new Set(["orchestration" as const]),
+              issuedAt: 0,
+            }),
+          );
         expect(yield* watch).toMatchObject({ code: "capability_denied" });
         yield* settings.updateSettings({
           projectProfiles: { [thread.projectId]: "work" },
@@ -154,7 +160,15 @@ it.layer(testLayer)("Nirvana run monitoring permissions", (it) => {
           },
         });
         expect(yield* watch).toMatchObject({
-          runs: [{ threadId: thread.id, runId, canonicalUrl: url, watching: true }],
+          runs: [
+            {
+              threadId: thread.id,
+              runId,
+              name: "Deployment run",
+              canonicalUrl: url,
+              watching: true,
+            },
+          ],
         });
       }),
   );

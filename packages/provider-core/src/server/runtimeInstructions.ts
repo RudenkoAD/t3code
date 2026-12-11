@@ -46,7 +46,7 @@ export function buildRuntimeInstructions(runtime: {
       ? runtimeInfo
       : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
   const nirvana = runtime.nirvanaRuns
-    ? "After starting a graph through Nirvana MCP, confirm it is watching with t3_nirvana_runs (list). When asked to watch an existing execution, call t3_nirvana_runs (watch) with the supplied run URL or instance UUID in runId. When waiting is the only work left, end the turn. T3 wakes this chat on actionable errors and final results."
+    ? "After starting a graph through Nirvana MCP, call t3_nirvana_runs (watch) with its run URL or instance UUID in runId and a useful run name in name, and check the returned list. To inspect tracked runs, use t3_nirvana_runs (list). When asked to watch an existing execution, call t3_nirvana_runs (watch) with the supplied run URL or instance UUID in runId and a short descriptive name in name. A watch call adds or updates the name on an already captured run and does not restart monitoring for a terminal run. When waiting is the only work left, end the turn. T3 wakes this chat on actionable errors and final results."
     : "";
   return [linked + feedback, nirvana, ...(workspace === "" ? [] : [workspace])]
     .filter(Boolean)

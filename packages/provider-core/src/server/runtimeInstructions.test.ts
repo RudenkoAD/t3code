@@ -97,6 +97,8 @@ describe("buildRuntimeInstructions", () => {
     assert.include(instructions, "t3_nirvana_runs (list)");
     assert.include(instructions, "t3_nirvana_runs (watch)");
     assert.include(instructions, "supplied run URL or instance UUID in runId");
+    assert.include(instructions, "a useful run name in name");
+    assert.include(instructions, "does not restart monitoring for a terminal run");
     assert.include(instructions, "Use `t3_feedback` only when the user asks");
     assert.include(instructions, "Link each PR you create, take over, or push to");
   });

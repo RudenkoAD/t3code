@@ -26,6 +26,7 @@ export const isNirvanaRunTerminal = (status: NirvanaRunStatus | undefined) =>
 export const NirvanaRun = Schema.Struct({
   threadId: ThreadId,
   runId: TrimmedNonEmptyString,
+  name: Schema.optionalKey(TrimmedNonEmptyString),
   flowId: Schema.optionalKey(Schema.String),
   canonicalUrl: Schema.optionalKey(Schema.String),
   status: Schema.optionalKey(NirvanaRunStatus),

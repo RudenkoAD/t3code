@@ -280,10 +280,11 @@ const SubmitOutputTool = Tool.make("t3_submit_output", {
 
 const NirvanaRunsTool = Tool.make("t3_nirvana_runs", {
   description:
-    "Watch Nirvana runs in this work thread. When asked to track an existing run, call watch with its full execution URL or instance UUID in runId, even if another chat or person launched it. Runs started here are watched automatically. End the turn when only waiting remains. An actionable failure or final result wakes this thread. List includes hidden runs. Stop or resume monitoring an active run. Hide and restore any run independently of monitoring.",
+    "Track Nirvana runs in this work thread. On watch, pass the run URL or instance UUID in runId and a short descriptive name in name. Watch also names auto-captured launches. List includes hidden runs. Hide/restore changes visibility. Stop/watch pauses/resumes active runs. End the turn when only waiting remains. Errors and final results wake this thread.",
   parameters: Schema.Struct({
     action: Schema.Literals(["list", "hide", "restore", "stop", "watch"]),
     runId: Schema.optional(TrimmedNonEmptyString),
+    name: Schema.optional(TrimmedNonEmptyString),
   }),
   success: Schema.Struct({ runs: Schema.Array(NirvanaRun) }),
   failure: OrchestratorMcpFailure,

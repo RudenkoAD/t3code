@@ -14,7 +14,12 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("NirvanaRunSubscripti
       assert.deepEqual(shared, [[82, "TurnItemConversationIndex"]]);
       assert.deepEqual(yield* sql`SELECT migration_id, name FROM local_fork_migrations`, [
         { migration_id: 1, name: "NirvanaRunSubscriptions" },
+        { migration_id: 2, name: "NirvanaRunNames" },
       ]);
+      assert.deepEqual(
+        yield* sql`SELECT name FROM pragma_table_info('nirvana_run_subscriptions') WHERE name = 'name'`,
+        [{ name: "name" }],
+      );
       assert.deepEqual(
         yield* sql`SELECT migration_id, name FROM effect_sql_migrations WHERE migration_id = 82`,
         [{ migration_id: 82, name: "TurnItemConversationIndex" }],

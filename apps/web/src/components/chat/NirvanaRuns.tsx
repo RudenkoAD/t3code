@@ -93,7 +93,7 @@ export function NirvanaRuns({
                     : status === "running"
                       ? "bg-info/10 text-info-foreground"
                       : "bg-muted text-muted-foreground";
-              const label = run.runId.slice(0, 8);
+              const label = run.name ?? run.runId;
               return (
                 <div
                   key={run.runId}
@@ -107,11 +107,11 @@ export function NirvanaRuns({
                           href={run.canonicalUrl ?? nirvanaRunCanonicalUrl(run.runId, run.flowId)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={gt`Open Nirvana run ${{ runId: run.runId }}`}
+                          aria-label={gt`Open Nirvana run ${{ runId: label }}`}
                         />
                       }
                     >
-                      <span className="truncate font-mono text-xs text-foreground/90 group-hover/link:underline">
+                      <span className="truncate text-xs text-foreground/90 group-hover/link:underline">
                         {label}
                       </span>
                       <ExternalLinkIcon

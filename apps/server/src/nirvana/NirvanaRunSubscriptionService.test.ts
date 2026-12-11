@@ -136,6 +136,31 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
     }),
   );
 
+  it.effect("adds an agent supplied name without restarting a terminal run", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const service = yield* Nirvana.NirvanaRunSubscriptionService;
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_threads (
+          thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+          created_at, updated_at, payload_json
+        ) VALUES ('thread:named-run', 'project:test', 'Nirvana', 'codex', 'full-access', 'default',
+          '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', '{}')
+      `;
+      const key = { threadId: "thread:named-run", runId: "run-named" };
+      yield* service.register({ ...key, launchId: "call-named" });
+      yield* service.poll({
+        readStatus: () => Effect.succeed({ status: "succeeded" }),
+        wake: () => Effect.void,
+      });
+      yield* service.watchRun({ ...key, name: "Payments deploy" });
+      const [run] = yield* service.list(key);
+      assert.equal(run?.name, "Payments deploy");
+      assert.equal(run?.status, "succeeded");
+      assert.equal(run?.watching, false);
+    }),
+  );
+
   it.effect("retries durable wake delivery with the same event id", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

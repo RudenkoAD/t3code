@@ -293,7 +293,7 @@ describe("runMigrations", () => {
 
       assert.deepStrictEqual(
         yield* sql`SELECT * FROM nirvana_run_subscriptions WHERE thread_id = 'nirvana-thread'`,
-        subscriptions,
+        subscriptions.map((subscription) => ({ ...subscription, name: null })),
       );
       assert.deepStrictEqual(
         yield* sql`SELECT * FROM nirvana_run_wake_outbox WHERE event_id = 'nirvana-event'`,
