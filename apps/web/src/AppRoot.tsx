@@ -1,4 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
+import type { AtomRegistry } from "effect/reactivity";
 
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { QuitHoldOverlay } from "./components/QuitHoldOverlay";
@@ -7,10 +8,16 @@ import { AppAtomRegistryProvider } from "./rpc/atomRegistry";
 import type { AppRouter } from "./router";
 
 // Keep webviews outside the router but inside its atom registry so route changes preserve them.
-export function AppRoot({ router }: { readonly router: AppRouter }) {
+export function AppRoot({
+  router,
+  registry,
+}: {
+  readonly router: AppRouter;
+  readonly registry?: AtomRegistry.AtomRegistry;
+}) {
   return (
     <I18nProvider>
-      <AppAtomRegistryProvider>
+      <AppAtomRegistryProvider registry={registry}>
         <RouterProvider router={router} />
         <ElectronBrowserHost />
         <QuitHoldOverlay />

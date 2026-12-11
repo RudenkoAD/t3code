@@ -1,3 +1,6 @@
+import { RegistryContext } from "@effect/atom-react";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { serverEnvironment } from "../../state/server";
 import { EnvironmentId, ThreadId, type NirvanaRun } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
@@ -23,17 +26,23 @@ const hiddenRun = {
   updatedAt: run.updatedAt,
 } satisfies NirvanaRun;
 
-vi.mock(import("../../state/query"), () => ({
-  useEnvironmentQuery: (() => ({ data: [run, hiddenRun] })) as never,
-}));
-vi.mock(import("@effect/atom-react"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  useAtomValue: (() => true) as never,
-}));
-
 it("opens the graph from the status area and keeps Hide outside the link", async () => {
+  const environmentId = EnvironmentId.make("environment");
+  const registry = AtomRegistry.make({
+    initialValues: [
+      Atom.initialValue(
+        serverEnvironment.nirvanaRuns({ environmentId, input: { threadId } }),
+        AsyncResult.success([run, hiddenRun]),
+      ),
+      Atom.initialValue(serverEnvironment.updateNirvanaRun.permissionAtom(environmentId), true),
+    ],
+  });
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => registry.dispose());
   await using screen = await render(
-    <NirvanaRuns environmentId={EnvironmentId.make("environment")} threadId={threadId} />,
+    <RegistryContext.Provider value={registry}>
+      <NirvanaRuns environmentId={environmentId} threadId={threadId} />
+    </RegistryContext.Provider>,
   );
   const link = screen.getByRole("link", { name: `Open Nirvana run ${run.runId}` });
   await expect.element(link).toHaveAttribute("href", run.canonicalUrl);

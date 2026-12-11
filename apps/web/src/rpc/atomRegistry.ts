@@ -4,8 +4,13 @@ import { createElement } from "react";
 
 export const appAtomRegistry = AtomRegistry.make();
 
-export function AppAtomRegistryProvider({ children }: React.PropsWithChildren) {
-  return createElement(RegistryContext.Provider, { value: appAtomRegistry }, children);
+export function AppAtomRegistryProvider({
+  children,
+  registry = appAtomRegistry,
+}: React.PropsWithChildren<{
+  readonly registry?: AtomRegistry.AtomRegistry | undefined;
+}>) {
+  return createElement(RegistryContext.Provider, { value: registry }, children);
 }
 
 /**

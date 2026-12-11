@@ -1,7 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { SourceControlProviderKind, type VcsStatusResult } from "@t3tools/contracts";
-import type * as Context from "effect/Context";
-import { expect, it, vi } from "vite-plus/test";
+import { AtomRegistry } from "effect/reactivity";
+import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
@@ -12,25 +12,12 @@ import { useRightPanelStore } from "~/rightPanelStore";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   ENVIRONMENT_ID,
+  fakeDriver,
   installFakeEnvironment,
   threadWithHistory,
-  type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { act, render } from "../../test/render";
-
-vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
-  const [actual, { fakeDriver }, Layer] = await Promise.all([
-    importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
-    import("../../test/fakeEnvironment"),
-    import("effect/Layer"),
-  ]);
-  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
-});
-
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
+import { connectionAtomRuntime, makeConnectionLayer } from "~/connection/runtime";
 
 const REVIEW_URL = "https://arcanum.example/review/42";
 
@@ -69,6 +56,10 @@ it("shows Arc actions and the dirty branch's Arcanum review in thread details", 
   } satisfies VcsStatusResult;
   const thread = threadWithHistory("arc-review", 1, "users/test/feature");
   using _environment = installFakeEnvironment([thread], { vcsStatus: status });
+  const registry = AtomRegistry.make({
+    initialValues: [[connectionAtomRuntime.layer, makeConnectionLayer(fakeDriver)]],
+  });
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -78,7 +69,9 @@ it("shows Arc actions and the dirty branch's Arcanum review in thread details", 
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
   );
   await router.load();
-  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await using _app = await render(<AppRoot router={router} registry={registry} />, {
+    router: false,
+  });
   await expect.element(page.getByText("Answer 0 for arc-review.")).toBeVisible();
 
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
