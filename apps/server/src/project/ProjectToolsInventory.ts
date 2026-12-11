@@ -13,7 +13,7 @@ import * as Schema from "effect/Schema";
 import * as TOML from "smol-toml";
 
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
-import { probeCodexSkillsForCwd } from "../provider/CodexProvider.ts";
+import { probeCodexSkillsForCwd as defaultProbeCodexSkillsForCwd } from "../provider/CodexProvider.ts";
 import { readProfileMcpInventory } from "../provider/ProfileMcpInventory.ts";
 
 type McpRows = ReadonlyArray<{
@@ -137,6 +137,7 @@ const readScopedSkills = Effect.fn("ProjectToolsInventory.readScopedSkills")(fun
   readonly workspaceRoot: string;
   readonly codexAuthStatus: "authenticated" | "unauthenticated" | "unknown" | undefined;
   readonly registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"];
+  readonly probeCodexSkillsForCwd?: typeof defaultProbeCodexSkillsForCwd;
 }) {
   const baseId = ProviderInstanceId.make(input.provider === "codex" ? "codex" : "claudeAgent");
   const instance = yield* input.registry.getInstance(
@@ -169,7 +170,7 @@ const readScopedSkills = Effect.fn("ProjectToolsInventory.readScopedSkills")(fun
     }
   }
   if (input.provider === "codex" && input.codexAuthStatus === "unauthenticated") {
-    return yield* probeCodexSkillsForCwd({
+    return yield* (input.probeCodexSkillsForCwd ?? defaultProbeCodexSkillsForCwd)({
       binaryPath: "codex",
       homePath: input.profileHome,
       cwd: input.workspaceRoot,
@@ -207,6 +208,7 @@ export const readProjectToolsInventory = Effect.fn("ProjectToolsInventory.read")
   readonly settings: ServerSettings;
   readonly providerInstanceRegistry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"];
   readonly codexAuthStatus: "authenticated" | "unauthenticated" | "unknown" | undefined;
+  readonly probeCodexSkillsForCwd?: typeof defaultProbeCodexSkillsForCwd;
 }) {
   const path = yield* Path.Path;
   const codexHome = path.join(input.profileHomeDirectory, input.profile, "codex");
@@ -223,6 +225,9 @@ export const readProjectToolsInventory = Effect.fn("ProjectToolsInventory.read")
         workspaceRoot: input.workspaceRoot,
         codexAuthStatus: input.codexAuthStatus,
         registry: input.providerInstanceRegistry,
+        ...(input.probeCodexSkillsForCwd === undefined
+          ? {}
+          : { probeCodexSkillsForCwd: input.probeCodexSkillsForCwd }),
       }),
       readScopedSkills({
         provider: "claude",

@@ -6,6 +6,8 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 
 import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
@@ -70,25 +72,55 @@ const makeLayer = (children: FakeChild[], driverOverride?: DesktopTunnelerProces
   };
   const dependencies = Layer.mergeAll(
     Layer.succeed(HostProcess.Platform, "darwin"),
-    Layer.mock(DesktopServerExposure.DesktopServerExposure, {
-      backendConfig: Effect.succeed({
-        port: 4123,
-        bindHost: "127.0.0.1",
-      } as DesktopServerExposure.DesktopServerExposureBackendConfig),
-    }),
+    Layer.succeed(
+      DesktopServerExposure.DesktopServerExposure,
+      DesktopServerExposure.DesktopServerExposure.of({
+        getState: Effect.die("unused in DesktopTunneler tests"),
+        backendConfig: Effect.succeed({
+          port: 4123,
+          bindHost: "127.0.0.1",
+          httpBaseUrl: new URL("http://127.0.0.1:4123"),
+          tailscaleServeEnabled: false,
+          tailscaleServePort: 4123,
+        }),
+        configureFromSettings: () => Effect.die("unused in DesktopTunneler tests"),
+        setMode: () => Effect.die("unused in DesktopTunneler tests"),
+        setTailscaleServeEnabled: () => Effect.die("unused in DesktopTunneler tests"),
+        getAdvertisedEndpoints: Effect.succeed([]),
+      }),
+    ),
     DesktopManagedPolicy.layerTest(),
     DesktopAppSettings.layerTest({
       ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
       localEnvironmentEnabled: true,
     }),
-    Layer.mock(DesktopShellEnvironment.DesktopShellEnvironment, {
-      awaitDiscovery: Effect.succeed(true),
-    }),
-    Layer.mock(DesktopBackendPool.DesktopBackendPool, {
-      primary: Effect.succeed({
-        snapshot: Effect.succeed({ ready: true }),
-      } as DesktopBackendPool.DesktopBackendInstance),
-    }),
+    Layer.succeed(
+      DesktopShellEnvironment.DesktopShellEnvironment,
+      DesktopShellEnvironment.DesktopShellEnvironment.of({
+        installIntoProcess: Effect.succeed(false),
+        awaitDiscovery: Effect.succeed(true),
+        awaitUserShellDiscovery: Effect.succeed(false),
+        discoveryFinished: Effect.succeed(true),
+        updates: Stream.empty,
+      }),
+    ),
+    DesktopBackendPool.layerTest([
+      {
+        id: DesktopBackendPool.PRIMARY_INSTANCE_ID,
+        label: Effect.succeed("Primary"),
+        start: Effect.void,
+        stop: () => Effect.void,
+        currentConfig: Effect.succeed(Option.none()),
+        snapshot: Effect.succeed({
+          desiredRunning: true,
+          ready: true,
+          activePid: Option.none(),
+          restartAttempt: 0,
+          restartScheduled: false,
+        }),
+        waitForReady: () => Effect.succeed(true),
+      },
+    ]),
   );
   return {
     layer: layerWithProcessDriver(driver).pipe(Layer.provide(dependencies)),

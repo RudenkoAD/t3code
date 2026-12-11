@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -26,50 +25,32 @@ const output = (stdout: string, exitCode = 0): VcsProcess.VcsProcessOutput => ({
 });
 
 const makeWorkflowLayer = (
-  rootPath: string,
   calls: string[],
   prStatus = "",
   branch = "users/test/arc-work",
-) =>
-  ArcWorkflowService.layer.pipe(
-    Layer.provide(
-      Layer.mock(VcsDriverRegistry.VcsDriverRegistry)({
-        resolve: () =>
-          Effect.succeed({
-            kind: "arc",
-            repository: {
-              kind: "arc",
-              rootPath,
-              metadataPath: null,
-              freshness: {
-                source: "live-local",
-                observedAt: DateTime.makeUnsafe("2026-11-12T00:00:00.000Z"),
-                expiresAt: { _tag: "None" },
-              },
-            },
-            driver: {} as VcsDriverRegistry.VcsDriverHandle["driver"],
-          } as unknown as VcsDriverRegistry.VcsDriverHandle),
-      }),
-    ),
-    Layer.provide(
-      Layer.mock(VcsProcess.VcsProcess)({
-        run: (input) => {
-          calls.push(input.args.join(" "));
-          if (input.args[0] === "info" && input.args.includes("--mount")) {
-            return Effect.succeed(output('{"default_branch":"trunk"}'));
-          }
-          if (input.args[0] === "info" && input.args[1] === "--json") {
-            return Effect.succeed(output(JSON.stringify({ branch })));
-          }
-          if (input.args[0] === "pr" && input.args[1] === "status") {
-            return Effect.succeed(output(prStatus, prStatus ? 0 : 1));
-          }
-          return Effect.succeed(output(""));
-        },
-      }),
-    ),
-    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+): Layer.Layer<ArcWorkflowService.ArcWorkflowService, never> => {
+  const vcsProcess = Layer.succeed(
+    VcsProcess.VcsProcess,
+    VcsProcess.VcsProcess.of({
+      run: (input: VcsProcess.VcsProcessInput) => {
+        calls.push(input.args.join(" "));
+        if (input.args[0] === "info" && input.args.includes("--mount")) {
+          return Effect.succeed(output('{"default_branch":"trunk"}'));
+        }
+        if (input.args[0] === "info" && input.args[1] === "--json") {
+          return Effect.succeed(output(JSON.stringify({ branch })));
+        }
+        if (input.args[0] === "pr" && input.args[1] === "status") {
+          return Effect.succeed(output(prStatus, prStatus ? 0 : 1));
+        }
+        return Effect.succeed(output(""));
+      },
+    }),
   );
+  const base = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, vcsProcess);
+  const registry = VcsDriverRegistry.layer.pipe(Layer.provideMerge(base));
+  return ArcWorkflowService.layer.pipe(Layer.provide(registry));
+};
 
 it.effect("keeps shared default branches read-only before staging or push", () => {
   const input = decodeArcRunActionInput({
@@ -81,12 +62,13 @@ it.effect("keeps shared default branches read-only before staging or push", () =
   return Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const rootPath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-arc-action-" });
+    yield* fileSystem.writeFileString(`${rootPath}/.arcadia.root`, "");
     const calls: string[] = [];
     const scopedInput = { ...input, cwd: rootPath };
     const exit = yield* Effect.gen(function* () {
       const workflow = yield* ArcWorkflowService.ArcWorkflowService;
       return yield* Effect.exit(workflow.runAction(scopedInput));
-    }).pipe(Effect.provide(makeWorkflowLayer(rootPath, calls, "", "trunk")));
+    }).pipe(Effect.provide(makeWorkflowLayer(calls, "", "trunk")));
 
     assert.isTrue(Exit.isFailure(exit));
     assert.isFalse(calls.some((call) => /^(add|commit|push|pr)/.test(call)));
@@ -102,6 +84,7 @@ it.effect("returns existing Arcanum review identity from Arc's real JSON field n
   return Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const rootPath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-arc-action-" });
+    yield* fileSystem.writeFileString(`${rootPath}/.arcadia.root`, "");
     const calls: string[] = [];
     const events: Array<{ readonly kind: string }> = [];
     const scopedInput = { ...input, cwd: rootPath };
@@ -118,7 +101,7 @@ it.effect("returns existing Arcanum review identity from Arc's real JSON field n
       return yield* workflow.runAction(scopedInput, {
         progressReporter: { publish: (event) => Effect.sync(() => events.push(event)) },
       });
-    }).pipe(Effect.provide(makeWorkflowLayer(rootPath, calls, prStatus)));
+    }).pipe(Effect.provide(makeWorkflowLayer(calls, prStatus)));
 
     assert.equal(result.pr.status, "opened_existing");
     assert.equal(result.pr.number, 42);

@@ -99,6 +99,11 @@ const make = Effect.gen(function* () {
             dispatchCodexVoiceTurn(threads, { threadId, nativeTurnId, text }),
         })
         .pipe(
+          Effect.tapError((cause) =>
+            Effect.logWarning("Codex realtime provider failed", {
+              causeType: cause instanceof Error ? cause.name : typeof cause,
+            }),
+          ),
           Effect.mapError(() => new CodexRealtimeError({ threadId, reason: "provider_error" })),
         ),
       () => stop.pipe(Effect.ignoreCause({ log: true })),

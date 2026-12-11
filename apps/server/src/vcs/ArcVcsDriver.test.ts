@@ -20,27 +20,29 @@ const processOutput = (stdout: string) => ({
 const layer = (calls: Array<{ readonly cwd: string; readonly args: ReadonlyArray<string> }>) =>
   Layer.mergeAll(
     NodeServices.layer,
-    Layer.mock(VcsProcess.VcsProcess)({
-      run: (input) => {
-        calls.push({ cwd: input.cwd, args: input.args });
-        return Effect.succeed(
-          input.args[0] === "status"
-            ? processOutput(
-                JSON.stringify({
-                  branch_info: {
-                    local: { name: "users/tester/topic" },
-                    remote: { name: "arcadia/trunk" },
-                  },
-                  status:
-                    input.args[1] === "--branch"
-                      ? { modified: [{ path: "project/readme.md" }, { path: "other/secret.md" }] }
-                      : { modified: [{ path: "project/readme.md" }, { path: "other/secret.md" }] },
-                }),
-              )
-            : processOutput(JSON.stringify({ default_branch: "trunk" })),
-        );
-      },
-    }),
+    Layer.succeed(
+      VcsProcess.VcsProcess,
+      VcsProcess.VcsProcess.of({
+        run: (input) => {
+          calls.push({ cwd: input.cwd, args: input.args });
+          return Effect.succeed(
+            input.args[0] === "status"
+              ? processOutput(
+                  JSON.stringify({
+                    branch_info: {
+                      local: { name: "users/tester/topic" },
+                      remote: { name: "arcadia/trunk" },
+                    },
+                    status: {
+                      modified: [{ path: "project/readme.md" }, { path: "other/secret.md" }],
+                    },
+                  }),
+                )
+              : processOutput(JSON.stringify({ default_branch: "trunk" })),
+          );
+        },
+      }),
+    ),
   );
 
 it("projects Arcanum status JSON into the chat PR summary", () => {

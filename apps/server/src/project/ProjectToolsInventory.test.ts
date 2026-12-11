@@ -1,23 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-
-const codexProbeCalls = vi.hoisted(() => [] as Array<Record<string, unknown>>);
-vi.mock("../provider/CodexProvider.ts", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../provider/CodexProvider.ts")>();
-  const Effect = await import("effect/Effect");
-  return {
-    ...original,
-    probeCodexSkillsForCwd: (input: Record<string, unknown>) => {
-      codexProbeCalls.push(input);
-      return Effect.succeed([{ name: "signed-out-skill", scope: "repo", enabled: true }]);
-    },
-  };
-});
 
 import { readProjectToolsInventory } from "./ProjectToolsInventory.ts";
 
@@ -132,7 +118,7 @@ it.effect("includes trusted native project MCP names without exposing definition
 
 it.effect("uses the profile-scoped Codex skills/list fallback when signed out", () =>
   Effect.gen(function* () {
-    codexProbeCalls.length = 0;
+    const codexProbeCalls: Array<{ binaryPath: string; homePath?: string; cwd: string }> = [];
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-project-tools-signed-out-" });
@@ -149,6 +135,12 @@ it.effect("uses the profile-scoped Codex skills/list fallback when signed out", 
       settings: DEFAULT_SERVER_SETTINGS,
       codexAuthStatus: "unauthenticated",
       providerInstanceRegistry: providerInstanceRegistry as never,
+      probeCodexSkillsForCwd: (input) => {
+        codexProbeCalls.push(input);
+        return Effect.succeed([
+          { name: "signed-out-skill", path: "/test/skill", scope: "repo", enabled: true },
+        ]);
+      },
     });
     assert.deepEqual(codexProbeCalls, [
       {

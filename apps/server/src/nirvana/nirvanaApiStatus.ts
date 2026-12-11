@@ -38,6 +38,7 @@ export class NirvanaApiUnavailable extends Schema.TaggedError<
     "invalid-response",
     "request-failed",
   ]),
+  cause: Schema.optional(Schema.Defect()),
 }) {
   override get message(): string {
     return `Nirvana API is unavailable (${this.reason})`;
@@ -119,7 +120,9 @@ export const makeNirvanaApiStatus = Effect.fn("NirvanaApiStatus.make")(function*
   const readToken = Effect.gen(function* () {
     const source = yield* fs
       .readFileString(configPath)
-      .pipe(Effect.mapError(() => new NirvanaApiUnavailable({ reason: "not-configured" })));
+      .pipe(
+        Effect.mapError((cause) => new NirvanaApiUnavailable({ reason: "not-configured", cause })),
+      );
     const root =
       provider === "codex"
         ? yield* Effect.try({
@@ -127,7 +130,9 @@ export const makeNirvanaApiStatus = Effect.fn("NirvanaApiStatus.make")(function*
             catch: () => new NirvanaApiUnavailable({ reason: "not-configured" }),
           })
         : yield* decodeJson(source).pipe(
-            Effect.mapError(() => new NirvanaApiUnavailable({ reason: "not-configured" })),
+            Effect.mapError(
+              (cause) => new NirvanaApiUnavailable({ reason: "not-configured", cause }),
+            ),
           );
     const servers = asRecord(root)?.[provider === "codex" ? "mcp_servers" : "mcpServers"];
     const config = asRecord(asRecord(servers)?.nirvana);
@@ -144,7 +149,9 @@ export const makeNirvanaApiStatus = Effect.fn("NirvanaApiStatus.make")(function*
       : path.join(profileHome, tokenPath);
     const token = yield* fs
       .readFileString(resolvedTokenPath)
-      .pipe(Effect.mapError(() => new NirvanaApiUnavailable({ reason: "not-configured" })));
+      .pipe(
+        Effect.mapError((cause) => new NirvanaApiUnavailable({ reason: "not-configured", cause })),
+      );
     if (token.trim().length === 0)
       return yield* new NirvanaApiUnavailable({ reason: "not-configured" });
     return token.trim();
@@ -230,7 +237,9 @@ export const makeNirvanaApiStatus = Effect.fn("NirvanaApiStatus.make")(function*
       const token = yield* readToken;
       const execution = yield* request(token, workflowInstanceId);
       const state = yield* decodeExecutionState(execution).pipe(
-        Effect.mapError(() => new NirvanaApiUnavailable({ reason: "invalid-response" })),
+        Effect.mapError(
+          (cause) => new NirvanaApiUnavailable({ reason: "invalid-response", cause }),
+        ),
       );
       if (state.status === "completed") {
         if (state.result === "undefined") {
