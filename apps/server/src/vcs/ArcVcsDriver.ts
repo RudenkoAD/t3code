@@ -306,6 +306,7 @@ export const make = Effect.gen(function* () {
     captureCheckpoint: () => Effect.succeed(null),
     captureHeadCheckpoint: () => Effect.void,
     copyCheckpointRef: () => Effect.succeed(false),
+    copyCheckpointRefIfUnchanged: () => Effect.succeed(false),
     hasCheckpointRef: () => Effect.succeed(false),
     restoreCheckpoint: () => Effect.succeed(false),
     diffCheckpoints: () => Effect.succeed(""),

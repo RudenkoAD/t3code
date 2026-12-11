@@ -2,8 +2,9 @@ import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
 import * as NodeURL from "node:url";
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
-import { cachedTestTasks } from "./scripts/lib/cached-tests.ts";
+import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
+import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
@@ -19,6 +20,7 @@ const TEST_EXCLUDE = [
 const TEST_CONFIG_PACKAGES = [
   "apps/desktop",
   "apps/mobile",
+  "apps/mobile-nitro",
   "apps/server",
   "apps/web",
   "packages/client-runtime",
@@ -41,6 +43,7 @@ const ownedTestProjects = await (async () => {
   return new Set(files.map(owner));
 })();
 const includesTestProject = (project: string) => ownedTestProjects?.has(project) ?? true;
+const cachedInclude = await cachedTestInclude();
 
 const RESTRICTED_IMPORT_PATHS = [
   {
@@ -126,7 +129,8 @@ export default defineConfig({
   test: {
     environment: "node",
     // Fixture subprocesses must not inherit the outer task runner’s cache policy.
-    env: { VP_REMOTE_CACHE: "off", VP_REMOTE_CACHE_URL: "" },
+    env: { VP_REMOTE_CACHE: "off", VP_REMOTE_CACHE_URL: "", T3_CACHED_TEST_INCLUDE: "" },
+    include: cachedInclude ?? ["**/*.{test,spec,story}.?(c|m)[jt]s?(x)"],
     exclude: TEST_EXCLUDE,
     hookTimeout: 60_000,
     testTimeout: 60_000,
@@ -184,9 +188,6 @@ export default defineConfig({
   staged: {
     // In order, so lint reads the formatted file. CI lint failures cost a full round trip.
     "*": ["vp fmt --no-error-on-unmatched-pattern", "vp lint --no-error-on-unmatched-pattern"],
-    // knip checks the whole repo, so it takes no file list. Any code or manifest change can leave
-    // a file, export, or dependency unused.
-    "{*.{js,jsx,ts,tsx,mjs,cjs,mts,cts},package.json,knip.jsonc}": () => "vp run knip:check",
   },
   fmt: {
     ignorePatterns: [
@@ -211,6 +212,8 @@ export default defineConfig({
       "apps/mobile/modules/t3-highlights/Vendor/**",
       "apps/mobile/modules/t3-highlights/cpp/generated/**",
       "apps/mobile/modules/t3-highlights/nitrogen/generated/**",
+      "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
+      "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
       "*.icon/**",
     ],
     sortPackageJson: {},
@@ -240,6 +243,8 @@ export default defineConfig({
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
+      // These re-export nitrogen output, which exists only after a native prepare.
+      "apps/mobile-nitro/Modules/**/*.nitro.ts",
     ],
     plugins: ["eslint", "oxc", "react", "unicorn", "typescript"],
     jsPlugins: ["./oxlint-plugin-t3code/index.ts", "@shadcn/lint"],
@@ -299,6 +304,8 @@ export default defineConfig({
       "typescript/no-floating-promises": "off",
       "typescript/no-implied-eval": "off",
       "typescript/no-meaningless-void-operator": "off",
+      "typescript/no-misused-spread": "off",
+      "typescript/no-unsafe-class-instance-assignment": "off",
       "typescript/no-redundant-type-constituents": "off",
       "typescript/no-unnecessary-boolean-literal-compare": "off",
       "typescript/no-unnecessary-type-conversion": "off",
@@ -327,22 +334,34 @@ export default defineConfig({
       "t3code/no-test-in-loop": "error",
       "t3code/no-test-timeout-or-unreasoned-skip": "error",
       "t3code/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
+      "t3code/no-unbounded-retry": "error",
       "t3code/no-unscoped-has": "error",
       "t3code/no-wall-clock-in-tests": "error",
       "t3code/namespace-node-imports": "error",
       "t3code/prefer-catch-tags": "error",
       "t3code/prefer-effect-fn": "error",
+      "t3code/prefer-redacted-config": "error",
       "t3code/require-centered-scroll-gutter": "error",
+      "t3code/require-error-cause": "error",
       "t3code/require-suppression-reason": "error",
     },
     overrides: [
       {
         files: [
-          "**/*.{test,spec,testkit}.{ts,tsx}",
+          "**/*.{test,spec,story,testkit}.{ts,tsx}",
           "**/{test,tests,testkit,testing,fixtures,integration}/**",
           "packages/provider-testing/**",
         ],
         rules: { "t3code/prefer-effect-fn": "off" },
+      },
+      {
+        // Ban vi.mock / vi.doMock / Layer.mock in all new tests and story helpers; ratchet down the legacy allowlist as suites migrate to Story / scenarios.
+        files: [
+          "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
+          "apps/server/src/orchestration-v2/story/**/*.{ts,tsx}",
+        ],
+        excludeFiles: legacyMockSoupAllowlist,
+        rules: { "t3code/no-mock-soup-in-tests": "error" },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
@@ -394,7 +413,7 @@ export default defineConfig({
       {
         files: [
           "packages/client-runtime/src/rpc/**",
-          "**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
+          "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
         rules: { "t3code/no-rpc-permission-bypass": "off" },
       },
@@ -527,7 +546,7 @@ export default defineConfig({
         files: ["apps/web/src/**"],
         excludeFiles: [
           "apps/web/src/lib/observeResize.ts",
-          "**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
+          "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
         rules: { "t3code/no-raw-resize-observer": "error" },
       },
@@ -546,7 +565,7 @@ export default defineConfig({
       {
         files: ["apps/*/src/**", "packages/*/src/**"],
         excludeFiles: [
-          "**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
+          "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "**/testkit/**",
           "**/_generated/**",
           // Real user quotes stay verbatim.
@@ -609,9 +628,14 @@ export default defineConfig({
       // Registered always so a disable comment for intentional English counts as used.
       // `vp run i18n:untranslated` counts what it flags.
       {
-        files: ["apps/web/src/**", "apps/mobile/src/**", "packages/client-runtime/src/**"],
+        files: [
+          "apps/web/src/**",
+          "apps/mobile/src/**",
+          "apps/mobile-nitro/src/**",
+          "packages/client-runtime/src/**",
+        ],
         excludeFiles: [
-          "**/*.{test,spec,bench}.{ts,tsx}",
+          "**/*.{test,spec,story,bench}.{ts,tsx}",
           "**/{test,testkit,testing,fixtures}/**",
           "**/*.test-fixtures.ts",
           "**/{test-fixtures,*TestFixtures}.ts",
@@ -652,7 +676,7 @@ export default defineConfig({
           "packages/contracts/src/**",
           "packages/shared/src/**",
         ],
-        excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
+        excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
         rules: { "t3code/no-hermes-unsupported-apis": "error" },
       },
       {
@@ -667,7 +691,7 @@ export default defineConfig({
       {
         // React Compiler caches use* functions only if they call a hook.
         files: ["apps/web/src/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"],
-        excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
+        excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
         rules: { "t3code/no-hookless-use-function": "error" },
       },
       {
@@ -703,8 +727,8 @@ export default defineConfig({
     ],
     options: {
       reportUnusedDisableDirectives: "error",
-      typeAware: false,
-      typeCheck: false,
+      typeAware: true,
+      typeCheck: true,
     },
   },
 });

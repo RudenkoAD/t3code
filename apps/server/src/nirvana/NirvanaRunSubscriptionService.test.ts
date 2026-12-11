@@ -10,6 +10,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import * as Sqlite from "../persistence/Sqlite.ts";
 import * as Nirvana from "./NirvanaRunSubscriptionService.ts";
+import { makeNirvanaWakeCommand } from "./NirvanaRunReactor.ts";
 
 const layer = Nirvana.layer.pipe(
   Layer.provideMerge(Sqlite.layerMemory),
@@ -149,15 +150,29 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       yield* service.register({ threadId: "thread:wake", runId: "run-2", launchId: "call-2" });
       const readStatus = () =>
         Effect.succeed({ status: "failed" as const, actionableError: "Blocked" });
+      const commands: Array<{
+        readonly eventId: string;
+        readonly command: ReturnType<typeof makeNirvanaWakeCommand>;
+      }> = [];
       const failedDelivery = yield* Effect.result(
         service.poll({
           readStatus,
-          wake: () =>
-            Effect.fail(
-              new Nirvana.NirvanaRunPollError({
-                message: "delivery failed",
-                cause: new Error("delivery failed"),
-              }),
+          wake: (event) =>
+            Effect.sync(
+              () =>
+                void commands.push({
+                  eventId: event.eventId,
+                  command: makeNirvanaWakeCommand(event),
+                }),
+            ).pipe(
+              Effect.andThen(
+                Effect.fail(
+                  new Nirvana.NirvanaRunPollError({
+                    message: "delivery failed",
+                    cause: new Error("delivery failed"),
+                  }),
+                ),
+              ),
             ),
         }),
       );
@@ -165,8 +180,11 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       const delivered: Array<{ readonly eventId: string; readonly threadId: string }> = [];
       yield* service.poll({
         readStatus,
-        wake: ({ eventId, threadId }) =>
-          Effect.sync(() => delivered.push({ eventId, threadId })).pipe(Effect.asVoid),
+        wake: (event) =>
+          Effect.sync(() => {
+            delivered.push({ eventId: event.eventId, threadId: event.threadId });
+            commands.push({ eventId: event.eventId, command: makeNirvanaWakeCommand(event) });
+          }),
       });
       const recorded = yield* sql<{ event_id: string; delivered_at: string | null }>`
         SELECT event_id, delivered_at FROM nirvana_run_wake_outbox WHERE thread_id = 'thread:wake'
@@ -174,6 +192,9 @@ it.layer(layer)("NirvanaRunSubscriptionService", (it) => {
       const deliveredForRun = delivered.filter((wake) => wake.threadId === "thread:wake");
       assert.lengthOf(deliveredForRun, 1);
       assert.equal(deliveredForRun[0]?.eventId, recorded[0]?.event_id);
+      const retriedCommands = commands.filter((entry) => entry.eventId === recorded[0]?.event_id);
+      assert.lengthOf(retriedCommands, 2);
+      assert.deepEqual(retriedCommands[0]?.command, retriedCommands[1]?.command);
       assert.notEqual(recorded[0]?.delivered_at, null);
       assert.lengthOf(recorded, 1);
     }),
