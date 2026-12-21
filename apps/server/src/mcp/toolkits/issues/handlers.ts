@@ -1,5 +1,6 @@
 import {
   IssueOperationError,
+  IssueTrackerKind,
   threadIssueKeysEqual,
   type IssueDetail,
   type IssueRef,
@@ -11,6 +12,7 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
+import * as ProjectService from "../../../project/ProjectService.ts";
 import * as IssueService from "../../../issue/IssueService.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
@@ -58,6 +60,7 @@ function listThreadIssues(
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
+  const projects = yield* ProjectService.ProjectService;
   const issues = yield* IssueService.IssueService;
   const threadIssues = yield* ThreadIssueService.ThreadIssueService;
 
@@ -126,6 +129,47 @@ const make = Effect.gen(function* () {
       url: null,
       writable: true,
     } satisfies ResolvedTarget;
+  });
+
+  // Tracker links carry only a URL and key. Reading and mutating issues still require a tracker.
+  const resolveLinkTarget = Effect.fn("IssuesToolkit.resolveLinkTarget")(function* (
+    input: IssueTargetInput & { readonly projectId: ProjectId },
+  ) {
+    const external = (key: string): ResolvedTarget => ({
+      projectId: input.projectId,
+      tracker: IssueTrackerKind.make("yandex-tracker"),
+      host: "st.yandex-team.ru",
+      scope: key.slice(0, key.indexOf("-")),
+      key,
+      url: `https://st.yandex-team.ru/${key}`,
+      writable: false,
+    });
+    if (input.url !== undefined) {
+      const key =
+        /^https:\/\/st\.yandex-team\.ru\/([A-Z][A-Z0-9_]*-[1-9][0-9]*)\/?(?:[?#].*)?$/u.exec(
+          input.url,
+        )?.[1];
+      if (key !== undefined) return external(key);
+      return yield* resolveTarget(input);
+    }
+    const key = input.key;
+    if (key === undefined || !/^[A-Z][A-Z0-9_]*-[1-9][0-9]*$/u.test(key))
+      return yield* resolveTarget(input);
+    return yield* resolveTarget(input).pipe(
+      Effect.catchTags({
+        IssueProjectNotFoundError: (error) =>
+          projects.getShell(input.projectId).pipe(
+            Effect.mapError((cause) => new IssueLinkFailedError({ cause })),
+            Effect.flatMap((project) =>
+              Option.isSome(project) &&
+              (project.value.repositoryIdentity?.provider === "arcanum" ||
+                /(?:^|\/)arcadia(?:\/|$)/u.test(project.value.workspaceRoot))
+                ? Effect.succeed(external(key))
+                : Effect.fail(error),
+            ),
+          ),
+      }),
+    );
   });
 
   /** Without a URL when the issue was named by key and never read: an empty one is not reusable. */
@@ -272,7 +316,7 @@ const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const thread = yield* requireThread(input.threadId);
         const projectId = input.projectId ?? thread.projectId;
-        const target: ResolvedTarget = yield* resolveTarget({ ...input, projectId });
+        const target: ResolvedTarget = yield* resolveLinkTarget({ ...input, projectId });
         // A project that only lent its tracker to read the issue does not own the link: the
         // asked-for project's issues would never show it.
         if (!target.writable && target.projectId !== projectId) {
@@ -281,8 +325,10 @@ const make = Effect.gen(function* () {
             detail: `Project ${projectId} has no ${target.host} issue tracker for ${target.scope}.`,
           });
         }
-        // Reading the issue proves it exists and names it for the thread's row.
-        const issue = target.issue ?? (yield* issues.linkMetadata(refOf(target)));
+        const issue =
+          target.tracker === "yandex-tracker" && target.url !== null
+            ? { displayKey: target.key, title: target.key, url: target.url }
+            : (target.issue ?? (yield* issues.linkMetadata(refOf(target))));
         const url = target.url ?? issue.url;
         const { alreadyLinked } = yield* threadIssues
           .link({
@@ -300,7 +346,7 @@ const make = Effect.gen(function* () {
     unlink_issue: writesThread((input) =>
       Effect.gen(function* () {
         const thread = yield* requireThread(input.threadId);
-        const target = yield* resolveTarget({
+        const target = yield* resolveLinkTarget({
           ...input,
           projectId: input.projectId ?? thread.projectId,
         });

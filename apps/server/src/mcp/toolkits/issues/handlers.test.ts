@@ -1,6 +1,7 @@
 import {
   EnvironmentId,
   IssueTrackerKind,
+  IssueUnavailableError,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
@@ -148,10 +149,13 @@ const projectLayer = Layer.mock(ProjectService.ProjectService)({
 const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
   issues: ReadonlyArray<ThreadIssueLink> = [],
   issueLayer?: Layer.Layer<IssueService.IssueService>,
+  workspaceRoot = project.workspaceRoot,
 ) {
   const links = yield* Ref.make<ReadonlyArray<ThreadIssueService.LinkThreadIssueInput>>([]);
   const layerDependencies = Layer.mergeAll(
-    projectLayer,
+    Layer.mock(ProjectService.ProjectService)({
+      getShell: () => Effect.succeedSome({ ...project, workspaceRoot }),
+    }),
     Layer.mock(Orchestrator.OrchestratorV2)({
       getThreadShell: (id) => Effect.succeed(id === THREAD_ID ? makeThread(issues) : null),
     }),
@@ -403,6 +407,34 @@ describe("issue toolkit handlers", () => {
           source: "agent",
         },
       ]);
+    }),
+  );
+
+  it.effect("links Tracker URLs and infers keys only for unbound Arcadia projects", () =>
+    Effect.gen(function* () {
+      const key = "OFFLINE-42";
+      const url = `https://st.yandex-team.ru/${key}`;
+      const unbound = Layer.mock(IssueService.IssueService)({
+        projectScope: () =>
+          Effect.fail(new IssueUnavailableError({ reason: "tracker-unsupported" })),
+      });
+      const arc = yield* makeHarness([], unbound, "/workspace/arcadia/quality/offline");
+      const expected = {
+        tracker: "yandex-tracker",
+        host: "st.yandex-team.ru",
+        scope: "OFFLINE",
+        key,
+        url,
+      };
+      expect(yield* arc.call("link_issue", { key })).toMatchObject(expected);
+      expect(yield* arc.call("link_issue", { url: url + "?foo=bar" })).toMatchObject(expected);
+      expect(yield* Ref.get(arc.links)).toMatchObject([{ displayKey: key, title: key }, { url }]);
+      const other = yield* makeHarness([], unbound);
+      expect(yield* other.call("link_issue", { key }).pipe(Effect.flip)).toMatchObject({
+        _tag: "IssueProjectNotFoundError",
+      });
+      const configured = yield* makeHarness([], undefined, "/workspace/arcadia");
+      expect(yield* configured.call("link_issue", { key })).toMatchObject({ tracker: GITHUB });
     }),
   );
 
